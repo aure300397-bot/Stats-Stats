@@ -261,3 +261,95 @@ test('mode guidé : ne pas valider une charge manquante ou une série non faite'
   a.run('switchMove(0);validateSet();removeCurrent();reviewWorkout();saveSession()');
   assert.equal(a.stored().sessions[0].entries[0].sets.length,1);
 });
+
+function train(a,id,index,results){
+  a.run(`startSession('mass-${id}');switchMove(${index})`);
+  for(const [weight,reps] of results){
+    a.run(`changeAmount('weight',${weight});changeAmount('reps',${reps});validateSet()`);
+  }
+  a.run('reviewWorkout()');
+}
+
+test('progression : 3 × 8 à 77,5 puis 80 kg, une seule hausse et aucune série fictive',()=>{
+  const a=boot(historical);
+  train(a,1,0,Array(3).fill([77.5,8]));
+  assert.match(a.element('sheet').innerHTML,/80 kg/);
+  a.run('saveSession();go("prog")');
+  assert.match(a.element('v-prog').innerHTML,/80 kg · Repos 3 min/);
+  const b=boot(a.stored());
+  b.run('startSession("mass-1");render();render()');
+  assert.deepEqual(b.value('state.input'),{weight:80,reps:6});
+  assert.equal(b.value('doneCount(state.session)'),0);
+  assert.deepEqual(b.value('db.sessions[0]'),historical.sessions[0]);
+  assert.equal(b.value('db.sessions[1].entries[0].auto===undefined'),true);
+  b.run('validateSet();saveSession();startSession("mass-1")');
+  assert.equal(b.value('state.input.weight'),80);
+});
+
+test('progression : une seule répétition supplémentaire sur la série la plus faible',()=>{
+  const a=boot();
+  train(a,1,0,[[77.5,8],[77.5,7],[77.5,6]]);
+  a.run('saveSession();startSession("mass-1")');
+  for(const n of [8,7,7]){
+    assert.deepEqual(a.value('state.input'),{weight:77.5,reps:n});
+    a.run('validateSet()');
+  }
+  a.run('saveSession()');
+  assert.deepEqual(a.value('db.sessions[0].entries[0].sets.map(s=>s.reps)'),[8,7,6]);
+});
+
+test('progression : une séance partielle, des charges mixtes ou une série sous la cible empêchent la hausse',()=>{
+  for(const sets of [[[70,10],[70,10]],[[75,10],[70,10],[70,10]],[[70,10],[70,10],[70,6]]]){
+    const a=boot();
+    train(a,2,0,sets);
+    a.run('saveSession();startSession("mass-2")');
+    assert.equal(a.value('state.input.weight'),70);
+  }
+});
+
+test('progression : ne pas ajouter du poids en même temps qu’une troisième série',()=>{
+  const a=boot();
+  a.run('db.manualWeek=2');
+  train(a,1,1,[[50,12],[50,12]]);
+  a.run('saveSession();db.manualWeek=3;startSession("mass-1");switchMove(1)');
+  assert.equal(a.value('state.input.weight'),50);
+  assert.equal(a.value('state.session.entries[1].sets.length'),3);
+});
+
+test('progression : le bilan permet de refuser une hausse même après une réouverture',()=>{
+  const a=boot();
+  train(a,1,0,Array(3).fill([77.5,8]));
+  a.run('toggleHold(0,{setAttribute(){}});saveSession()');
+  const b=boot(a.stored());
+  b.run('startSession("mass-1")');
+  assert.deepEqual(b.value('state.input'),{weight:77.5,reps:8});
+});
+
+test('progression : paliers individuels, réglage avant et après validation, sauvegarde',()=>{
+  const a=boot();
+  train(a,1,0,Array(3).fill([77.5,8]));
+  a.run('saveSession();startSession("mass-1");stepSheet()');
+  a.element('loadStep').value='1.25';
+  a.run('saveStep()');
+  assert.equal(a.value('state.input.weight'),78.75);
+  assert.match(a.element('v-seance').innerHTML,/78,75 kg/);
+  a.run('validateSet();stepSheet()');
+  a.element('loadStep').value='0';
+  a.run('saveStep()');
+  assert.equal(a.value('state.input.weight'),78.75);
+  assert.equal(a.value('validBackup(db)'),true);
+  assert.equal(boot(a.stored()).value('stepFor("Développé couché barre")'),0);
+  assert.equal(a.value('stepFor("Squat libre profond")'),2.5);
+});
+
+test('progression : distinguer lest, poids du corps et mouvement partagé entre séances',()=>{
+  for(const [id,index,count,reps,weight,nextId,nextIndex,expected] of [
+    [3,0,3,10,0,3,0,2.5],[2,5,2,15,0,4,6,0],[1,4,2,18,10,3,4,11],[2,2,2,15,108,2,2,110.5]
+  ]){
+    const a=boot();
+    a.run('db.manualWeek=1');
+    train(a,id,index,Array(count).fill([weight,reps]));
+    a.run(`saveSession();startSession("mass-${nextId}");switchMove(${nextIndex})`);
+    assert.equal(a.value('state.input.weight'),expected);
+  }
+});

@@ -13,7 +13,17 @@ Le cycle démarre par défaut le 28 décembre 2026. Touche **Semaine** pour déc
 | Haut B | Jeudi | 17 | 18 | 20 |
 | Bas B | Samedi | 15 | 16 | 18 |
 
-Les suggestions suivent la dernière séance du cycle enregistrée. Choisis librement une autre séance. Le premier lancement utilise les charges indicatives du programme, ensuite la première série réalisée du même exercice sert de référence. Les charges seules ne valident pas de série. Le squat libre profond possède son propre historique. La vue guidée propose une série à la fois, des boutons de réglage et un clavier en touchant la valeur. Valide les séries réalisées, puis ouvre Terminer pour enregistrer. Le repos automatique, désactivable, utilise la borne haute des intervalles. Le brouillon et le minuteur sont conservés localement en cas de fermeture. Les anciennes séances restent modifiables sous forme de tableau.
+Les suggestions suivent la dernière séance du cycle enregistrée. Choisis librement une autre séance. Le premier lancement utilise les charges indicatives du programme. Chaque nouvelle séance propose ensuite des charges calculées à partir des séries enregistrées. Les charges seules ne valident pas de série. Le squat libre profond possède son propre historique. La vue guidée propose une série à la fois, des boutons de réglage et un clavier en touchant la valeur. Valide les séries réalisées, puis ouvre Terminer pour enregistrer. Le repos automatique, désactivable, utilise la borne haute des intervalles. Le brouillon et le minuteur sont conservés localement en cas de fermeture. Les anciennes séances restent modifiables sous forme de tableau.
+
+### Progression automatique
+
+Les quatre séances du cycle utilisent le dernier résultat du même exercice, y compris si le mouvement figure dans deux séances. Les séances libres et les anciens programmes restent séparés.
+
+- Pour une cible de 3 × 6–8, un résultat de 8, 7 et 6 à 77,5 kg donne une proposition de 8, 7 et 7 à la même charge.
+- Après 3 × 8 à 77,5 kg, la proposition passe à 3 × 6 à 80 kg. Au bilan, touche **Garder la charge** si la marge de répétitions ou l’amplitude était insuffisante.
+- Si le volume augmente, si une série manque ou si une série est sous la cible, la charge reste stable. En cas de charges différentes, vérifie la suggestion basée sur la plus légère.
+- En séance, touche **Palier** pour choisir le pas disponible dans ta salle. La valeur concerne chaque haltère pour les mouvements à deux mains et le lest pour les tractions et les dips. Saisis 0 pour désactiver la hausse. Les relevés de jambes restent par défaut au poids du corps.
+- Vérifie les propositions et corrige directement les chiffres si besoin. La séance suivante utilise les performances réellement enregistrées.
 
 ## Nutrition
 

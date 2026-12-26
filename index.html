@@ -347,6 +347,9 @@ details[open]>summary svg{transform:rotate(90deg)}
 @media(max-width:370px){.inside,.moveTop{padding:12px}.brand{font-size:23px}.moveTop h2{font-size:26px}.adjuster input{font-size:37px}#restStrip{gap:5px}#restStrip button{padding:7px}}
 @media(min-width:371px) and (max-width:430px){.h-date{font-size:11px}.brand{font-size:24px}}
 
+.autoTip,.keepLoad{display:flex;align-items:center;text-align:left;width:100%;border-radius:11px;background:#102e30;color:#81f5dc;padding:11px 10px;gap:7px;line-height:1.35;font-size:13px;font-weight:600;min-height:44px}
+.autoTip{margin:0 0 12px}.autoTip svg{flex:none}.autoTip b{margin-left:auto;display:flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap;color:#c3dfec}
+.summaryset{border-top:1px solid var(--border);padding:13px 0}.summaryset small{display:block;color:#b8c5dd;margin-top:5px;line-height:1.55}.keepLoad{margin-top:8px}.keepLoad[aria-pressed=true]{background:#203966;color:#dbeaff}
 </style>
 <!--
 Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
@@ -756,7 +759,7 @@ function timerSheet(){
  <button class="btn ghost" onclick="startTimer(0)">Arrêter le minuteur</button>`);tick()
 }
 function exerciseRows(t){
- return stage(t).exercises.map((x,i)=>`<div class="move"><span class="ord">${String(i+1).padStart(2,'0')}</span><div><b>${esc(x.label||x.name)}</b><small>${esc([x.hint,x.rest?'Repos '+x.rest:''].filter(Boolean).join(' · '))}</small></div><strong>${x.targetSets?esc(targetLabel(x)).replace('×',' × '):'Libre'}</strong></div>`).join('')
+ return stage(t).exercises.map((x,i)=>`<div class="move"><span class="ord">${String(i+1).padStart(2,'0')}</span><div><b>${esc(x.label||x.name)}</b><small>${esc([proposal(x,t)?.hint??x.hint,x.rest?'Repos '+x.rest:''].filter(Boolean).join(' · '))}</small></div><strong>${x.targetSets?esc(targetLabel(x)).replace('×',' × '):'Libre'}</strong></div>`).join('')
 }
 function latestSessions(){return db.sessions.slice().reverse().sort((a,b)=>b.date.localeCompare(a.date))}
 function recentRows(recent){
@@ -812,7 +815,8 @@ function renderProg(){
  <p class="help">${w<3?'Garde 2 à 3 répétitions en réserve.': 'Garde 1 à 2 répétitions en réserve.'} Fais 2 à 4 séries de chauffe en plus avant le premier mouvement lourd.</p>
  <button class="link" onclick="cycleSettings()">Régler la semaine ${icon('more',16)}</button></div>
  ${active.map(templateCard).join('')}<button class="btn ghost" onclick="openEditTemplate(null)">+ Nouvelle séance type</button></div>
- <div class="side"><div class="card"><h2>Progression</h2><p class="help">Garde la même charge jusqu’à atteindre le haut de la plage sur toutes les séries avec la marge prévue. Ajoute ensuite le plus petit incrément disponible.</p>
+ <div class="side"><div class="card"><h2>Progression automatique</h2><p class="help">Sur les quatre séances du cycle, vise une répétition de plus à la fois. Quand toutes les séries atteignent le haut de la plage à la même charge, l’appli ajoute un palier et repart du bas de la plage. Si le nombre de séries augmente, la charge reste stable.</p>
+ <p class="help">Touche le palier pendant l’exercice pour le régler. Si tu as dû forcer ou raccourcir le mouvement, choisis « Garder la charge » au bilan.</p>
  <p class="help">Si les performances baissent sur deux séances comparables et que la fatigue persiste, divise les séries par deux pendant une semaine et garde 3 à 4 répétitions en réserve.</p></div>
  ${archived.length?`<details class="archives"><summary>Modèles archivés (${archived.length})</summary>${archived.map(templateCard).join('')}</details>`:''}
  <h2>Application et données</h2>${settingButtons()}</div></div>`
@@ -929,7 +933,7 @@ function choose(index,slot){
  state.input=null;
  if(e){
   const set=e.sets[state.slot],prior=e.sets[state.slot-1];
-  state.input={weight:set.weight,reps:set.reps||prior?.reps||parseInt(e.target?.reps,10)|| (entryUnit(e)==='seconds'?30:entryUnit(e)==='minutes'?10:10)}
+  state.input={weight:set.weight,reps:set.reps||(set.weight===e.auto?.weight&&e.auto?.reps?.[state.slot])||prior?.reps||parseInt(e.target?.reps,10)|| (entryUnit(e)==='seconds'?30:entryUnit(e)==='minutes'?10:10)}
  }
  remember()
 }
@@ -975,13 +979,13 @@ function reviewWorkout(){
  const s=state.session,n=doneCount(s);
  if(!n)return toast('Valide d’abord une série');
  openSheet(`<h2>Bilan · ${esc(s.name)}</h2><p class="desc">${n} séries validées. Seules les séries cochées seront enregistrées.</p>
- ${s.entries.filter(e=>e.sets.some(x=>x.reps)).map(e=>`<div class="summaryset"><b>${esc(e.label||e.name)}</b><small>${e.sets.filter(v=>v.reps>0).map(v=>setText(e,v)).join('  ·  ')}</small></div>`).join('')}
+ ${s.entries.map((e,i)=>!e.sets.some(x=>x.reps)?'':`<div class="summaryset"><b>${esc(e.label||e.name)}</b><small>${e.sets.filter(v=>v.reps>0).map(v=>setText(e,v)).join('  ·  ')}</small>${reviewNext(e,i)}</div>`).join('')}
  <button class="btn" onclick="closeSheet();saveSession()">${icon('check')} Enregistrer la séance</button>
  <button class="btn ghost free" onclick="closeSheet()">Revenir à la séance</button>`)
 }
 function setText(e,v){
  const unit=entryUnit(e);
- return unit==='reps'?`${isBodyweight(e)?v.weight?'+'+decimal(v.weight)+' kg':'PDC':decimal(v.weight??0)+' kg'} × ${v.reps}`:`${v.reps} ${unitLabel(unit)}`
+ return unit==='reps'?`${isBodyweight(e)?v.weight?'+'+kg(v.weight):'PDC':kg(v.weight??0)} × ${v.reps}`:`${v.reps} ${unitLabel(unit)}`
 }
 function adjuster(key,label,step){
  return `<div class="adjuster"><label for="pick-${key}">${label}</label>
@@ -995,20 +999,21 @@ function guided(s){
  let main='';
  if(e){
   const unit=entryUnit(e),bw=isBodyweight(e),previous=exerciseHistory(e.name).at(-1);
-  const step=bw?2.5:/haltères|latérales/i.test(e.name)?2:/barre|squat|roumain/i.test(e.name)?2.5:1;
+  const step=e.auto?(stepFor(e.name)||defaultStep(e.name)||1):bw?2.5:/haltères|latérales/i.test(e.name)?2:/barre|squat|roumain/i.test(e.name)?2.5:1;
   const done=!!e.sets[j].reps;
   main=`<article class="control">
    <div class="moveTop"><div class="row between"><span class="kicker">Exercice ${i+1} / ${s.entries.length}</span>
    <div class="row jump"><button aria-label="Précédent" ${i===0?'disabled':''} onclick="switchMove(${i-1})">${icon('back')}</button>
    <button aria-label="Suivant" ${i===s.entries.length-1?'disabled':''} onclick="switchMove(${i+1})">${icon('arrow')}</button></div></div>
    <h2>${esc(e.label||e.name)}</h2>
-   <div class="guide">${esc([e.target?.reps?e.target.reps+' '+unitLabel(unit):'',e.hint,e.target?.rest?'Repos '+e.target.rest:''].filter(Boolean).join(' · '))||'Saisie libre'}</div></div>
+   <div class="guide">${esc([e.target?.reps?e.target.reps+' '+unitLabel(unit):'',e.auto?.hint??e.hint,e.target?.rest?'Repos '+e.target.rest:''].filter(Boolean).join(' · '))||'Saisie libre'}</div></div>
    <div class="inside">
+   ${e.auto?`<button class="autoTip" onclick="stepSheet()" aria-label="Régler la progression automatique">${icon('stats',17)}<span>${esc(e.auto.note)}</span><b>${stepFor(e.name)?'Palier '+kg(stepFor(e.name)):'Manuel'} ${icon('tune',15)}</b></button>`:''}
    <div class="seriesbar">${e.sets.map((set,k)=>`<button class="${k===j?'selected':''} ${set.reps?'completed':''}" aria-label="Série ${k+1}" onclick="switchMove(${i},${k})">${set.reps?icon('check',16):''} ${k+1}</button>`).join('')}
    <button aria-label="Ajouter une série" onclick="extraSet()">${icon('plus',17)}</button></div>
    <div class="row between"><b>Série ${j+1} sur ${e.sets.length}</b>${e.sets.length>1?'<button class="link" onclick="removeCurrent()">Retirer</button>':''}</div>
    ${previous?`<small>Dernière fois · ${fmtShort(previous.date)} · ${setText(e,previous.sets[j]||previous.sets.at(-1))}</small>`:''}
-   ${unit==='reps'?adjuster('weight',bw?'Lest en kg · 0 = poids du corps':'Charge en kg',step):''}
+   ${unit==='reps'?adjuster('weight',byHand(e.name)?'Charge en kg par main':bw?'Lest en kg · 0 = poids du corps':'Charge en kg',step):''}
    ${adjuster('reps',unit==='reps'?'Répétitions':'Durée en '+unitLabel(unit),1)}
    <button class="btn confirmSet" onclick="validateSet()">${icon('check',23)} ${done?'Corriger la série':'Valider la série'}</button>
    <div class="row between restOptions"><button class="link" onclick="timerSheet()">${icon('timer',17)} Minuteur</button>
@@ -1029,12 +1034,115 @@ function guided(s){
 function extendRest(){startTimer(Math.max(0,Math.ceil((endTime-Date.now())/1000))+15)}
 
 
-function loadFor(x,t){
- if(x.unit&&x.unit!=='reps')return null;
- if(!onPlan(t)||!('load' in x))return lastWeight(x.name)??(x.bodyweight?0:null);
- const previous=latestSessions().find(s=>cycleIds.includes(s.templateId)&&s.entries.some(e=>e.name===x.name&&e.sets.some(v=>v.reps>0)));
- const set=previous?.entries.find(e=>e.name===x.name)?.sets.find(v=>v.reps>0);
- return set?.weight??x.load;
+// Une seule recommandation par mouvement, calculée depuis les résultats enregistrés.
+function byHand(name){return /haltères|latérales|bulgares/i.test(name)}
+function defaultStep(name){
+ if(name==='Relevés de jambes')return 0;
+ if(/latérales|curl haltères|curl marteau/i.test(name))return 1;
+ return byHand(name)?2:2.5;
+}
+function stepFor(name){
+ const value=db.loadSteps?.[name];
+ return Number.isFinite(value)&&value>=0&&value<=25?value:defaultStep(name);
+}
+function kg(n){return n.toLocaleString('fr-FR',{maximumFractionDigits:2})+' kg'}
+function loadText(e,n){
+ if(n==null)return 'À calibrer';
+ if(isBodyweight(e)&&!n)return 'Poids du corps';
+ return (isBodyweight(e)?'+':'')+kg(n)+(byHand(e.name)?' / main':'');
+}
+function repBounds(text){
+ const m=String(text).match(/^\s*(\d+)\s*(?:[-–—à]\s*(\d+))?\s*$/);
+ if(!m)return null;
+ const low=Number(m[1]),high=Number(m[2]||m[1]);
+ return low>0&&high>=low?{low,high}:null;
+}
+function lastWork(x){
+ for(const s of latestSessions()){
+  if(!cycleIds.includes(s.templateId))continue;
+  const e=s.entries.find(e=>e.name===x.name&&entryUnit(e)==='reps'&&isBodyweight(e)===isBodyweight(x)&&e.sets.some(v=>v.reps>0));
+  if(e)return e;
+ }
+}
+function recommend(x,prev){
+ const range=repBounds(x.targetReps),n=x.targetSets,step=stepFor(x.name);
+ const base={weight:x.load??null,note:'Charge de départ',reps:[]};
+ if(!prev)return base;
+ const sets=prev.sets.filter(v=>v.reps>0);
+ const usable=sets.filter(v=>Number.isFinite(v.weight)&&(v.weight>0||isBodyweight(x)&&v.weight===0));
+ if(!usable.length)return base;
+ const weight=Math.min(...usable.map(v=>v.weight));
+ const hold=note=>({weight,note,reps:[]});
+ if(usable.length!==sets.length||sets.some(v=>v.weight!==weight))return hold('Charges différentes · à ajuster');
+ const before=repBounds(prev.target?.reps);
+ if(!range||!before||!prev.target?.sets||before.high!==range.high||before.low!==range.low)return hold('Objectif modifié · maintien');
+ if(sets.length<prev.target.sets)return hold('Séries incomplètes · maintien');
+ if(n>prev.target.sets)return hold('Série en plus · maintien');
+ if(sets.some(v=>!Number.isInteger(v.reps)||v.reps<range.low))return hold('Sous la cible · ajuste si besoin');
+ const reps=Array.from({length:n},(_,i)=>Math.min(range.high,sets[i].reps));
+ if(prev.hold)return {weight,reps,note:'Maintien choisi au bilan'};
+ if(sets.every(v=>v.reps>=range.high)){
+  if(!step)return {weight,reps,note:'Hausse désactivée'};
+  return {weight:Math.round((weight+step)*100)/100,reps:reps.fill(range.low),raised:true,note:'Cible atteinte · +'+kg(step)};
+ }
+ const i=reps.indexOf(Math.min(...reps));
+ if(i<0||reps[i]>=range.high)return hold('Consolide les séries');
+ reps[i]++;
+ return {weight,reps,note:'+1 répétition · série '+(i+1)};
+}
+function proposal(x,t){
+ if(!onPlan(t)||!('load' in x)||entryUnit(x)!=='reps'||!x.targetSets||!repBounds(x.targetReps))return null;
+ const prev=lastWork(x),p=recommend(x,prev);
+ p.hint=prev?loadText(x,p.weight):x.hint;
+ return p;
+}
+function plannedEntry(x,t){
+ const auto=proposal(x,t);
+ const weight=auto?auto.weight:entryUnit(x)!=='reps'?null:lastWeight(x.name)??(x.bodyweight?0:null);
+ return {name:x.name,label:x.label,hint:x.hint,unit:x.unit||'reps',bodyweight:!!x.bodyweight,auto,
+  target:x.targetSets?{sets:x.targetSets,reps:x.targetReps,rest:x.rest,unit:x.unit||'reps'}:null,
+  sets:Array.from({length:x.targetSets||1},()=>({weight,reps:null}))};
+}
+function stepSheet(){
+ const e=state.session.entries[state.focus],step=stepFor(e.name);
+ openSheet(`<h2>Progression automatique</h2><p class="desc">${esc(e.label||e.name)} · ${esc(e.target.reps)} répétitions</p>
+ <p class="desc">Une fois toutes les séries réussies au maximum à la même charge, la séance suivante démarre un palier plus haut. Si tu manquais de marge, choisis « Garder la charge » au bilan.</p>
+ <label class="fld"><span>Palier en kg${byHand(e.name)?' par main':''} · 0 pour désactiver la hausse</span>
+ <input id="loadStep" type="number" step="0.01" min="0" max="25" inputmode="decimal" value="${step}"></label>
+ <div class="chips">${[0,1,1.25,2,2.5,5].map(n=>`<button class="chip" onclick="document.getElementById('loadStep').value=${n}">${n?kg(n):'Arrêt'}</button>`).join('')}</div>
+ <p class="desc">${e.sets.some(v=>v.reps)?'Le nouveau palier servira à la prochaine séance.':'La suggestion sera recalculée pour cet exercice.'}</p>
+ <button class="btn" onclick="saveStep()">Appliquer</button>`);
+}
+function saveStep(){
+ const raw=document.getElementById('loadStep').value,value=Number(raw);
+ if(raw===''||!Number.isFinite(value)||value<0||value>25||Math.abs(value*100-Math.round(value*100))>1e-6)return toast('Choisis de 0 à 25 kg, avec deux décimales au maximum');
+ const e=state.session.entries[state.focus];
+ db.loadSteps={...db.loadSteps,[e.name]:value};save();
+ if(!e.sets.some(v=>v.reps)){
+  const t=db.templates.find(t=>t.id===state.session.templateId);
+  const x=t?.exercises.find(x=>x.name===e.name);
+  const updated=x&&proposal({...x,targetSets:e.target.sets,targetReps:e.target.reps},t);
+  if(updated){
+   e.auto=updated;e.sets.forEach(v=>v.weight=updated.weight);
+   choose(state.focus,state.slot)
+  }
+ }
+ remember();closeSheet();reRenderSession();
+}
+function reviewNext(e,i){
+ if(!e.auto)return '';
+ const x={...e,targetSets:e.target.sets,targetReps:e.target.reps};
+ const p=recommend(x,{...e,hold:false});
+ if(!p.raised)return '';
+ return `<button type="button" class="keepLoad" aria-pressed="${!!e.hold}" onclick="toggleHold(${i},this)">${holdLabel(e,p)}</button>`;
+}
+function holdLabel(e,p){
+ return e.hold?'Charge maintenue · rétablir la hausse':'À volume égal · '+loadText(e,p.weight)+'  ·  Garder la charge';
+}
+function toggleHold(i,button){
+ const e=state.session.entries[i];e.hold=!e.hold;remember();
+ const p=recommend({...e,targetSets:e.target.sets,targetReps:e.target.reps},{...e,hold:false});
+ button.textContent=holdLabel(e,p);button.setAttribute('aria-pressed',String(e.hold));
 }
 
 function startSession(templateId){
@@ -1044,10 +1152,7 @@ function startSession(templateId){
   state.session={
     id:uid(),date:todayISO(),templateId:templateId||null,
     name:t?t.name:'Séance libre',saved:false,notes:t?.notes||'',
-    entries:(t?t.exercises:[]).map(x=>({name:x.name,label:x.label,hint:x.hint,unit:x.unit||'reps',bodyweight:!!x.bodyweight,
-      target:x.targetSets?{sets:x.targetSets,reps:x.targetReps,rest:x.rest,unit:x.unit||'reps'}:null,
-      sets:Array.from({length:x.targetSets||1},()=>({
-        weight:loadFor(x,t),reps:null}))}))
+    entries:(t?t.exercises:[]).map(x=>plannedEntry(x,t))
   };
   choose(0);render();window.scrollTo(0,0);
 }
@@ -1128,7 +1233,7 @@ function saveSession(){
   if(state.session.entries.some(e=>e.sets.some(x=>x.weight<0||x.reps<0||(entryUnit(e)==='reps'&&x.reps!=null&&!Number.isInteger(x.reps))))){toast('Vérifie les charges et les répétitions');return}
   const s=structuredClone(state.session);
   // Une charge suggérée seule ne constitue pas une série réalisée.
-  s.entries.forEach(e=>{e.sets=e.sets.filter(x=>x.reps>0||(s.saved&&x.weight>0))});
+  s.entries.forEach(e=>{delete e.auto;e.sets=e.sets.filter(x=>x.reps>0||(s.saved&&x.weight>0))});
   s.entries=s.entries.filter(e=>e.sets.length);
   if(!s.entries.length){toast('Indique au moins une répétition ou une durée');return}
   if(!s.saved&&s.entries.some(e=>entryUnit(e)==='reps'&&!isBodyweight(e)&&e.sets.some(x=>x.weight==null||x.weight<0))){toast('Précise les charges manquantes');return}
@@ -1471,6 +1576,8 @@ function validBackup(d){
   &&d.templates.every(t=>id(t.id)&&Array.isArray(t.exercises)&&t.exercises.every(e=>typeof e.name==='string'&&num(e.load)&&num(e.targetSets)&&(!e.targetSets||Number.isInteger(e.targetSets)&&e.targetSets>0&&e.targetSets<=500)))
   &&d.sessions.every(s=>id(s.id)&&date(s.date)&&Array.isArray(s.entries)&&s.entries.every(e=>typeof e.name==='string'&&Array.isArray(e.sets)&&e.sets.every(x=>num(x.reps)&&num(x.weight))))
   &&[d.exerciseLib,d.programVersions].every(x=>x===undefined||Array.isArray(x)&&x.every(s=>typeof s==='string'))
+  &&(d.loadSteps===undefined||(d.loadSteps&&typeof d.loadSteps==='object'&&!Array.isArray(d.loadSteps)
+    &&Object.values(d.loadSteps).every(v=>Number.isFinite(v)&&v>=0&&v<=25)))
   &&(d.start===undefined||date(d.start))&&(d.manualWeek===undefined||Number.isInteger(d.manualWeek)&&d.manualWeek>=0&&d.manualWeek<=11)
   &&(d.journal===undefined||(d.journal&&typeof d.journal==='object'&&!Array.isArray(d.journal)
     &&Object.entries(d.journal).every(([day,rows])=>date(day)&&Array.isArray(rows)&&rows.every(validMeal))));
