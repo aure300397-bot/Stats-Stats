@@ -1,5 +1,5 @@
 /* Stats, Stats — cache hors ligne et mise à jour choisie par l’utilisateur. */
-const CACHE = 'stats-stats-v2-programme-octobre-2026';
+const CACHE = 'stats-stats-v3-cycle-nutrition';
 const ASSETS = [
   './',
   './index.html',

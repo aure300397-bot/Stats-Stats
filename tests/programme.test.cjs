@@ -27,7 +27,7 @@ function boot(initial, options={}) {
     document: {getElementById: element, querySelectorAll: () => [],addEventListener() {}},
     window: {scrollTo() {},addEventListener() {},location:{reload:options.reload||(()=>{})}},
     navigator: options.navigator||{},
-    setTimeout: () => 1, clearTimeout() {}, requestAnimationFrame: f => f(),
+    setInterval: () => 1, clearInterval() {}, setTimeout: () => 1, clearTimeout() {}, requestAnimationFrame: f => f(),
     confirm: () => true, console,
   });
   vm.runInContext(source, context);
@@ -54,14 +54,12 @@ const historical = {
 
 test('nouvelle installation : quatre séances avec les volumes convenus', () => {
   const app = boot();
-  assert.deepEqual(app.value('db.templates.map(t => t.exercises.reduce((n,x)=>n+x.targetSets,0))').slice(0,3), [23,21,24]);
-  assert.equal(app.value('db.templates.length'), 4);
-  const upper = app.value('db.templates[0].exercises');
-  assert.equal(upper[0].targetSets, 4);
-  assert.equal(upper.at(-1).targetSets, 4);
-  assert.ok(app.value('db.templates[2].exercises').some(x => x.name === 'Leg curl machine (ischios)'));
-  assert.ok(!app.value('db.templates[2].exercises').some(x => x.name.includes('Pec fly')));
-  assert.equal(app.value('db.templates[3].rounds'), 3);
+  assert.deepEqual(app.value('db.templates.map(t=>t.name)'),['Haut A','Bas A','Haut B','Bas B']);
+  for(const [w,counts] of [[1,[17,13,17,15]],[2,[17,13,17,15]],[3,[18,14,18,16]],[4,[18,14,18,16]],[5,[20,17,20,18]],[11,[20,17,20,18]]]){
+    app.run('db.manualWeek='+w);
+    assert.deepEqual(app.value('db.templates.map(stageCount)'),counts);
+  }
+  assert.equal(app.value('db.templates[1].exercises[0].name'),'Squat libre profond');
 });
 
 test('migration : historique, mesures et modèles personnalisés préservés', () => {
@@ -92,20 +90,55 @@ test('modèle archivé : réactivation conservée au prochain chargement', () =>
   assert.equal(again.value("db.templates.find(t=>t.id==='tpl-ua').archived"), false);
 });
 
-test('séance haut du corps : 23 lignes préparées, dont 4 au couché et aux abdos', () => {
-  const app = boot(historical);
-  app.run("startSession('tpl-oct26-upper')");
-  const entries = app.value('state.session.entries');
-  assert.equal(entries.reduce((n,e)=>n+e.sets.length,0), 23);
-  assert.equal(entries[0].sets.length, 4);
-  assert.equal(entries[0].sets[0].weight, 80);
-  assert.equal(entries.at(-1).sets.length, 4);
-  assert.equal(entries.at(-1).sets[0].weight, 0);
+test('aucune série suggérée sans répétitions ne devient une performance',()=>{
+  const app=boot(historical);
+  app.run("db.manualWeek=1;startSession('mass-1');saveSession()");
+  assert.equal(app.value("state.session.entries[0].sets[0].weight"),77.5);
+  assert.equal(app.value('state.session.entries[0].sets.length'),3);
+  assert.equal(app.stored().sessions.length,1);
+  app.run("setField(0,0,'reps','7');saveSession()");
+  assert.deepEqual(app.stored().sessions[1].entries[0].sets,[{weight:77.5,reps:7}]);
+  assert.equal(app.stored().sessions[1].entries.length,1);
+  assert.equal(app.element('v-seance').innerHTML.includes('<h1>Bas A</h1>'),true);
+});
+
+test('migration octobre et réouverture des modèles archivés',()=>{
+  const app=boot({ ...historical,templates:boot().value('OCTOBER'),programVersions:['2026-10-priorite-jambes'] });
+  assert.equal(app.value('db.templates.filter(t=>t.archived).length'),4);
+  assert.equal(app.value('db.templates.filter(t=>!t.archived).length'),4);
+  app.run("toggleTemplateArchive('tpl-oct26-upper');startSession('tpl-oct26-upper')");
+  const entries=app.value('state.session.entries');
+  assert.equal(entries.reduce((n,e)=>n+e.sets.length,0),23);
+  assert.equal(entries[0].sets[0].weight,80);
+  assert.equal(entries.at(-1).sets[0].weight,0);
+});
+
+test('nutrition : les cinq journées et les portions sont cohérentes',()=>{
+  for(let i=0;i<5;i++){
+    const app=boot();
+    app.run('go("nutrition");addDay('+i+')');
+    const [k,p,g,l]=app.value('nutTotals(todayISO())');
+    assert.ok(k>2970&&k<3030&&p>=155&&p<=165&&l<90&&g>380);
+    assert.equal(boot(app.stored()).value('journal().length'),6);
+    app.run('removeFood(0)');
+    assert.equal(app.value('journal().length'),5);
+  }
+  const app=boot();
+  app.run('go("nutrition");portionSheet(0)');
+  app.element('food0').value='120';app.element('food1').value='100';
+  app.run('saveFood()');
+  assert.equal(app.value('nutTotals(todayISO())[0]'),162);
+  app.run('editFood(0)');
+  app.element('food1').value='0';app.run('saveFood()');
+  assert.equal(app.value('journal().length'),1);
+  assert.equal(app.value('nutTotals(todayISO())[0]'),108);
+  app.run('state.lean=true;renderNutrition()');
+  assert.ok(!app.element('v-nutrition').innerHTML.includes('Skyr et chocolat noir'));
 });
 
 test('circuit : poids du corps, secondes et minutes enregistrés sans faux 1RM', () => {
   const app = boot();
-  app.run("startSession('tpl-oct26-circuit');setField(0,0,'reps','12');setField(3,0,'reps','12.5');setField(4,0,'reps','40');saveSession()");
+  app.run("db.templates.push(OCTOBER[3]); startSession('tpl-oct26-circuit');setField(0,0,'reps','12');setField(3,0,'reps','12.5');setField(4,0,'reps','40');saveSession()");
   const entries = app.stored().sessions[0].entries;
   assert.deepEqual(entries.map(e=>e.name), ['Pompes','Escalier','Gainage planche']);
   assert.equal(app.value("exerciseHistory('Pompes')[0].sets[0].reps"), 12);
@@ -132,7 +165,7 @@ test('import ancien : programme ajouté et marqueur conservé dans la sauvegarde
   const app = boot();
   app.run(`db=Object.assign(structuredClone(DEFAULT_DB),${JSON.stringify(historical)});seedProgram();save()`);
   assert.deepEqual(app.stored().sessions, historical.sessions);
-  assert.equal(app.stored().templates.filter(t=>t.id.startsWith('tpl-oct26-')).length, 4);
+  assert.equal(app.stored().templates.filter(t=>t.id.startsWith('mass-')).length, 4);
   assert.equal(app.stored().programVersions.length, 1);
 });
 
@@ -159,7 +192,7 @@ test('mise à jour : détection, application choisie et conservation de la sauve
 
 test('mise à jour : une nouvelle séance saisie bloque le rechargement', async()=>{
   const mock=updateMock();const app=boot(null,mock);
-  app.run("startSession('tpl-oct26-upper');setField(0,0,'weight','80');setField(0,0,'reps','6')");
+  app.run("startSession('mass-1');setField(0,0,'weight','80');setField(0,0,'reps','6')");
   await app.run('applyAppUpdate()');
   assert.equal(mock.counts().messages,0);
   assert.equal(mock.counts().reloads,0);
@@ -190,4 +223,41 @@ test('mise à jour : hors ligne, la sauvegarde est conservée et aucun rechargem
   assert.equal(mock.counts().updates,0);
   assert.equal(mock.counts().reloads,0);
   assert.deepEqual(app.stored(),before);
+});
+
+test('mode guidé : charge, validation, repos automatique, correction et bilan',()=>{
+  const a=boot();
+  a.run('db.manualWeek=1;startSession("mass-1")');
+  assert.match(a.element('v-seance').innerHTML,/Valider la série/);
+  assert.equal(a.value('doneCount(state.session)'),0);
+  a.run("bump('weight',2.5);bump('reps',1);validateSet()");
+  assert.equal(a.value('state.slot'),1);
+  assert.equal(a.value('state.input.weight'),80);
+  assert.equal(a.value('endTime>Date.now()'),true);
+  a.run("switchMove(0,0);bump('reps',1);validateSet();go('nutrition');go('seance')");
+  assert.equal(a.value('state.session.entries[0].sets[0].reps'),8);
+  a.run("validateSet();validateSet()");
+  assert.equal(a.value('state.focus'),1);
+  a.run('reviewWorkout()');
+  assert.match(a.element('sheet').innerHTML,/3 séries validées/);
+  a.run('saveSession()');
+  assert.equal(a.stored().sessions[0].entries.length,1);
+  assert.equal(a.stored().sessions[0].entries[0].sets.length,3);
+  assert.equal(a.value('validBackup(db)'),true);
+});
+test('mode guidé : séance libre et reprise du brouillon',()=>{
+  const a=boot();
+  a.run("startSession(null);addExerciseToSession('Tractions');validateSet();closeSheet();extraSet();changeAmount('reps',9);state.session=null;resume()");
+  assert.equal(a.value('state.input.reps'),9);
+  assert.equal(a.value('doneCount(state.session)'),1);
+  a.run('validateSet();saveSession();resume()');
+  assert.equal(a.value('state.session'),null);
+  assert.equal(a.stored().sessions[0].entries[0].sets[1].reps,9);
+});
+test('mode guidé : ne pas valider une charge manquante ou une série non faite',()=>{
+  const a=boot();
+  a.run('startSession("mass-2");switchMove(2);validateSet()');
+  assert.equal(a.value('doneCount(state.session)'),0);
+  a.run('switchMove(0);validateSet();removeCurrent();reviewWorkout();saveSession()');
+  assert.equal(a.stored().sessions[0].entries[0].sets.length,1);
 });

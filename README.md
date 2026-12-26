@@ -1,36 +1,34 @@
 # Stats, Stats
 
-Application HTML autonome de suivi des séances, performances et mesures corporelles, avec fonctionnement hors ligne. Ouvrir `index.html` ou servir ce dossier avec un serveur HTTP.
+Application mobile autonome de musculation et nutrition. [Ouvrir la version GitHub Pages](https://aure300397-bot.github.io/Stats-Stats/).
 
-## Programme d’octobre 2026
+## Prise de masse sur 11 semaines
 
-| Jour indicatif | Séance | Volume |
-| --- | --- | --- |
-| Lundi | Haut du corps | 23 séries, dont 4 au couché et 4 aux relevés de jambes |
-| Mardi | Bas du corps | 21 séries, abdos compris |
-| Jeudi | Corps entier, priorité jambes | 24 séries, avec hack squat et leg curl |
-| Samedi | Circuit poids du corps + escalier | 3 tours, puis 10–15 min d’escalier et gainage |
+Le cycle démarre par défaut le 28 décembre 2026. Touche **Semaine** pour décaler le départ ou fixer une semaine. Avant le départ, la première semaine reste disponible. Après la semaine 11, le dernier volume est conservé.
 
-Les repos, consignes et plages de répétitions sont affichés dans le programme. Les lignes de saisie sont préparées selon le nombre de séries prévu. Le gainage se saisit en secondes et l’escalier en minutes ; les exercices au poids du corps permettent de suivre les répétitions avec un lest facultatif.
+| Modèle | Jour conseillé | S1–2 | S3–4 | S5–11 |
+| --- | --- | ---: | ---: | ---: |
+| Haut A | Lundi | 17 | 18 | 20 |
+| Bas A | Mardi | 13 | 14 | 17 |
+| Haut B | Jeudi | 17 | 18 | 20 |
+| Bas B | Samedi | 15 | 16 | 18 |
 
-### Mise à jour et données existantes
+Les suggestions suivent la dernière séance du cycle enregistrée. Choisis librement une autre séance. Le premier lancement utilise les charges indicatives du programme, ensuite la première série réalisée du même exercice sert de référence. Les charges seules ne valident pas de série. Le squat libre profond possède son propre historique. La vue guidée propose une série à la fois, des boutons de réglage et un clavier en touchant la valeur. Valide les séries réalisées, puis ouvre Terminer pour enregistrer. Le repos automatique, désactivable, utilise la borne haute des intervalles. Le brouillon et le minuteur sont conservés localement en cas de fermeture. Les anciennes séances restent modifiables sous forme de tableau.
 
-Au premier chargement de cette version, les quatre nouveaux modèles sont ajoutés une seule fois. Les anciens modèles Upper/Lower sont archivés et restent consultables, modifiables et réactivables dans Programme. Les séances enregistrées, mesures corporelles, noms d’exercices existants et modèles personnalisés sont conservés. Les modifications ultérieures des nouveaux modèles ne sont pas réinitialisées au rechargement.
+## Nutrition
 
-Les données utilisent toujours la clé locale `statsstats.db.v1`. Elles restent sur le même appareil et la même origine web ; exporter une sauvegarde JSON depuis Programme permet de les transférer ou de les restaurer. L’import d’une ancienne sauvegarde applique aussi la mise à jour du programme.
+Les onglets proposent des collations, des repas rapides, des aliments et cinq journées complètes. Sélectionne une date et ajuste les portions. Le journal permet aussi une saisie manuelle. Les calories et les quantités de protéines, glucides et lipides sont des estimations. Les objectifs journaliers sont de 3 000 kcal, 160 g, 400 g et 80 g respectivement. Les valeurs des emballages priment pour les produits spécifiques.
 
-### Mise à jour depuis le raccourci du téléphone
+## Données et mises à jour
 
-L’application recherche une nouvelle version à l’ouverture, au retour au premier plan et au rétablissement de la connexion. Le bouton **Vérifier les mises à jour** dans Programme permet aussi de lancer la recherche. Un bandeau **Nouvelle version disponible** permet de l’appliquer. Une séance non enregistrée ou un formulaire ouvert bloque le rechargement jusqu’à la fin de la saisie. Les données locales sont conservées.
+Toutes les données sont locales au navigateur et à l’adresse de l’application, sous la clé existante `statsstats.db.v1`. Aucune synchronisation distante. Les anciens programmes intégrés sont archivés une seule fois, les modèles personnalisés restent actifs. L’historique, les mesures et le journal sont inclus dans la sauvegarde JSON. Pour un transfert, exporte depuis les réglages sur l’ancien appareil et importe sur le nouveau. Une importation remplace les données locales après confirmation.
 
-Le premier passage depuis l’ancienne version peut demander de fermer complètement puis rouvrir l’application connectée, pour que l’ancien cache laisse place à cette version. Les ouvertures suivantes privilégient la version en ligne et gardent une copie pour le hors-ligne. Chaque publication doit modifier la constante `CACHE` de `sw.js` pour déclencher la détection d’une nouvelle version pendant que l’application est ouverte.
+Ouvre la page en ligne pour initialiser le mode hors connexion. Les réglages permettent de vérifier les mises à jour. Termine toute saisie avant de les appliquer. Pour publier une nouvelle version, change la constante CACHE dans sw.js. Les icônes de raccourcis déjà installés peuvent rester en cache sur le téléphone.
 
-## Vérifications
+## Développement
 
-Avec Node.js :
+Le CSS, le JavaScript et la police Barlow Condensed (SIL OFL, licence intégrée) sont embarqués dans index.html. Le service worker requiert HTTPS ou localhost.
 
 ```sh
-node --test tests/*.test.cjs
+node --test tests/*.cjs
 ```
-
-Ces vérifications couvrent les volumes, la migration sans perte de données, l’absence de doublons, la conservation des modifications, la réactivation des archives, le suivi des exercices au poids du corps et des durées, la protection des saisies pendant une mise à jour et le cache hors ligne.
