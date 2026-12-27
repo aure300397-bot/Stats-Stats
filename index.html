@@ -293,10 +293,16 @@ details[open]>summary svg{transform:rotate(90deg)}
 .dishGrid .dish .row{width:100%}.dish .plus{background:none;color:var(--accent);padding:3px}
 .menuList{max-width:620px;margin:auto}.menuList .eyebrow{margin-top:16px}
 #v-nutrition .dish strong{color:var(--up)}
-.scaleLink.card{margin:14px 0 0;padding:16px 16px 3px;background:linear-gradient(115deg,#10264a,#08192e);border:1px solid #26476b;border-radius:18px}
-.scaleLink b{font-size:18px}.scaleLink span{color:#69f1d2;font-size:12px;font-weight:700}
-.scaleLink small{display:block;color:#cad7ec;margin:6px 0 10px;font-size:13px;line-height:1.45}
-.scaleLink .btn{width:100%;margin:2px 0}.scaleLink .link{min-height:44px;font-size:13px;color:#99c8ff}
+.deviceGroup{border:1px solid #26476b;border-radius:16px;background:linear-gradient(115deg,#10264a,#08192e);margin:10px 0 16px}
+.deviceGroup section{padding:14px 14px 4px}.deviceGroup section+section{border-top:1px solid #26476b}
+.deviceTop{display:flex;align-items:center;justify-content:space-between;gap:8px}.deviceTop b{font-size:17px}
+.deviceTop small{display:block;color:#b8cce4;font-size:12px;margin:4px 0 0}.deviceTop .enabled{color:var(--up)}
+.deviceTop .btn{width:auto;min-height:44px;font-size:14px;padding:10px 14px;margin:0}
+.deviceGroup .row{flex-wrap:wrap;gap:0 12px}.deviceGroup .link,.deviceBack{min-height:44px;font-size:14px}
+.deviceGroup p,.scaleState{font-size:13px;line-height:1.5;color:#b8cce4;margin:8px 0 0}.scaleState{margin:12px 0;text-align:center}
+.deviceGroup section:last-child .deviceTop:last-child{margin-bottom:10px}
+.pairChoice{width:100%;margin:12px 0;padding:12px;font-size:15px}
+
 .importScale{margin:10px 0}.mineral{display:flex;gap:8px;margin:12px 0}
 .mineral button{flex:1;background:var(--surface);padding:10px;border-radius:12px;text-align:left;border:1px solid var(--border)}
 .mineral button[aria-pressed=true]{border-color:var(--up);color:var(--up)}
@@ -637,7 +643,7 @@ function recompOverview(log){
  const minutes=log.flatMap(s=>s.entries).filter(e=>entryUnit(e)==='minutes').reduce((n,e)=>n+e.sets.reduce((x,v)=>x+(v.reps||0),0),0);
  const last=db.body.entries.slice().sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
  return `<div class="duoMetrics"><span><strong>${human(minutes)} min</strong>Cardio cette semaine</span><span><strong>${last?.weight?human(last.weight)+' kg':db.profile?.weight?human(db.profile.weight)+' kg':'—'}</strong>${last?.weight?'Dernière pesée':'Poids initial'}</span></div>
- <button class="link" onclick="go('corps')">${scalePrefs().enabled?'Voir mes courbes':'Mesures et connexion Withings'} ${icon('more',16)}</button>`
+ <button class="link" onclick="go('corps')">Voir mes mesures ${icon('more',16)}</button>`
 }
 function recompProgram(){
  const work=(name,n,range,rest='90 s',hint='Choisis une charge avec 2 répétitions en réserve')=>({name,targetSets:n,targetReps:range,rest,load:null,hint});
@@ -902,10 +908,48 @@ function settingButtons(){return `<div class="actions">
  <button class="btn ghost" onclick="document.getElementById('chooseDB').click()">Importer une sauvegarde</button>
  <button class="btn ghost" onclick="closeSheet();checkAppUpdate(true)">Vérifier les mises à jour</button></div>`}
 function settings(){
- openSheet(`<h2>Réglages</h2><p class="desc">Les séances, les repas et les mesures restent sur cet appareil. Exporte une copie avant de changer de téléphone.</p>
- ${profilePanel()}
- ${recomp?'':`<button class="btn ghost" onclick="closeSheet();go('stats')">Garmin et récupération</button>`}
- <button class="btn" onclick="cycleSettings()">Cycle · Semaine ${cycleWeek()} sur 11</button>${settingButtons()}`);
+ openSheet(`<h2>Réglages</h2>${profilePanel()}
+ <button class="btn" onclick="cycleSettings()">Cycle · Semaine ${cycleWeek()} sur 11</button>
+ <div class="eyebrow">Connexions</div>
+ <div class="deviceGroup">${recomp?'':deviceSettings('Garmin')}${deviceSettings('Withings')}</div>
+ <div class="eyebrow">Application et données</div>
+ <p class="desc">Tes données restent sur cet appareil. Exporte une copie avant de changer de téléphone.</p>
+ ${settingButtons()}`)
+}
+function deviceSettings(name){
+ const garmin=name==='Garmin'
+ if(garmin&&recomp)return ''
+ const p=garmin?gPrefs():scalePrefs(),active=p.enabled===true
+ const link=!active||['auth','profile'].includes(p.error)
+ const action=link?(garmin?'manageGarmin()':'manageScale()'):`refreshDevice('${name}')`
+ const status=!active?(p.success?'En pause':'À connecter'):link?'À reconnecter':p.error?'À vérifier':'Auto · activé'
+ const secondary=garmin?(db.garmin?.activities?.length?'<button class="link" onclick="gPairSheet()">Associer les séances</button>':''):
+  '<button class="link" onclick="withingsHelp()">Importer un CSV</button>'
+ return `<section aria-label="${name}"><div class="deviceTop">
+ <div><b>${name}</b><small class="${active&&!p.error?'enabled':''}">${status}</small></div>
+ <button class="btn ${link?'':'ghost'}" onclick="${action}" aria-label="${link?'Connecter':'Actualiser'} ${name}">${link?'Connecter':'Actualiser'}</button></div>
+ ${active&&p.error?`<p role="status">${garmin?gError(p.error):scaleStatus(p)}</p>`:''}
+ ${secondary||active?`<div class="row between">${secondary}${active?`<button class="link" aria-label="Gérer ${name}" onclick="${garmin?'garminOptions()':'scaleOptions()'}">Gérer ${icon('more',15)}</button>`:''}</div>`:''}</section>`
+}
+function refreshDevice(name){
+ if(state.session)return toast('Ferme la séance avant de synchroniser')
+ if(navigator.onLine===false)return toast('Connexion Internet requise')
+ if(scaleBusy)return toast('Synchronisation en cours')
+ closeSheet()
+ return name==='Garmin'?pullGarmin(true):pullScale(true)
+}
+function deviceBack(){return '<button class="link deviceBack" onclick="settings()">‹ Réglages</button>'}
+function garminOptions(){
+ if(recomp)return
+ openSheet(`${deviceBack()}<h2>Garmin</h2>
+ <p class="desc">Les activités et les mesures importées restent sur cet appareil si tu suspends la synchronisation. Ouvre la connexion privée pour renouveler ou supprimer la clé.</p>
+ <div class="actions"><button class="btn" onclick="manageGarmin()">Gérer la connexion privée</button>
+ <button class="btn ghost" onclick="pauseGarmin()">Suspendre sur cet appareil</button></div>`)
+}
+function pauseGarmin(){
+ if(recomp)return
+ gUpdate({enabled:false,error:null});localStorage.removeItem(G_PENDING)
+ closeSheet();render();toast('Synchronisation Garmin suspendue')
 }
 let endTime=0,timerId=null;
 function tick(){
@@ -1639,7 +1683,7 @@ function bodyTrend(rows,key,parts='regions'){
 }
 // Import local du CSV des pesées. Aucun envoi vers Withings ou GitHub.
 function withingsHelp(){
- openSheet(`<h2>Importer depuis Withings</h2>
+ openSheet(`${deviceBack()}<h2>Importer depuis Withings</h2>
  <p class="desc">Dans Withings, ouvre Profil → Paramètres → Exporter toutes les données de santé. Choisis ton profil et lance l’archivage.</p>
  <p class="desc">Depuis l’e-mail reçu, télécharge ton export. Si c’est un fichier ZIP, décompresse-le puis sélectionne le CSV des pesées (souvent <b>weight.csv</b>).</p>
  <div class="card"><b>Lecture sur cet appareil</b><small>Poids, graisse, muscle, eau et os selon les colonnes disponibles. Tu verras un aperçu avant de valider. Les autres fichiers ne sont pas nécessaires.</small></div>
@@ -1774,7 +1818,7 @@ function zoneNotice(rows,parts){
  const last=rows.at(-1);
  if(!last||regionKeys.some(k=>last[parts]?.[k]!=null))return '';
  const prev=rows.slice().reverse().find(e=>regionKeys.some(k=>e[parts]?.[k]!=null));
- return `<p class="zoneNote">Pas de mesure par zone pour cette pesée. ${prev?`<button class="link" onclick="state.bodyDate='${prev.date}';renderCorps()">Voir le ${fmtDate(prev.date)}</button>`:'Avec la Body Scan, utilise la poignée puis actualise tes pesées.'}</p>`
+ return `<p class="zoneNote">Pas de mesure par zone pour cette pesée. ${prev?`<button class="link" onclick="state.bodyDate='${prev.date}';renderCorps()">Voir le ${fmtDate(prev.date)}</button>`:'Avec la Body Scan, utilise la poignée puis actualise Withings dans Réglages.'}</p>`
 }
 function renderCorps(){
  const el=document.getElementById('v-corps'),b=db.body;
@@ -1805,7 +1849,7 @@ function renderCorps(){
  ${regional?zoneNotice(rows,parts):''}
  ${last?bodyTrend(rows,key,parts):'<p class="help">Ajoute ta première mesure pour suivre ton évolution.</p>'}
  <button class="btn measure" onclick="openBodyEntry()">${icon('plus',20)} Nouvelle mesure</button>
- ${scaleCard()}
+ ${scaleState()}
  ${last?`<button class="link editScan" onclick="openBodyEntry('${last.date}')">Compléter ou modifier le ${fmtDate(last.date)} ${icon('more',16)}</button>`:''}
  ${!b.heightCm?`<div class="card">${height}</div>`:''}
  ${entries.length?'<div class="eyebrow">Historique</div>':''}
@@ -1963,25 +2007,25 @@ const scaleTime=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'n
 let scaleBusy=false;
 function scalePrefs(){try{return JSON.parse(localStorage.getItem(SCALE_PREFS))||{}}catch{return {}}}
 function scaleUpdate(change){localStorage.setItem(SCALE_PREFS,JSON.stringify({...scalePrefs(),...change}))}
-function scaleCard(){
- const p=scalePrefs(),active=p.enabled===true;
+function scaleStatus(p){
  const label=p.success&&Number.isFinite(p.success)?new Date(p.success).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
- const status=!active?'Retrouve tes pesées du matin à l’ouverture de l’appli.':
+ const status=
  p.error==='profile'?'Compte différent. Reconnecte le compte associé à ce téléphone. Aucune mesure importée.':
  p.error==='auth'?'Autorise à nouveau l’accès à tes mesures.':
  p.error==='unavailable'?'Connexion interrompue. Réessaie dans quelques minutes.':
  p.error==='storage'?'Stockage insuffisant. Tes mesures précédentes sont conservées.':
  p.attempt>0&&p.attempt>=(p.success||0)?'Synchronisation en attente.':
  label?'Dernière vérification le '+label:'Première synchronisation en attente.';
- return `<section class="card scaleLink"><div class="row between"><b>Withings</b><span>${active?'Auto · activé':'Body Scan'}</span></div>
- <small role="status">${status}${active&&!p.error&&label?(p.morning===scaleTime.format(new Date()).slice(0,10)?' · Pesée du matin reçue.':' · En attente de la pesée du matin.'):''}</small>
- ${active&&p.conflicts?'<small>En cas de poids différents, ta saisie est prioritaire.</small>':''}
- ${!active||['auth','profile'].includes(p.error)?'<button class="btn" onclick="manageScale()">Connecter Withings</button>':'<button class="btn ghost" onclick="pullScale(true)">Actualiser les pesées</button>'}
- <div class="row between"><button class="link" onclick="withingsHelp()">Importer un CSV</button>
- ${active?'<button class="link" onclick="scaleOptions()">Réglages</button>':''}</div></section>`
+ const morning=p.morning===scaleTime.format(new Date()).slice(0,10)
+ return status+(!p.error&&label&&!(p.attempt>=p.success)?(morning?' · Pesée du matin reçue.':' · En attente de la pesée du matin.'):'')
+}
+function scaleState(){
+ const p=scalePrefs()
+ if(!p.enabled)return ''
+ return `<p class="scaleState" role="status">Withings · ${scaleStatus(p)}${p.conflicts?' En cas de conflit, ta saisie est prioritaire.':''}</p>`
 }
 function scaleOptions(){
- openSheet(`<h2>Withings</h2><p class="desc">À l’ouverture de Stats Stats, un passage par ton relais privé récupère les 90 derniers jours. La première pesée entre 4 h et midi (heure de Paris) est prioritaire. À défaut, on garde la première de la journée.</p>
+ openSheet(`${deviceBack()}<h2>Withings</h2><p class="desc">À l’ouverture de Stats Stats, un passage par ton relais privé récupère les 90 derniers jours. La première pesée entre 4 h et midi (heure de Paris) est prioritaire. À défaut, on garde la première de la journée.</p>
  <p class="desc">La pause conserve tes mesures. Pour effacer les clés du relais ou renouveler l’autorisation, ouvre la connexion privée.</p>
  <button class="btn" onclick="manageScale()">Gérer la connexion privée</button><button class="btn ghost importScale" onclick="pauseScale()">Suspendre sur cet appareil</button>`)
 }
@@ -1992,7 +2036,7 @@ function pauseScale(){
 function manageScale(){
  if(state.session)return toast('Termine ta séance avant la connexion');
  if(navigator.onLine===false)return toast('Connexion Internet requise');
- window.location.assign(SCALE_ORIGIN+'/')
+ closeSheet();window.location.assign(SCALE_ORIGIN+'/')
 }
 function scaleAllowed(p,now){
  const [day,hour]=scaleTime.format(new Date(now)).split(' ');
@@ -2124,7 +2168,7 @@ async function initScale(){
   }catch(e){
    const error=['auth','storage','profile'].includes(e.message)?e.message:'unavailable';
    try{scaleUpdate({error})}catch{}
-   message=error==='auth'?'Renouvelle l’accès dans Corps → Withings':'Withings indisponible · réessaie dans Corps'
+   message=error==='auth'?'Renouvelle l’accès dans Réglages → Withings':'Withings indisponible · réessaie dans Réglages'
   }finally{scaleBusy=false}
   if(!state.session&&!hasPendingAppChanges()){
    state.tab=['seance','corps','stats','nutrition','prog'].includes(pending.tab)?pending.tab:'corps';
@@ -2209,6 +2253,7 @@ function applyGarmin(result){
 }
 function manageGarmin(){
  if(recomp||state.session)return toast('Ferme la séance avant la connexion')
+ if(navigator.onLine===false)return toast('Connexion Internet requise')
  closeSheet();window.location.assign(SCALE_ORIGIN+'/garmin')
 }
 function gDue(p,now){
@@ -2248,7 +2293,7 @@ async function initGarmin(hash){
  let pending
  try{pending=JSON.parse(localStorage.getItem(G_PENDING))}catch{}
  localStorage.removeItem(G_PENDING)
- if(!pending||!gPrefs().enabled)return toast('Relance Garmin dans l’onglet Stats de ton appareil habituel')
+ if(!pending||!gPrefs().enabled)return toast('Relance Garmin dans les réglages de ton appareil habituel')
  scaleBusy=true
  let message
  try{
@@ -2312,14 +2357,9 @@ function gHealth(h,p){
 function gCard(){
  if(recomp)return ''
  const p=gPrefs(),h=db.garmin?.health,active=p.enabled
- const list=(db.garmin?.activities||[]).filter(a=>!db.sessions.some(s=>s.garminId===a.id))
  return `<section class="card gCard"><div class="row between"><h2>Garmin</h2><span class="gLabel">${active?'CIRQA · Auto':'CIRQA'}</span></div>
  ${gHealth(h,p)}
  ${p.error?`<p role="status">${gError(p.error)}</p>`:''}
- ${!active?'<p class="help">Retrouve ta courbe cardiaque sur chaque séance, puis ton sommeil et ta récupération ici.</p>':''}
- ${active&&!['auth','profile'].includes(p.error)?'<button class="btn ghost" onclick="pullGarmin(true)">Actualiser Garmin</button>':'<button class="btn" onclick="manageGarmin()">Connecter Garmin</button>'}
- ${active?`<div class="row between"><button class="link" onclick="manageGarmin()">Gérer la connexion</button><button class="link" onclick="gUpdate({enabled:false});render()">Suspendre</button></div>`:''}
- ${list.length?`<details class="gWork"><summary>${list.length} activité${list.length>1?'s':''} à associer</summary><p class="help">Ouvre la séance correspondante dans ton historique et choisis l’activité Garmin.</p>${list.map(a=>`<div><b>${fmtDate(a.date)}</b><span>${gTime(a.start)}</span><small>${gDuration(a.duration)}</small></div>`).join('')}</details>`:''}
  ${gWork()}</section>`
 }
 
@@ -2351,7 +2391,7 @@ function gPick(i){
  if(m)gInspect(m.t,m.label)
 }
 function gPlot(s,a){
- if(a.points.length<2)return '<p class="help">Courbe indisponible. Actualise Garmin dans Stats après la synchronisation du bracelet.</p>'
+ if(a.points.length<2)return '<p class="help">Courbe indisponible. Actualise Garmin dans Réglages après la synchronisation du bracelet.</p>'
  const hr=a.points.map(p=>p[1]),lo=Math.floor(Math.min(...hr)/10)*10-5,hi=Math.ceil(Math.max(...hr)/10)*10+5
  const x=t=>(32+310*t/a.elapsed).toFixed(1),y=h=>(12+106*(hi-h)/(hi-lo)).toFixed(1)
  const path=a.points.map(([t,h],i)=>(i&&t-a.points[i-1][0]<=Math.max(35,a.elapsed/100)?'L':'M')+x(t)+' '+y(h)).join(' ')
@@ -2365,24 +2405,45 @@ function gPlot(s,a){
  <div id="gRead" aria-live="polite">Touche la courbe pour lire le pouls moyen par intervalle.</div>
  ${markers.length?`<select aria-label="Série validée" onchange="gPick(this.value)"><option value="">● ${markers.length} validations de série</option>${markers.map((m,i)=>`<option value="${i}">${esc(m.label)}</option>`).join('')}</select><small>Les points bleus marquent la saisie de tes séries.</small>`:''}`
 }
-function gPair(id){
- const s=state.session,stored=db.sessions.find(t=>t.id===s?.id)
- if(!stored||!s.saved||recomp||id&&(!db.garmin?.activities.some(a=>a.id===id)||db.sessions.some(t=>t.garminId===id)))return
+function gChoices(s){
+ return (db.garmin?.activities||[]).filter(a=>!db.sessions.some(t=>t.garminId===a.id)&&Math.abs(Date.parse(a.date)-Date.parse(s.date))<=86400000)
+  .sort((a,b)=>Number(b.date===s.date)-Number(a.date===s.date))
+}
+function gPairSheet(sessionId=state.session?.id){
+ if(recomp)return
+ const sessions=latestSessions(),activities=db.garmin?.activities||[]
+ const taken=new Set(sessions.map(s=>s.garminId))
+ const free=activities.filter(a=>!taken.has(a.id))
+ const s=sessions.find(t=>t.id===sessionId)||sessions.find(t=>!t.garminId&&gChoices(t).length)||sessions[0]
+ const linked=s&&activities.find(a=>a.id===s.garminId)
+ const choices=s&&!linked?gChoices(s):[]
+ const describe=a=>`${fmtDate(a.date)} · ${gTime(a.start)} · ${gDuration(a.duration)}`
+ openSheet(`${deviceBack()}<h2>Séances Garmin</h2>
+ ${s?`<label class="fld"><span>Séance Stats Stats</span><select class="pairChoice" onchange="gPairSheet(this.value)">${sessions.map(t=>`<option value="${esc(t.id)}" ${t.id===s.id?'selected':''}>${fmtDate(t.date)} · ${esc(t.name)}${t.startedAt?' · '+gTime(t.startedAt):''}${t.garminId?' ✓':''}</option>`).join('')}</select></label>
+ ${linked?`<p class="desc">Activité associée le ${describe(linked)}</p><button class="btn ghost" onclick="gPair('', '${escAttr(s.id)}')">Dissocier cette activité</button>`:
+ choices.length?`<p class="desc">Sélectionne l’activité correspondant à cette séance.</p><div class="actions">${choices.map(a=>`<button class="btn ghost" onclick="gPair('${a.id}', '${escAttr(s.id)}')">${describe(a)}</button>`).join('')}</div>`:
+ '<p class="desc">Aucune activité libre à cette date, la veille ou le lendemain.</p>'}`:'<p class="desc">Enregistre une séance dans Stats Stats pour pouvoir y associer une activité.</p>'}
+ ${free.length?`<details class="gWork"><summary>Activités sans séance (${free.length})</summary>${free.map(a=>`<p class="help">${describe(a)}</p>`).join('')}</details>`:''}`)
+}
+function gPair(id,sessionId=state.session?.id){
+ const stored=db.sessions.find(t=>t.id===sessionId)
+ if(!stored||recomp||id&&!gChoices(stored).some(a=>a.id===id))return
  const old=stored.garminId
  stored.garminId=id||null
  try{save()}catch{stored.garminId=old;return toast('Stockage insuffisant')}
- s.garminId=stored.garminId;reRenderSession();toast(id?'Activité Garmin associée':'Activité dissociée')
+ if(state.session?.saved&&state.session.id===sessionId)state.session.garminId=stored.garminId
+ render()
+ if(document.getElementById('sheet').classList.contains('show'))gPairSheet(sessionId)
+ toast(id?'Activité Garmin associée':'Activité dissociée')
 }
 function gDetail(s){
  if(recomp)return ''
  const list=db.garmin?.activities||[],a=list.find(b=>b.id===s.garminId)
- const available=list.filter(b=>!db.sessions.some(t=>t.garminId===b.id)&&Math.abs(Date.parse(b.date)-Date.parse(s.date))<=86400000)
- if(!a&&!available.length&&(!gPrefs().enabled||!s.startedAt))return ''
- return `<section class="card gCard"><div class="row between"><h2>${a?'Fréquence cardiaque':'Garmin'}</h2><span class="gLabel">${a?'Garmin · '+gTime(a.start):'CIRQA'}</span></div>
- ${a?gMetrics([['Durée',gDuration(a.duration)],['Moyenne',a.avg&&a.avg+' bpm'],['Pic',a.peak&&a.peak+' bpm'],['Énergie',a.kcal&&a.kcal+' kcal']])+gPlot(s,a)+
- (a.elapsed-a.duration>=30?`<small>Temps écoulé avec les pauses · ${gDuration(a.elapsed)}</small>`:'')+`<button class="link" onclick="gPair('')">Dissocier cette activité</button>`:
- available.length?`<p class="help">Choisis la bonne activité d’après la date, l’heure et la durée.</p>${available.map(b=>`<button class="btn ghost" onclick="gPair('${b.id}')">${fmtDate(b.date)} · ${gTime(b.start)} · ${gDuration(b.duration)}</button>`).join('')}`:
- '<p class="help">Aucune activité associée. Après la synchronisation de CIRQA, ferme cette séance et actualise Garmin dans Stats.</p>'}
+ if(!a)return gChoices(s).length?'<p class="help">Activité Garmin disponible dans Réglages → Associer les séances.</p>':''
+ return `<section class="card gCard"><div class="row between"><h2>Fréquence cardiaque</h2><span class="gLabel">Garmin · ${gTime(a.start)}</span></div>
+ ${gMetrics([['Durée',gDuration(a.duration)],['Moyenne',a.avg&&a.avg+' bpm'],['Pic',a.peak&&a.peak+' bpm'],['Énergie',a.kcal&&a.kcal+' kcal']])}
+ ${gPlot(s,a)}
+ ${a.elapsed-a.duration>=30?`<small>Temps écoulé avec les pauses · ${gDuration(a.elapsed)}</small>`:''}
  </section>`
 }
 

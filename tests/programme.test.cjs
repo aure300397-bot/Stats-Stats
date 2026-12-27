@@ -683,7 +683,7 @@ test('Garmin • quatre indicateurs visibles avant la première synchro et en va
  assert.match(html,/— h —/)
  assert.match(html,/En attente de nouvelles mesures/)
  assert.match(html,/Dernière synchronisation le/)
- assert.match(html,/Actualiser Garmin/)
+ assert.doesNotMatch(html,/Actualiser Garmin/)
  assert.doesNotMatch(html,/undefined|NaN/)
 })
 test('Garmin • les valeurs manquantes restent distinctes des mesures et des erreurs',()=>{
@@ -703,3 +703,74 @@ test('Garmin • les valeurs manquantes restent distinctes des mesures et des er
  assert.match(card(),/Dernière synchronisation le/)
  assert.match(card(),/Body Battery/)
 })
+
+test('Réglages • les commandes de connexion et le CSV quittent les vues de suivi',()=>{
+ const a=boot()
+ for(const active of [false,true]){
+  a.run('scaleUpdate({enabled:'+active+'});gUpdate({enabled:'+active+'});go("stats");go("corps");settings()')
+  const panel=a.element('sheet').innerHTML
+  const views=a.element('v-stats').innerHTML+a.element('v-corps').innerHTML
+  assert.doesNotMatch(views,/manageScale\(|manageGarmin\(|refreshDevice\(|pullScale\(|pullGarmin\(|withingsHelp\(|scaleOptions\(|garminOptions\(|Suspendre|Importer un CSV/)
+  assert.match(views,/Body Battery/)
+  assert.match(views,/Nouvelle mesure/)
+  if(active)assert.match(views,/Withings · Première synchronisation/)
+  assert.match(panel,/Importer un CSV/)
+  for(const name of ['Garmin','Withings']){
+   assert.ok(panel.includes((active?'Actualiser ':'Connecter ')+name))
+   if(active)assert.ok(panel.includes('Gérer '+name))
+  }
+ }
+ a.run('gUpdate({error:"auth"});scaleUpdate({error:"profile"});settings()')
+ assert.match(a.element('sheet').innerHTML,/Connecter Garmin/)
+ assert.match(a.element('sheet').innerHTML,/Connecter Withings/)
+ const b=boot(null,{hash:'#recomposition'})
+ b.run('settings()')
+ assert.doesNotMatch(b.element('sheet').innerHTML,/Garmin/)
+ assert.match(b.element('sheet').innerHTML,/Connecter Withings/)
+})
+test('Réglages • les deux boutons ferment la fenêtre et lancent la bonne récupération',async()=>{
+ for(const name of ['Garmin','Withings']){
+  const a=boot()
+  a.run('window.location.replace=url=>window.hit=url;scaleUpdate({enabled:true});gUpdate({enabled:true});go("prog");settings()')
+  const action=a.element('sheet').innerHTML.match(new RegExp('onclick="([^"]+)" aria-label="Actualiser '+name+'"'))[1]
+  await a.run(action)
+  assert.equal(a.run('hasPendingAppChanges()'),false)
+  assert.match(a.run('window.hit'),name==='Garmin'?/\/garmin#pull=/:/\.site\/#pull=/)
+  assert.equal(a.run('JSON.parse(localStorage.getItem('+(name==='Garmin'?'G_PENDING':'SCALE_PENDING')+')).tab'),'prog')
+  const b=boot()
+  b.run('window.location.replace=url=>window.hit=url;scaleUpdate({enabled:true});gUpdate({enabled:true});startSession("mass-1");settings()')
+  await b.run(action)
+  assert.equal(b.run('window.hit'),undefined)
+  assert.equal(b.run('state.session.templateId'),'mass-1')
+ }
+})
+test('Réglages • suspendre une synchronisation sans modifier l’autre',()=>{
+ const a=boot()
+ a.run('scaleUpdate({enabled:true});gUpdate({enabled:true});settings();garminOptions()')
+ assert.match(a.element('sheet').innerHTML,/pauseGarmin\(\)/)
+ a.run('pauseGarmin()')
+ assert.equal(a.run('gPrefs().enabled'),false)
+ assert.equal(a.run('scalePrefs().enabled'),true)
+ a.run('gUpdate({enabled:true});settings();scaleOptions();pauseScale()')
+ assert.equal(a.run('gPrefs().enabled'),true)
+ assert.equal(a.run('scalePrefs().enabled'),false)
+})
+test('Réglages • rattacher une ancienne séance et la dissocier sans perdre les séries',()=>{
+ const a=boot()
+ const s={...gSession,startedAt:null,endedAt:null}
+ a.run('db.sessions.push('+JSON.stringify(s)+');applyGarmin('+JSON.stringify(gFixture())+');settings()')
+ assert.match(a.element('sheet').innerHTML,/Associer les séances/)
+ a.run('gPairSheet()')
+ assert.match(a.element('sheet').innerHTML,/gPair\('567', 'haut'\)/)
+ a.run('gPair("567","haut")')
+ assert.equal(a.stored().sessions[0].garminId,'567')
+ assert.match(a.element('sheet').innerHTML,/Dissocier cette activité/)
+ a.run('closeSheet();go("seance");openSession("haut")')
+ assert.match(a.element('v-seance').innerHTML,/111 bpm/)
+ assert.doesNotMatch(a.element('v-seance').innerHTML,/gPair\(|Dissocier cette activité/)
+ a.run('settings();gPairSheet();gPair("","haut")')
+ assert.equal(a.stored().sessions[0].garminId,null)
+ assert.equal(a.run('state.session.garminId'),null)
+ assert.deepEqual(a.stored().sessions[0].entries,s.entries)
+})
+
