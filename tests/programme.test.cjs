@@ -113,28 +113,78 @@ test('migration octobre et réouverture des modèles archivés',()=>{
   assert.equal(entries.at(-1).sets[0].weight,0);
 });
 
-test('nutrition : les cinq journées et les portions sont cohérentes',()=>{
-  for(let i=0;i<5;i++){
-    const app=boot();
-    app.run('go("nutrition");addDay('+i+')');
-    const [k,p,g,l]=app.value('nutTotals(todayISO())');
-    assert.ok(k>2970&&k<3030&&p>=155&&p<=165&&l<90&&g>380);
-    assert.equal(boot(app.stored()).value('journal().length'),6);
-    app.run('removeFood(0)');
-    assert.equal(app.value('journal().length'),5);
-  }
-  const app=boot();
-  app.run('go("nutrition");portionSheet(0)');
-  app.element('food0').value='120';app.element('food1').value='100';
-  app.run('saveFood()');
-  assert.equal(app.value('nutTotals(todayISO())[0]'),162);
-  app.run('editFood(0)');
-  app.element('food1').value='0';app.run('saveFood()');
-  assert.equal(app.value('journal().length'),1);
-  assert.equal(app.value('nutTotals(todayISO())[0]'),108);
-  app.run('state.lean=true;renderNutrition()');
-  assert.ok(!app.element('v-nutrition').innerHTML.includes('Skyr et chocolat noir'));
+test('nutrition : les menus et portions sont consultables sans suivi de la consommation',()=>{
+ const journal={'2026-04-04':[{name:'Repas',values:[100,10,20,0]}]};
+ const app=boot({...historical,journal});
+ for(let i=0;i<5;i++){
+  const [k,p,g,l]=app.value('totalValues(planned('+i+').map(n=>values(RECIPES[n][1])))');
+  assert.ok(k>2970&&k<3030&&p>=155&&p<=165&&l<90&&g>380);
+ }
+ assert.doesNotMatch(app.element('v-seance').innerHTML,/kcal aujourd/);
+ for(const [i,count] of [[0,10],[1,11],[2,30]]){
+  app.run('state.foodTab='+i+';go("nutrition")');
+  const html=app.element('v-nutrition').innerHTML;
+  assert.equal((html.match(/class="dish"/g)||[]).length,count);
+  assert.doesNotMatch(html,/journal|aujourd’hui|restantes|Aliments|Saisie libre/i);
+  assert.match(html,/kcal/);
+ }
+ app.run('state.foodTab=0;state.lean=true;renderNutrition();portionSheet(0)');
+ assert.doesNotMatch(app.element('v-nutrition').innerHTML,/Skyr et chocolat noir/);
+ assert.doesNotMatch(app.element('sheet').innerHTML,/journal/i);
+ app.element('food0').value='120';app.element('food1').value='100';
+ app.run('refreshMeal()');
+ assert.match(app.element('preview').innerHTML,/162 kcal/);
+ app.element('food1').value='0';app.run('refreshMeal();closeSheet();save()');
+ assert.match(app.element('preview').innerHTML,/108 kcal/);
+ assert.deepEqual(app.stored().journal,journal);
+ assert.equal(app.value('validBackup(db)'),true);
 });
+
+const scaleCSV='Date,"Weight (kg)","Fat mass (kg)","Bone mass (kg)","Muscle mass (kg)","Hydration (kg)",Comments\r\n'+
+ '"2026-04-18 07:15:17",75,12,3,60,44,"note, ""privée""\nexemple"\r\n'+
+ '"2026-04-18 06:55:00",76,,,,,\r\n'+
+ '"2026-04-19 08:04:00",74.2,,,,,\r\n'+
+ '"2026-02-31 09:00:00",72,,,,,';
+test('Withings : une seule pesée par date, dernière heure, unités et commentaires',()=>{
+ const app=boot(),r=app.value('parseWeighIns('+JSON.stringify(scaleCSV)+')');
+ assert.deepEqual(r,{invalid:1,repeated:1,entries:[
+  {date:'2026-04-18',weight:75,fat:16,bone:3,muscle:60,muscleUnit:'kg',water:44},
+  {date:'2026-04-19',weight:74.2}
+ ]});
+});
+test('Withings : décimales françaises, pourcentages, livres et unités inconnues',()=>{
+ const a=boot(),read=s=>a.value('parseWeighIns('+JSON.stringify(s)+').entries[0]');
+ assert.deepEqual(read('\uFEFFDate;Poids (kg);Masse grasse (%);Masse musculaire (kg)\n15/07/2026 9:32;70,5;12,4;56,72'),{date:'2026-07-15',weight:70.5,fat:12.4,muscle:56.72,muscleUnit:'kg'});
+ assert.equal(read('Date,Weight (lb)\n2026-07-15,150').weight,68.04);
+ assert.throws(()=>read('Date,Weight (oz)\n2026-07-15,2000'));
+ assert.throws(()=>read('Date,Weight (kg)\n2026-07-15,abc'));
+});
+test('Withings : aperçu, annulation et réimport sans doublon',async()=>{
+ const app=boot(historical);
+ const before=app.value('db.body');
+ app.run('go("corps");withingsHelp()');
+ await app.run('loadWeighIns({files:[{name:"weight.csv",text:async()=>'+JSON.stringify(scaleCSV)+'}]})');
+ assert.match(app.element('sheet').innerHTML,/2 à ajouter/);
+ assert.doesNotMatch(app.element('sheet').innerHTML,/privée/);
+ app.run('closeSheet();confirmWeighIns()');assert.deepEqual(app.value('db.body'),before);
+ const load='previewWeighIns(parseWeighIns('+JSON.stringify(scaleCSV)+'));confirmWeighIns()';
+ app.run(load);
+ assert.equal(app.stored().body.entries.length,3);
+ assert.deepEqual(app.stored().sessions,historical.sessions);
+ assert.equal(app.value('validBackup(db)'),true);
+ assert.match(app.element('v-corps').innerHTML,/Masse hydrique/);
+ const saved=app.stored();
+ app.run(load);assert.deepEqual(app.stored(),saved);
+});
+test('Withings : les mesures déjà remplies et les zones sont conservées',()=>{
+ const a=boot();
+ const prev=[{date:'2026-01-03',weight:75,fat:14,regions:{legL:10}},{date:'2026-01-04',weight:77}];
+ const rows=prev.map(r=>({date:r.date,weight:75,fat:15,muscle:61,muscleUnit:'kg'}));
+ const out=a.value('mergeWeighIns('+JSON.stringify(prev)+','+JSON.stringify(rows)+')');
+ assert.equal(out.conflicts,1);assert.equal(out.completed,1);
+ assert.deepEqual(out.entries,[{...prev[0],muscle:61,muscleUnit:'kg'},prev[1]]);
+});
+
 
 test('circuit : poids du corps, secondes et minutes enregistrés sans faux 1RM', () => {
   const app = boot();

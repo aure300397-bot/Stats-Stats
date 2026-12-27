@@ -29,15 +29,21 @@ Les quatre séances du cycle utilisent le dernier résultat du même exercice, y
 
 Sélectionne la date en haut de la page, puis touche une mesure ou une partie de la silhouette pour suivre son évolution. Les périodes de 7, 30 et 90 jours sont calculées à partir de la date affichée. Les courbes de muscle ne mélangent pas les kg et les pourcentages.
 
-Dans **Nouvelle mesure**, renseigne les valeurs disponibles. **Muscle par zone** permet de saisir les bras, les jambes et le torse en kg. La droite du sujet se trouve à gauche à l’écran. Compléter une date existante préserve les champs non renseignés. Les mesures sont saisies manuellement et restent sur l’appareil. La silhouette sert à sélectionner une zone et ne réalise aucune mesure.
+Dans **Nouvelle mesure**, renseigne les valeurs disponibles. **Muscle par zone** permet de saisir les bras, les jambes et le torse en kg. La droite du sujet se trouve à gauche à l’écran. Compléter une date existante préserve les champs non renseignés. Les mesures restent sur l’appareil. La silhouette sert à sélectionner une zone et ne réalise aucune mesure.
+
+### Import Withings
+
+Dans **Corps → Importer depuis Withings**, sélectionne le CSV décompressé de tes pesées (souvent `weight.csv`, 5 Mo maximum). Le fichier est lu localement. Un aperçu précède la validation. Le format attendu comporte une date et un poids avec unité (kg ou lb). La dernière pesée de chaque jour est retenue. Un poids déjà renseigné et différent entraîne le rejet de cette journée, les autres valeurs existantes sont conservées.
+
+Les colonnes reconnues alimentent les courbes de poids, de masse grasse, musculaire, osseuse et hydrique. La masse grasse en kg est convertie en pourcentage du poids de la même pesée. Les zones musculaires restent en saisie manuelle. Aucune connexion au compte Withings.
 
 ## Nutrition
 
-Les onglets proposent des collations, des repas rapides, des aliments et cinq journées complètes. Sélectionne une date et ajuste les portions. Le journal permet aussi une saisie manuelle. Les calories et les quantités de protéines, glucides et lipides sont des estimations. Les objectifs journaliers sont de 3 000 kcal, 160 g, 400 g et 80 g respectivement. Les valeurs des emballages priment pour les produits spécifiques.
+L’onglet contient dix collations, onze repas et cinq menus journaliers. Les quantités sont ajustables temporairement sur chaque fiche pour recalculer les valeurs estimées. Les menus affichent les totaux des portions de référence. Aucun suivi quotidien. Le filtre des collations à 5 g de lipides maximum reste disponible.
 
 ## Données et mises à jour
 
-Toutes les données sont locales au navigateur et à l’adresse de l’application, sous la clé existante `statsstats.db.v1`. Aucune synchronisation distante. Les anciens programmes intégrés sont archivés une seule fois, les modèles personnalisés restent actifs. L’historique, les mesures et le journal sont inclus dans la sauvegarde JSON. Pour un transfert, exporte depuis les réglages sur l’ancien appareil et importe sur le nouveau. Une importation remplace les données locales après confirmation.
+Toutes les données sont locales au navigateur et à l’adresse de l’application, sous la clé existante `statsstats.db.v1`. Aucune synchronisation distante. Les anciens programmes intégrés sont archivés une seule fois, les modèles personnalisés restent actifs. L’historique, les mesures et les éventuelles anciennes entrées du journal sont inclus dans la sauvegarde JSON. Pour un transfert, exporte depuis les réglages sur l’ancien appareil et importe sur le nouveau. Une importation remplace les données locales après confirmation.
 
 Ouvre la page en ligne pour initialiser le mode hors connexion. Les réglages permettent de vérifier les mises à jour. Termine toute saisie avant de les appliquer. Pour publier une nouvelle version, change la constante CACHE dans sw.js. Les icônes de raccourcis déjà installés peuvent rester en cache sur le téléphone.
 

@@ -1,5 +1,5 @@
 /* Stats Stats — cache hors ligne et mise à jour choisie par l’utilisateur. */
-const CACHE = 'stats-stats-v5-scan';
+const CACHE = 'stats-stats-v6-menus-withings';
 const ASSETS = [
   './',
   './index.html',

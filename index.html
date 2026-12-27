@@ -189,7 +189,7 @@ main{max-width:1094px;padding:20px 17px 30px}
 .btn.ghost{background:#181c25}
 .btn{padding:13px;font-size:14px}.btn.sm{padding:11px}
 p.help,.sheet .desc{font-size:13px;line-height:1.6;color:var(--muted)}
-.ttl,.seshead .ttl,.watch,.cal,.tile .v{font:38px/1 Drive,sans-serif;text-transform:uppercase;letter-spacing:-.6px}
+.ttl,.seshead .ttl,.watch,.tile .v{font:38px/1 Drive,sans-serif;text-transform:uppercase;letter-spacing:-.6px}
 .seshead .dt{font-weight:550;font-size:13px;margin-top:8px}.seshead{margin:0 0 20px}
 h2,.sheet h2{margin:0;font:25px/1.1 Drive,sans-serif;text-transform:uppercase;letter-spacing:.1px}
 .sheet h2{font-size:30px;margin:10px 0}
@@ -252,24 +252,24 @@ details[open]>summary svg{transform:rotate(90deg)}
 .setlabels{padding:12px 14px 0}.setlabels span:first-child{text-align:center}
 .addset{padding:13px;margin-top:6px}.x,.delx{min-height:34px}
 .watch{text-align:center;font-size:75px;margin:20px 0}.exblock .chip{margin:0 0 12px 14px;color:#afcaff;padding:8px 14px}
-.sheet{max-height:90dvh}.sheet:not(.show){visibility:hidden}.sheet .grab{margin-bottom:20px}.actions{margin-bottom:8px}.log{margin-bottom:0} header:has(#remaining:not(:empty)) .h-date{display:none}header:has(#remaining:not(:empty)) #tools{margin-left:auto}.sheet .chips{margin:15px 0}.sheet .close{float:right}
+.sheet{max-height:90dvh}.sheet:not(.show){visibility:hidden}.sheet .grab{margin-bottom:20px}.actions{margin-bottom:8px} header:has(#remaining:not(:empty)) .h-date{display:none}header:has(#remaining:not(:empty)) #tools{margin-left:auto}.sheet .chips{margin:15px 0}.sheet .close{float:right}
 .toast{max-width:94vw;white-space:normal;width:max-content;text-align:center}
 .tile .v{font-size:36px;color:#e6eeff}.tile .u{text-transform:none;font-family:var(--sans)}
 .tile .k{font-size:13px}
 .seg button{padding:10px 7px;min-width:max-content;font-size:12px}.seg{scrollbar-width:thin}
-.fuelhead{background:linear-gradient(135deg,#192942,#121823);padding:19px}
-.fuelhead input{width:auto;padding:6px 8px;font-size:13px}
-.cal{font-size:55px;margin:10px 0 0}.cal span{font:500 15px var(--sans);text-transform:none;color:#b1bfdb}
+
+
+
 .meter{margin:12px 0 5px;height:7px}
-.gauge,.macros{display:flex;gap:12px;font-size:12px;color:#bdc6d6}
-.gauge{margin-top:19px}
-.gauge>div{flex:1}
-.gauge b{display:block;font-size:17px;color:white;margin-top:4px}
-.gauge small{display:inline;font-size:11px;font-weight:500;white-space:nowrap}
-.gauge .meter{height:4px;margin:7px 0}
-.gauge>div:first-child i,.macros span:first-child i{background:#85b2ff}
-.gauge>div:nth-child(2) i,.macros span:nth-child(2) i{background:#71dfb4}
-.gauge>div:last-child i,.macros span:last-child i{background:#f2b370}
+.macros{display:flex;gap:12px;font-size:12px;color:#bdc6d6}
+
+
+
+
+
+.macros span:first-child i{background:#85b2ff}
+.macros span:nth-child(2) i{background:#71dfb4}
+.macros span:last-child i{background:#f2b370}
 .macros{align-items:center;gap:10px;font-size:12px;flex-wrap:wrap}
 .macros span{white-space:nowrap}
 .macros i{display:inline-block;width:6px;height:6px;border-radius:99px;margin-right:5px;vertical-align:2px}
@@ -281,10 +281,21 @@ details[open]>summary svg{transform:rotate(90deg)}
 .quantity input{width:83px;margin-left:auto}
 .quantity span{width:34px;color:var(--faint);font-size:13px}
 #preview{padding:15px;background:#1f293f;border-radius:14px;margin:18px 0}
-#preview .macros,summary .macros,.plain .macros{margin-top:7px}
-.plain{text-align:left;padding:0;flex:1}
-.log .recent{padding:10px}
-.foodtabs{margin-bottom:10px}
+#preview .macros,summary .macros{margin-top:7px}
+
+
+.foodtabs{margin-bottom:14px}.foodtabs button{min-height:42px}
+#v-nutrition{max-width:920px;margin:auto}
+#v-nutrition .legend{margin-bottom:17px}
+.dishGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:12px}
+.dishGrid .dish{display:flex;flex-direction:column;justify-content:space-between;margin:0}
+.dishGrid .dish .row{width:100%}.dish .plus{background:none;color:var(--accent);padding:3px}
+.menuList{max-width:620px;margin:auto}.menuList .eyebrow{margin-top:16px}
+#v-nutrition .dish strong{color:var(--up)}
+.importScale{margin:10px 0}.mineral{display:flex;gap:8px;margin:12px 0}
+.mineral button{flex:1;background:var(--surface);padding:10px;border-radius:12px;text-align:left;border:1px solid var(--border)}
+.mineral button[aria-pressed=true]{border-color:var(--up);color:var(--up)}
+
 @media(min-width:570px){
  .art{right:-2%;width:48%;max-width:335px}
  .story{padding:28px}.focus{font-size:16px}.facts{font-size:14px}
@@ -293,14 +304,12 @@ details[open]>summary svg{transform:rotate(90deg)}
 @media(min-width:870px){
  main{padding-top:31px}.board{grid-template-columns:1.45fr 1fr;gap:30px}
  .side{align-self:start}.homehead{margin-bottom:24px}.ttl,.seshead .ttl{font-size:48px}
- #v-nutrition .board{grid-template-columns:1fr 1.18fr}
  nav.tabs button{flex-direction:row;justify-content:center;gap:8px;font-size:14px;min-height:46px}
- #v-nutrition .board>div:first-child{position:sticky;top:90px;align-self:start;max-height:calc(100vh - 170px);overflow:auto}
 }
 @media(max-width:375px){
  .h-date{display:none}#tools{margin-left:auto}.ttl,.seshead .ttl{font-size:31px}
  .move{gap:7px}.panel,.dish{padding-left:12px;padding-right:12px}
- .gauge,.macros{gap:6px;font-size:11px}.facts{font-size:11px;gap:3px}
+ .macros{gap:6px;font-size:11px}.facts{font-size:11px;gap:3px}
  .art{right:-16%}.hero .focus{font-size:13px}.week{font-size:11px;padding:7px}
  .foodtabs button{padding:10px 4px;font-size:11px}.cycle .row{flex-wrap:wrap}
  nav.tabs button{font-size:10px}
@@ -362,7 +371,7 @@ nav.tabs button.on,.record{color:var(--up)}
 nav.tabs button.on:before,.meter i,.bars .hit{background:var(--up)}
 nav.tabs button{font-size:clamp(10px,2.7vw,12px)}
 .btn:not(.ghost):not(.danger){background:linear-gradient(110deg,#064ef1,#1361e7)}
-.hero,.cycle,.fuelhead,.moveTop{background:var(--grid),radial-gradient(ellipse at 80% 42%,#01399280,transparent 58%),linear-gradient(124deg,#0b2143,#051128);background-size:22px 22px,22px 22px,auto,auto}
+.hero,.cycle,.moveTop{background:var(--grid),radial-gradient(ellipse at 80% 42%,#01399280,transparent 58%),linear-gradient(124deg,#0b2143,#051128);background-size:22px 22px,22px 22px,auto,auto}
 .hero:after,.hero:before{display:none}
 .hero{border:1px solid #245bb3;box-shadow:none}
 .sessionScan{position:absolute;height:106%;width:44%;right:1%;top:-3%;display:flex;justify-content:center;align-items:center;z-index:-1}
@@ -374,8 +383,8 @@ nav.tabs button{font-size:clamp(10px,2.7vw,12px)}
 .btn.ghost,.adjuster button{background:#11223b}
 .adjuster>div{background:#040d1d}
 .cycle .bars i.hit:last-of-type,.bars i.hit:has(+ i:not(.hit)){box-shadow:0 0 10px #41f9cd66}
-.gauge .meter{height:6px}.fuelhead .meter{background:#22395b}
-.fuelhead .cal{transform:skewX(-8deg)}
+
+
 .chart{--accent:#2ff1c7}.chart .lbl{font-size:10px}.chart .dot{stroke:var(--bg);stroke-width:1}
 .record{font-size:13px;font-weight:650;margin-top:12px}
 #v-corps{max-width:570px}
@@ -400,8 +409,8 @@ nav.tabs button{font-size:clamp(10px,2.7vw,12px)}
 .bodyFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
 .zones{border-top:1px solid var(--border)}.zones summary{justify-content:space-between;font-weight:650}
 #bDate{display:block;min-width:0;max-width:100%}
-@media(max-width:390px){.brand img{width:38px;height:38px}.brand{gap:7px}.h-date{display:none}header #tools{margin-left:auto}.readout span{font-size:3.55cqw}.gauge{gap:6px}.gauge b{font-size:15px}.gauge small{font-size:10px}}
-@media(max-width:360px){header{padding-left:12px;padding-right:12px}.brand{font-size:21px}.tool{padding:7px}.story{padding:17px 12px}.bodyTabs button{font-size:12px}.trend{padding:12px}.trend .row{gap:5px}.trend select{font-size:12px;padding:6px}.bodyFields{gap:0 6px}.readout{padding:0}.sessionScan{right:-3%}.gauge b small{display:block}.fuelhead{padding:13px}}
+@media(max-width:390px){.brand img{width:38px;height:38px}.brand{gap:7px}.h-date{display:none}header #tools{margin-left:auto}.readout span{font-size:3.55cqw}}
+@media(max-width:360px){header{padding-left:12px;padding-right:12px}.brand{font-size:21px}.tool{padding:7px}.story{padding:17px 12px}.bodyTabs button{font-size:12px}.trend{padding:12px}.trend .row{gap:5px}.trend select{font-size:12px;padding:6px}.bodyFields{gap:0 6px}.readout{padding:0}.sessionScan{right:-3%}}
 @media(prefers-reduced-motion:reduce){.view{animation:none}}
 
 .bodyHit{position:absolute;width:12%;height:34%;top:19%;background:transparent;padding:0;border-radius:35%}
@@ -529,7 +538,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <section class="view" id="v-stats"></section>
   <!-- ============ CORPS ============ -->
   <section class="view" id="v-corps"></section>
-<section class="view" id="v-nutrition"></section></main><input type="file" id="chooseDB" accept=".json,application/json" hidden onchange="importData(this)">
+<section class="view" id="v-nutrition"></section></main><input type="file" accept=".csv,text/csv" id="withingsFile" hidden onchange="loadWeighIns(this)"><input type="file" id="chooseDB" accept=".json,application/json" hidden onchange="importData(this)">
 
 <nav class="tabs" id="tabs"></nav>
 
@@ -552,7 +561,7 @@ const DEFAULT_DB={
   templates:[],
   sessions:[],
   exerciseLib:[],  // noms d'exercices déjà utilisés
-  start:'2026-12-28',manualWeek:0,journal:{},
+  start:'2026-12-28',manualWeek:0,
   seeded:false,
   programVersions:[]
 };
@@ -631,84 +640,55 @@ const RECIPES=[
 ];
 
 // kcal, protéines, glucides, lipides. Les œufs sont comptés à l’unité.
-const goals=[3000,160,400,80], nutrient=['Énergie','Protéines','Glucides','Lipides'];
+const nutrient=['Énergie','Protéines','Glucides','Lipides'];
 const nf=n=>Math.round(n).toLocaleString('fr-FR');
 const decimal=n=>Number(n.toFixed(1)).toLocaleString('fr-FR');
-const sections=['Collations','Repas','Aliments','Journées'];
-function totalValues(rows){return goals.map((_,i)=>rows.reduce((n,r)=>n+r[i],0))}
+const sections=['Collations','Repas','Menus'];
+function totalValues(rows){return nutrient.map((_,i)=>rows.reduce((n,r)=>n+r[i],0))}
 function values(portions){
  return totalValues(Object.entries(portions).map(([k,v])=>FOODS[k].slice(2).map(n=>n*v/(k==='œuf'?1:100))))
 }
-function nutTotals(date){return totalValues((db.journal[date]||[]).map(r=>r.values))}
-function recipeKey(i){return Number.isInteger(i)?RECIPES[i]:[FOODS[i][0],{[i]:i==='œuf'?1:100},'']}
 function portionList(r){return Object.entries(r).map(([k,v])=>`${FOODS[k][0]} ${decimal(v)} ${FOODS[k][1]}${k==='œuf'&&v>1?'s':''}`).join(' · ')}
 function macros(v){return `<div class="macros">${v.slice(1).map((n,i)=>`<span><i></i>${['P','G','L'][i]} ${decimal(n)} g</span>`).join('')}</div>`}
 function planned(i){return [7,8,11+i,9,16+i,10]}
 function dishCard(i){
- const [title,r]=recipeKey(i),v=values(r);
+ const [title,r]=RECIPES[i],v=values(r);
  return `<button class="dish" onclick="portionSheet(${esc(JSON.stringify(i))})">
  <div class="row between"><b>${title}</b><strong>${nf(v[0])} kcal</strong></div>
- <small>${portionList(r)}</small><div class="row between">${macros(v)}<span class="plus">${icon('plus',18)}</span></div></button>`
+ <small>${portionList(r)}</small><div class="row between">${macros(v)}<span class="plus">${icon('more',18)}</span></div></button>`
 }
 function foodList(){
  const tab=state.foodTab||0;
- if(tab===3)return Array.from({length:5},(_,i)=>{
+ if(tab===2)return Array.from({length:5},(_,i)=>{
  const keys=planned(i),v=totalValues(keys.map(k=>values(RECIPES[k][1])));
- return `<details class="panel template"><summary><div><b>Jour ${i+1} · ${nf(v[0])} kcal</b><small>${RECIPES[11+i][0]} + ${RECIPES[16+i][0]}</small>${macros(v)}</div>${icon('more')}</summary>
+ return `<details class="panel template"><summary><div><b>Menu ${i+1} · ${nf(v[0])} kcal</b><small>${RECIPES[11+i][0]} + ${RECIPES[16+i][0]}</small>${macros(v)}</div>${icon('more')}</summary>
  ${keys.map((k,j)=>`<div class="eyebrow">${['Matin','Pause','Déjeuner','Goûter','Dîner','Dessert'][j]}</div>${dishCard(k)}`).join('')}
- <button class="btn" onclick="addDay(${i})">Ajouter les 6 repas au journal</button></details>`
+ </details>`
  }).join('');
- const keys=tab===2?Object.keys(FOODS).sort((a,b)=>FOODS[a][0].localeCompare(FOODS[b][0],'fr')):tab===1?[7,...RECIPES.map((_,i)=>i).slice(11)]:[0,1,2,3,4,5,6,8,9,10];
- return keys.filter(k=>!state.lean||values(recipeKey(k)[1])[3]<=5).map(dishCard).join('')||'<p class="help">Aucun résultat avec ce filtre.</p>'
+ const keys=tab===1?[7,...RECIPES.map((_,i)=>i).slice(11)]:[0,1,2,3,4,5,6,8,9,10];
+ return keys.filter(k=>!state.lean||values(RECIPES[k][1])[3]<=5).map(dishCard).join('')||'<p class="help">Aucun résultat avec ce filtre.</p>'
 }
 function renderNutrition(){
- const date=state.foodDate||todayISO(),rows=db.journal[date]||[],v=nutTotals(date),remaining=goals[0]-v[0],tab=state.foodTab||0;
- document.getElementById('v-nutrition').innerHTML=pageHead('Nutrition','Prise de masse · Repas et collations')+`
- <div class="board"><div>
- <div class="card fuelhead"><div class="row between"><b class="kicker">${icon('fire',17)} Journal</b>
- <input aria-label="Jour du journal" type="date" value="${date}" onchange="state.foodDate=this.value;renderNutrition()"></div>
- <div class="cal">${nf(v[0])}<span> / 3 000 kcal</span></div>
- <div class="meter"><i style="width:${Math.min(100,v[0]/30)}%"></i></div>
- <small>${nf(Math.abs(remaining))} kcal ${remaining>=0?'restantes':'au-dessus du repère'}</small>
- <div class="gauge">${v.slice(1).map((n,i)=>`<div>${nutrient[i+1]}<b>${nf(n)}<small> / ${goals[i+1]} g</small></b><div class="meter"><i style="width:${Math.min(100,n*100/goals[i+1])}%"></i></div></div>`).join('')}</div></div>
- <details class="panel template log"><summary><div><b>${rows.length?rows.length+' ajout'+(rows.length>1?'s':''):'Mon journal'}</b><small>Voir ou modifier les portions</small></div>${icon('more')}</summary>
- ${rows.map((r,j)=>`<div class="recent"><button class="plain" onclick="editFood(${j})"><b>${esc(r.name)} · ${nf(r.values[0])} kcal</b>${macros(r.values)}</button><button class="delx" aria-label="Retirer du journal" onclick="removeFood(${j})">×</button></div>`).join('')}
- <button class="btn ghost" onclick="customFood()">+ Saisie libre</button></details>
- </div><div><div class="seg foodtabs">${sections.map((s,i)=>`<button class="${i===tab?'on':''}" onclick="state.foodTab=${i};state.lean=false;renderNutrition()">${s}</button>`).join('')}</div>
- ${tab===0||tab===2?`<button class="chip ${state.lean?'on':''}" aria-pressed="${!!state.lean}" onclick="state.lean=!state.lean;renderNutrition()">≤ 5 g de lipides ${state.lean?'✓':''}</button>`:''}
- <p class="help">${['Choisis une collation pour ajuster ses quantités.','Repas rapides, une cuisson maximum. Riz et poulet pesés cuits.','Valeurs pour 100 g, 100 ml ou un œuf. Touche un aliment pour changer la quantité.','Cinq journées autour de 3 000 kcal. Ouvre une journée pour voir les portions.'][tab]} Valeurs estimées. P = protéines, G = glucides, L = lipides.</p>
- ${foodList()}</div></div>`
+ const tab=state.foodTab||0;
+ document.getElementById('v-nutrition').innerHTML=pageHead('Nutrition','Idées de repas et de collations')+`
+ <div class="seg foodtabs">${sections.map((s,i)=>`<button aria-pressed="${tab===i}" class="${i===tab?'on':''}" onclick="state.foodTab=${i};state.lean=false;renderNutrition()">${s}</button>`).join('')}</div>
+ ${tab===0?`<button class="chip ${state.lean?'on':''}" aria-pressed="${!!state.lean}" onclick="state.lean=!state.lean;renderNutrition()">≤ 5 g de lipides ${state.lean?'✓':''}</button>`:''}
+ <p class="help">${['Touche une collation pour ajuster les portions.','Repas rapides, une cuisson maximum. Riz et poulet pesés cuits.','Cinq journées types. Ouvre un menu pour consulter les six prises.'][tab]}</p>
+ <div class="macros legend"><span><i></i>P · Protéines</span><span><i></i>G · Glucides</span><span><i></i>L · Lipides</span></div>
+ <div class="${tab===2?'menuList':'dishGrid'}">${foodList()}</div>
+ <p class="help">Valeurs nutritionnelles estimées pour les quantités indiquées.</p>`
 }
-function updateJournal(rows){
- const date=state.foodDate||todayISO();
- db.journal[date]=rows;save();closeSheet();renderNutrition();toast('Journal du '+fmtShort(date)+' mis à jour')
-}
-function journal(){return db.journal[state.foodDate||todayISO()]||[]}
-function addDay(i){
- if(confirm('Ajouter les 6 repas au '+fmtDate(state.foodDate||todayISO())+' en plus des saisies existantes ?'))
- updateJournal([...journal(),...planned(i).map(k=>({key:k,name:RECIPES[k][0],portions:RECIPES[k][1],values:values(RECIPES[k][1])}))])
-}
-function removeFood(j){if(confirm('Retirer cette entrée ?'))updateJournal(journal().filter((_,i)=>j!==i))}
-function editFood(j){const r=journal()[j];if(r.portions)portionSheet(r.key,j);else customFood(j)}
-function customFood(j){
- const r=journal()[j];state.foodEdit={j};
- openSheet(`<h2>Saisie libre</h2><p class="desc">Valeurs de la portion consommée</p>
- <label class="fld"><span>Nom</span><input id="customName" value="${esc(r?.name)}" placeholder="Mon repas"></label>
- ${nutrient.map((s,i)=>`<label class="fld"><span>${s} (${i?'g':'kcal'})</span><input id="food${i}" type="number" inputmode="decimal" min="0" step="any" value="${r?.values[i]??''}"></label>`).join('')}
- <button class="btn" onclick="saveFood()">Enregistrer</button>`)
-}
-function portionSheet(key,j){
- const [name,base,tip]=recipeKey(key), portions=journal()[j]?.portions||base;
- state.foodEdit={key,name,j,fields:Object.keys(portions)};
- openSheet(`<h2>${name}</h2><p class="desc">${tip} Modifie les quantités avant de valider.</p>
+function portionSheet(key){
+ const [name,portions,tip]=RECIPES[key];
+ state.foodEdit={key,name,fields:Object.keys(portions)};
+ openSheet(`<h2>${name}</h2><p class="desc">${tip} Ajuste les quantités pour recalculer les valeurs de cette portion.</p>
  ${Object.entries(portions).map(([k,v],i)=>`<label class="quantity"><b>${FOODS[k][0]}</b><input type="number" min="0" step="any" inputmode="decimal" id="food${i}" value="${v}" oninput="refreshMeal()"><span>${FOODS[k][1]}</span></label>`).join('')}
- <div id="preview"></div><button class="btn" onclick="saveFood()">${j==null?'Ajouter au':'Modifier le'} journal · ${fmtShort(state.foodDate||todayISO())}</button>`);refreshMeal()
+ <div id="preview"></div><button class="btn" onclick="closeSheet()">Fermer</button>`);refreshMeal()
 }
 function foodRecord(){
  const {key,name,fields}=state.foodEdit;
- const nums=(fields||nutrient).map((_,i)=>pf('food'+i));
+ const nums=fields.map((_,i)=>pf('food'+i));
  if(nums.some(n=>n==null||!Number.isFinite(n)||n<0)||!nums.some(n=>n>0))return null;
- if(!fields)return {name:document.getElementById('customName').value.trim()||'Mon repas',values:nums};
  const portions=Object.fromEntries(fields.map((k,i)=>[k,nums[i]]));
  return {key,name,portions,values:values(portions)}
 }
@@ -716,12 +696,7 @@ function refreshMeal(){
  const r=foodRecord();
  document.getElementById('preview').innerHTML=r?`<b>${nf(r.values[0])} kcal</b>${macros(r.values)}`:'Indique les quantités (0 pour retirer un ingrédient).'
 }
-function saveFood(){
- const r=foodRecord();if(!r)return toast('Vérifie les quantités');
- const rows=journal().slice();rows[state.foodEdit.j??rows.length]=r;updateJournal(rows)
-}
 
-// Haltère en projection oblique, disques concentriques et acier moleté.
 // Silhouette interactive. La droite du sujet se trouve à gauche de l’écran.
 function bodyMesh(zone='',hero=false){
  const pieces=[
@@ -853,7 +828,7 @@ function renderSeance(){
  <div class="side"><div class="card"><div class="row between"><h2>Cette semaine</h2><b class="blue">${count} / 4</b></div>
  <div class="bars">${[0,1,2,3].map(i=>`<i class="${i<count?'hit':''}"></i>`).join('')}</div>
  <small>${log.reduce((a,s)=>a+s.entries.reduce((b,e)=>b+e.sets.filter(x=>x.reps>0).length,0),0)} séries réalisées depuis lundi</small></div>
- <button class="fuel" onclick="go('nutrition')">${icon('nutrition')}<div><b>Nutrition</b><small>${nf(nutTotals(todayISO())[0])} / 3 000 kcal aujourd’hui</small></div>${icon('arrow')}</button>
+ <button class="fuel" onclick="go('nutrition')">${icon('nutrition')}<div><b>Nutrition</b><small>Collations, repas et menus types</small></div>${icon('arrow')}</button>
  <div class="row between caption"><h2>Historique</h2><span class="muted small">${recent.length} séance${recent.length===1?'':'s'}</span></div>
  ${recentRows(recent.slice(0,state.limit||5))||'<p class="muted small">Ta première séance enregistrée apparaîtra ici.</p>'}
  ${recent.length>(state.limit||5)?'<button class="btn ghost" onclick="state.limit=(state.limit||5)+15;renderSeance()">Voir plus</button>':''}</div></div>`
@@ -1487,7 +1462,7 @@ function renderStats(){
 const overviewKeys=['weight','muscle','imc','fat'];
 const regionKeys=['armR','armL','torso','legR','legL'];
 const bodyLabels={weight:'Poids',muscle:'Muscle',imc:'IMC',fat:'Masse grasse',armR:'Bras droit',armL:'Bras gauche',legR:'Jambe droite',legL:'Jambe gauche',torso:'Torse'};
-const titles={weight:'Évolution du poids',muscle:'Masse musculaire',imc:'Évolution de l’IMC',fat:'Masse grasse'};
+const titles={water:'Masse hydrique',bone:'Masse osseuse',weight:'Évolution du poids',muscle:'Masse musculaire',imc:'Évolution de l’IMC',fat:'Masse grasse'};
 function human(n){return Number.isFinite(n)?n.toLocaleString('fr-FR',{maximumFractionDigits:2}):'—'}
 function bodyValue(e,key){
  if(!e)return null;
@@ -1517,6 +1492,127 @@ function bodyTrend(rows,key){
   `<p class="help">${end?human(end.v)+' '+unit+' le '+fmtDate(end.date)+'. Une deuxième mesure permettra de tracer la courbe.':'Aucune mesure sur cette période.'}</p>`}
   ${key==='muscle'&&rows.some(e=>e.muscle!=null&&bodyUnit(e,key)!==unit)?`<small>Seules les mesures en ${unit} sont comparées.</small>`:''}</article>`
 }
+// Import local du CSV des pesées. Aucun envoi vers Withings ou GitHub.
+function withingsHelp(){
+ openSheet(`<h2>Importer depuis Withings</h2>
+ <p class="desc">Dans Withings, ouvre Profil → Paramètres → Exporter toutes les données de santé. Choisis ton profil et lance l’archivage.</p>
+ <p class="desc">Depuis l’e-mail reçu, télécharge ton export. Si c’est un fichier ZIP, décompresse-le puis sélectionne le CSV des pesées (souvent <b>weight.csv</b>).</p>
+ <div class="card"><b>Lecture sur cet appareil</b><small>Poids, graisse, muscle, eau et os selon les colonnes disponibles. Tu verras un aperçu avant de valider. Les autres fichiers ne sont pas nécessaires.</small></div>
+ <button class="btn" onclick="document.getElementById('withingsFile').click()">Choisir le fichier CSV</button>`)
+}
+function csvRecords(text){
+ const raw=text.replace(/^\uFEFF/,'').trim().replace(/^sep=[;,]\r?\n/i,'');
+ const first=raw.split(/\r?\n/,1)[0],sep=first.includes(';')?';':first.includes('\t')?'\t':',';
+ const rows=[];let row=[],field='',quoted=false;
+ for(let i=0;i<raw.length;i++){
+  const c=raw[i];
+  if(c==='"'){
+   if(quoted&&raw[i+1]==='"'){field+='"';i++}else quoted=!quoted;
+  }else if(!quoted&&(c===sep||c==='\n'||c==='\r')){
+   row.push(field.trim());field='';
+   if(c!==sep){if(row.some(Boolean))rows.push(row);row=[]}
+  }else field+=c;
+ }
+ if(quoted)throw Error('Guillemets non fermés dans le fichier CSV.');
+ row.push(field.trim());if(row.some(Boolean))rows.push(row);
+ return rows
+}
+function scaleDate(raw){
+ const m=raw.match(/^(\d{4}-\d\d-\d\d|\d\d[/.]\d\d[/.]\d{4})(?:[ T](\d{1,2}):(\d\d)(?::(\d\d)(?:\.\d+)?)?(?:Z|[+-]\d\d:?\d\d)?)?$/);
+ if(!m)return null;
+ const date=m[1].replace(/^(\d\d)[/.](\d\d)[/.](\d{4})$/,'$3-$2-$1');
+ const [h,min,s]=m.slice(2).map(n=>Number(n||0));
+ if(h>23||min>59||s>59||!Number.isFinite(dayIndex(date))||new Date(date+'T00:00:00Z').toISOString().slice(0,10)!==date)return null;
+ return {date,time:h*3600+min*60+s}
+}
+function parseWeighIns(text){
+ const [header,...rows]=csvRecords(text);
+ const columns=(header||[]).map(label=>label.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z%0-9]+/g,' ').trim());
+ const col=re=>columns.findIndex(h=>re.test(h));
+ const dateCol=col(/^(date|date time|date heure|date et heure|datetime|date de mesure)$/);
+ const weightCol=col(/^(weight|poids|poids corporel) (kg|lbs?)$/);
+ if(dateCol<0||weightCol<0)throw Error('Sélectionne le CSV des pesées avec une date et un poids en kg ou lb.');
+ const fields={
+  fat:col(/^(fat mass|body fat|fat ratio|fat mass weight|masse grasse|taux de graisse|graisse corporelle) (kg|lbs?|%)$/),
+  muscle:col(/^(muscle mass|masse musculaire) (kg|lbs?|%)$/),
+  water:col(/^(hydration|water mass|body water|masse hydrique|hydratation|eau) (kg|lbs?)$/),
+  bone:col(/^(bone mass|masse osseuse) (kg|lbs?)$/)
+ };
+ const round=n=>Math.round(n*100)/100;
+ const days=new Map();let invalid=0,repeated=0;
+ for(const row of rows){
+  const stamp=scaleDate(row[dateCol]||'');
+  function amount(i){
+   if(i<0||!/^\d+(?:[.,]\d+)?$/.test(row[i]||''))return null;
+   const n=Number(row[i].replace(',','.'))*(/ lbs?$/.test(columns[i])?0.45359237:1);
+   return Number.isFinite(n)&&n>0?n:null
+  }
+  const weight=amount(weightCol);
+  if(!stamp||!weight||weight<0.01||weight>1000||row.length>header.length){invalid++;continue}
+  const entry={date:stamp.date,weight:round(weight)};
+  for(const [key,i] of Object.entries(fields)){
+   const n=amount(i),pct=columns[i]?.endsWith('%');
+   if(n==null||n>(pct?100:weight))continue;
+   entry[key]=round(key==='fat'&&!pct?n*100/weight:n);
+   if(key==='muscle')entry.muscleUnit=pct?'%':'kg'
+  }
+  const old=days.get(entry.date);
+  if(old)repeated++;
+  if(!old||stamp.time>=old.time)days.set(entry.date,{time:stamp.time,entry})
+ }
+ if(!days.size)throw Error('Aucune pesée exploitable. Vérifie les dates et les unités du fichier.');
+ return {entries:Array.from(days.values(),d=>d.entry).sort((a,b)=>a.date.localeCompare(b.date)),invalid,repeated}
+}
+function mergeWeighIns(existing,imported){
+ const byDate=new Map(existing.map(e=>[e.date,e]));
+ const changes=new Map();let added=0,completed=0,conflicts=0;
+ for(const row of imported){
+  const prev=byDate.get(row.date);
+  if(!prev){added++;changes.set(row.date,row);continue}
+  if(prev.weight!=null&&Math.abs(prev.weight-row.weight)>.005){conflicts++;continue}
+  const next={...prev};let changed=false;
+  for(const key of ['weight','fat','muscle','water','bone']){
+   if(prev[key]!=null||row[key]==null)continue;
+   next[key]=row[key];changed=true;
+   if(key==='muscle')next.muscleUnit=row.muscleUnit;
+  }
+  if(changed){changes.set(row.date,next);completed++}
+ }
+ return {added,completed,conflicts,changes,entries:[...existing.map(e=>changes.get(e.date)||e),...imported.filter(e=>!byDate.has(e.date))]}
+}
+function previewWeighIns(data){
+ const plan=mergeWeighIns(db.body.entries,data.entries),n=plan.changes.size;
+ const sample=Array.from(plan.changes.values()).slice(-3).reverse();
+ const counts=(n,singular,plural)=>n+' '+(n>1?plural:singular);
+ openSheet(`<h2>Aperçu Withings</h2>
+ <p class="desc">Du ${fmtDate(data.entries[0].date)} au ${fmtDate(data.entries.at(-1).date)} · ${counts(data.entries.length,'jour','jours')}</p>
+ <div class="card"><b>${plan.added} à ajouter · ${plan.completed} à compléter</b>
+ <small>Les valeurs déjà saisies sont conservées. ${plan.conflicts?counts(plan.conflicts,'date ignorée','dates ignorées')+' pour un poids différent.':''}</small>
+ <small>Une seule pesée par jour, la dernière. ${data.repeated?counts(data.repeated,'autre pesée écartée','autres pesées écartées')+'.':''} ${data.invalid?counts(data.invalid,'ligne invalide','lignes invalides')+'.':''}</small></div>
+ ${sample.map(e=>`<div class="summaryset"><b>${fmtDate(e.date)} · ${human(e.weight)} kg</b><small>${bodySummary(e)}</small></div>`).join('')}
+ ${n?`<button class="btn" onclick="confirmWeighIns()">Importer ${n} jour${n>1?'s':''}</button>`:'<p>Aucune modification à apporter.</p>'}
+ <button class="btn ghost free" onclick="closeSheet()">${n?'Annuler':'Fermer'}</button>`);
+ state.weighIns=n?data:null
+}
+async function loadWeighIns(input){
+ const file=input.files[0];input.value='';if(!file)return;
+ if(file.size>5*1024*1024||/\.zip$/i.test(file.name))return toast('Choisis uniquement le CSV des pesées décompressé (5 Mo maximum).');
+ try{previewWeighIns(parseWeighIns(await file.text()))}
+ catch(err){toast(err.message||'Impossible de lire ce fichier.')}
+}
+function confirmWeighIns(){
+ if(!state.weighIns)return;
+ const plan=mergeWeighIns(db.body.entries,state.weighIns.entries),before=db.body.entries;
+ db.body.entries=plan.entries;
+ try{save()}catch{db.body.entries=before;return toast('Stockage insuffisant. Aucune mesure importée.')}
+ state.bodyDate=null;state.corpsMetric='weight';state.bodyRange=0;
+ closeSheet();renderCorps();toast('Mesures importées')
+}
+function bodySummary(e){
+ return [e.fat!=null?'Graisse '+human(e.fat)+' %':'',e.muscle!=null?'Muscle '+human(e.muscle)+' '+bodyUnit(e,'muscle'):'',e.water!=null?'Eau '+human(e.water)+' kg':'',e.bone!=null?'Os '+human(e.bone)+' kg':'',e.regions&&Object.keys(e.regions).length?'Zones renseignées':''].filter(Boolean).join(' · ')
+}
+
+
 function renderCorps(){
  const el=document.getElementById('v-corps'),b=db.body;
  const entries=b.entries.slice().sort((a,b)=>a.date.localeCompare(b.date));
@@ -1540,14 +1636,17 @@ function renderCorps(){
   ${bodyMesh(regional?key:'')}${regionKeys.map(k=>`<button class="bodyHit hit-${k}" aria-label="Suivre la zone · ${bodyLabels[k]}" onclick="selectBody('${k}')"></button>`).join('')}
   ${keys.map(readout).join('')}
  </div>
+ ${!regional&&rows.some(e=>e.water!=null||e.bone!=null)?`<div class="mineral">${['water','bone'].filter(k=>rows.some(e=>e[k]!=null)).map(k=>`<button aria-pressed="${key===k}" onclick="selectBody('${k}')">${titles[k]}<small>${last[k]!=null?human(last[k])+' kg':'—'}</small></button>`).join('')}</div>`:''}
  ${last?bodyTrend(rows,key):'<p class="help">Ajoute ta première mesure pour suivre ton évolution.</p>'}
  <button class="btn measure" onclick="openBodyEntry()">${icon('plus',20)} Nouvelle mesure</button>
+ <button class="btn ghost importScale" onclick="withingsHelp()">${icon('layers',18)} Importer depuis Withings</button>
  ${last?`<button class="link editScan" onclick="openBodyEntry('${last.date}')">Compléter ou modifier le ${fmtDate(last.date)} ${icon('more',16)}</button>`:''}
  ${!b.heightCm?`<div class="card">${height}</div>`:''}
  ${entries.length?'<div class="eyebrow">Historique</div>':''}
- ${entries.slice().reverse().map(e=>`<div class="litem"><button class="editEntry" onclick="openBodyEntry('${e.date}')"><b>${fmtDate(e.date)} ${e.weight!=null?' · '+human(e.weight)+' kg':''}</b>
- <small>${[e.fat!=null?'Graisse '+human(e.fat)+' %':'',e.muscle!=null?'Muscle '+human(e.muscle)+' '+bodyUnit(e,'muscle'):'',e.regions&&Object.keys(e.regions).length?'Zones renseignées':''].filter(Boolean).join(' · ')||'Modifier'}</small></button>
+ ${entries.slice(-(state.bodyLimit||20)).reverse().map(e=>`<div class="litem"><button class="editEntry" onclick="openBodyEntry('${e.date}')"><b>${fmtDate(e.date)} ${e.weight!=null?' · '+human(e.weight)+' kg':''}</b>
+ <small>${bodySummary(e)||'Modifier'}</small></button>
  <button class="delx" aria-label="Supprimer la mesure du ${fmtDate(e.date)}" onclick="deleteBody('${e.date}')">×</button></div>`).join('')}
+ ${entries.length>(state.bodyLimit||20)?'<button class="btn ghost" onclick="state.bodyLimit=(state.bodyLimit||20)+30;renderCorps()">Afficher les mesures précédentes</button>':''}
  ${b.heightCm?`<hr class="sep"><button class="btn ghost sm" onclick="changeHeight()">Modifier ma taille (${b.heightCm} cm)</button>`:''}`
 }
 function setHeight(){const v=Number(document.getElementById('hcm').value);
@@ -1629,11 +1728,11 @@ function chartSVG(series){
 /* ============================================================
    SHEET / TOAST / UTIL
    ============================================================ */
-function openSheet(html){const s=document.getElementById('sheet');
+function openSheet(html){state.weighIns=null;const s=document.getElementById('sheet');
   s.innerHTML='<button class="delx close" aria-label="Fermer" onclick="closeSheet()">×</button><div class="grab"></div>'+html;s.scrollTop=0;
   document.getElementById('scrim').classList.add('show');
   requestAnimationFrame(()=>s.classList.add('show'));}
-function closeSheet(){document.getElementById('sheet').classList.remove('show');
+function closeSheet(){state.weighIns=null;document.getElementById('sheet').classList.remove('show');
   document.getElementById('scrim').classList.remove('show');}
 let toastT;
 function toast(msg,isPR){const t=document.getElementById('toast');t.textContent=msg;
@@ -1654,7 +1753,7 @@ function validBackup(d){
  const id=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]+$/.test(x);
  const date=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x);
  return Array.isArray(d.sessions)&&Array.isArray(d.templates)&&Array.isArray(d.body?.entries)
-  &&num(d.body.heightCm)&&d.body.entries.every(b=>date(b.date)&&[b.weight,b.fat,b.muscle].every(num)&&[undefined,null,'%','kg'].includes(b.muscleUnit)
+  &&num(d.body.heightCm)&&d.body.entries.every(b=>date(b.date)&&[b.weight,b.fat,b.muscle,b.water,b.bone].every(num)&&[undefined,null,'%','kg'].includes(b.muscleUnit)
      &&(b.regions===undefined||(b.regions&&typeof b.regions==='object'&&!Array.isArray(b.regions)
      &&Object.entries(b.regions).every(([k,v])=>regionKeys.includes(k)&&Number.isFinite(v)&&v>=0))))
   &&d.templates.every(t=>id(t.id)&&Array.isArray(t.exercises)&&t.exercises.every(e=>typeof e.name==='string'&&num(e.load)&&num(e.targetSets)&&(!e.targetSets||Number.isInteger(e.targetSets)&&e.targetSets>0&&e.targetSets<=500)))
