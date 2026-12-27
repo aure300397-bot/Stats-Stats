@@ -44,7 +44,33 @@ Sur le téléphone du profil principal, ouvre **Réglages → Garmin → Connect
 
 La fenêtre d’import couvre 14 jours, dans la limite des 12 dernières activités de musculation parmi 60 activités récentes. Chaque passage traite jusqu’à trois fichiers de courbe manquants. Les activités associées restent enregistrées localement. Les sauvegardes JSON contiennent les mesures et les courbes, sans identifiants de connexion. Conserve-les en lieu sûr. Aucune séance n’est envoyée à Garmin.
 
-La carte Garmin affiche les données du jour disponibles pour le sommeil, la VFC nocturne et la Body Battery. Le détail sur sept jours indique le nombre de séries par groupe principal reconnu et le dernier effort global renseigné. Il ne calcule aucun score de préparation à l’entraînement.
+La carte Garmin affiche les données du jour disponibles pour le sommeil, la VFC nocturne et la Body Battery.
+
+## Récupération musculaire · version expérimentale
+
+Sur le profil principal, **Stats → Récupération** affiche deux silhouettes et les trois indices les plus bas. Touche la carte puis un groupe pour voir le détail de ses séries, son indice local, la correction Garmin et la confiance du modèle. Une zone grise indique l’absence de série reconnue dans les 168 dernières heures. Le score reste indicatif. Il ne valide pas une reprise et ne change ni les charges ni la rotation du programme.
+
+### Pendant la séance
+
+Au démarrage d’une séance type reconnue, réponds pour les muscles affichés, choisis **Tout va bien** ou passe le questionnaire. Une ligne vide reste sans réponse. **Ressenti de début de séance** permet de revoir ou de corriger les choix, même depuis l’historique en enregistrant la modification. Les séries d’une séance libre participent au calcul si les exercices sont reconnus.
+
+Sur la dernière série du développé couché barre, du squat libre profond, des tractions, du soulevé roumain et du développé incliné aux haltères, tu peux préciser les répétitions en réserve (RIR) avant de valider la série. Sélectionne Échec, 1 rep, 2 reps ou 3 et +. Laisser le champ vide n’équivaut pas à l’échec. La fréquence des demandes diminue avec le temps. **Réglages → Questions de récupération et RIR** permet de désactiver les demandes automatiques pour les prochaines séances.
+
+### Personnalisation
+
+- **Apprentissage**. Questions sur les groupes de la séance pendant au moins 28 jours et 12 séances suivies.
+- **Calibration**. Au plus deux groupes à la fois. La priorité dépend des changements de volume ou de charge, d’une reprise, d’une variation Garmin, des écarts de prédiction et des observations manquantes.
+- **Autonomie**. Après au moins 84 jours, 28 séances et quatre comparaisons sur chacun d’au moins six groupes, au plus une question ciblée. Sans sollicitation récente, un contrôle revient à la prochaine séance éligible après un intervalle aléatoire de 14 à 21 jours.
+
+L’application conserve une prédiction antérieure au questionnaire. Chaque jour avec prédiction et réponse donne une comparaison par groupe. Les 12 dernières sur 120 jours servent à ajuster le modèle. Après trois comparaisons, des estimations trop optimistes ralentissent la récupération modélisée du groupe et inversement. La confiance dépend du nombre de comparaisons et de l’écart moyen en catégories. Ce niveau décrit la concordance avec le ressenti.
+
+### Lecture du calcul
+
+Les coefficients sont des hypothèses de départ. Une série directe vaut 10 points de fatigue avant pondération. Une série indirecte compte pour 0,25 à 0,75 série selon le mouvement. Une série sans répétition ni durée est ignorée. La charge multipliée par les répétitions est comparée aux trois à cinq dernières séances comparables si disponibles, avec une correction plafonnée à 10 %. Le RIR de la dernière série pondère l’exercice, sinon le modèle utilise l’effort global déclaré ou un facteur neutre.
+
+Les contributions des sept derniers jours s’additionnent avec une décroissance exponentielle. Le temps de réduction de moitié commence à 24 h et peut varier de 18 à 32 h selon le ressenti. La fin de séance sert de repère, sinon la fin de l’activité associée puis midi pour les anciennes séances sans horaire. L’indice local est égal à 100 moins la fatigue restante, borné de 0 à 100.
+
+Seule la plus forte correction du jour est déduite, au maximum 8 points. Le score de sommeil (ou la durée si le score manque), la Body Battery et la VFC nocturne sont considérés. La VFC exige 21 nuits précédentes distinctes sur les 42 derniers jours et utilise la médiane des 28 dernières disponibles. Une mesure absente ou datée d’un autre jour ne pénalise pas le score. Les références VFC se construisent au fil des synchronisations. Les réponses et l’historique des nuits (jusqu’à 43 valeurs de VFC) sont locaux et inclus dans la sauvegarde JSON. Aucune réponse n’est transmise à Garmin.
 
 
 ## Corps
