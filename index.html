@@ -445,6 +445,15 @@ nav.tabs button{font-size:clamp(10px,2.7vw,12px)}
 .gCard small{display:block}.gLabel{color:var(--up);font-size:12px;font-weight:650}.gCard .btn{width:100%;margin:12px 0 4px}.gCard .link{margin:12px 0 0}
 .gMetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:12px;margin:16px 0 10px}
 .gMetrics b{display:block;font-size:20px;letter-spacing:-.75px;font-variant-numeric:tabular-nums;margin-top:3px}
+.gHealth{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:15px 0 12px}
+.gHealth>div{border:1px solid #284260;background:#071528;border-radius:13px;padding:12px}
+.gHealth dt{display:flex;align-items:center;gap:6px;color:#c0d3eb;font-size:13px;line-height:1.25}
+.gHealth svg{color:var(--up);flex:none}.gHealth>div:nth-child(even) svg{color:var(--accent)}
+.gHealth dd{margin:8px 0 0;font-size:23px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+.gHealth dd span{font-size:14px;color:#acc3df;font-weight:500}.gHealth .missing{color:#879ebc}
+.gCard .gStatus{font-size:13px;line-height:1.5;color:#d0def1;margin:0 0 2px}
+@media(max-width:370px){.gHealth>div{padding:9px}.gHealth dt{font-size:12px}.gHealth dd{font-size:20px}}
+@media(min-width:680px){.gHealth{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .gGraph{width:100%;display:block;cursor:crosshair;margin:10px 0 4px;touch-action:pan-y}
 #gRead{color:var(--up);font-size:13px;line-height:1.5}.gCard select,.gReview select{width:100%;min-width:0;margin:10px 0;padding:12px;font-size:14px}
 .gWork{border-top:1px solid #28405f;margin-top:14px;padding-top:14px;font-size:14px}.gWork summary{cursor:pointer;color:var(--accent);font-weight:650}
@@ -850,6 +859,10 @@ function stage(t){
 }
 function stageCount(t){return stage(t).exercises.reduce((a,x)=>a+(x.targetSets||1),0)}
 const GLYPHS={
+  gBattery:'M4 6h13a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2M22 10v4M7 10v4m4-4v4',
+  gMoon:'M20.8 14.2A9.2 9.2 0 0 1 9.8 3.2a9.1 9.1 0 1 0 11 11ZM17 3v5m-2.5-2.5h5',
+  gScore:'M3 17a10 10 0 1 1 18 0M12 14l5-6M5 11h1m6-6v1M9 19h6',
+  gPulse:'M2 12h5l3-9 4 18 3-9h5',
   seance:'M3 9v6m3-9v12m12-12v12m3-9v6M6 12h12M1 12h2m18 0h2',
   prog:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18M8 15l3 3 5-5',
   stats:'M3 20V4m0 16h18M6 15l5-6 4 3 6-8m-5 0h5v5',
@@ -2280,13 +2293,28 @@ function gWork(){
  ${[...rows].map(([k,v])=>`<div><b>${k}</b><span>${v.sets} sér.</span><small>${v.days?'J−'+v.days:'Auj.'}${v.effort?' · '+esc(v.effort)+'/10':''}</small></div>`).join('')}
  <p class="help">Séries par groupe principal reconnu, jour du dernier travail et effort global déclaré pour cette séance. Ces repères ne mesurent pas la récupération du muscle.</p></details>`
 }
+function gHealth(h,p){
+ const tiles=[
+  ['gBattery','Body Battery',h?.battery,'/ 100'],
+  ['gMoon','Sommeil',h?.sleep?gDuration(h.sleep):null,''],
+  ['gScore','Score de sommeil',h?.score,'/ 100'],
+  ['gPulse','VFC nocturne',h?.hrv,'ms']
+ ]
+ const filled=tiles.filter(t=>t[2]!=null).length
+ const status=filled?'Mesures du '+fmtDate(h.day)+(filled<4?' · Données partielles':''):
+  !p.enabled?'':!p.success?'En attente de la première synchronisation':'En attente de nouvelles mesures'
+ const stamp=Number.isFinite(p.success)&&p.success>0?new Date(p.success):null
+ return `<dl class="gHealth" aria-label="Récupération Garmin">${tiles.map(([glyph,label,value,unit])=>
+  `<div><dt>${icon(glyph,17)}${label}</dt><dd${value==null?' class="missing" aria-label="Mesure indisponible"':''}>${esc(value??(glyph==='gMoon'?'— h —':'—'))}${unit?' <span>'+unit+'</span>':''}</dd></div>`).join('')}</dl>
+  ${status?`<p class="gStatus">${status}</p>`:''}
+  ${stamp?`<small>Dernière synchronisation le ${stamp.toLocaleDateString('fr-FR')} à ${gTime(p.success)}</small>`:''}`
+}
 function gCard(){
  if(recomp)return ''
  const p=gPrefs(),h=db.garmin?.health,active=p.enabled
- const metrics=h?gMetrics([['Sommeil',h.sleep&&gDuration(h.sleep)],['Score de nuit',h.score&&h.score+'/100'],['VFC nuit',h.hrv&&h.hrv+' ms'],['Body Battery',h.battery&&h.battery+'/100']]):''
  const list=(db.garmin?.activities||[]).filter(a=>!db.sessions.some(s=>s.garminId===a.id))
  return `<section class="card gCard"><div class="row between"><h2>Garmin</h2><span class="gLabel">${active?'CIRQA · Auto':'CIRQA'}</span></div>
- ${metrics}${h?`<small>${fmtDate(h.day)}${p.success?' · Synchronisé à '+gTime(p.success):''}${!h.sleep&&!h.score&&!h.hrv&&!h.battery?' · Aucune mesure disponible':''}</small>`:''}
+ ${gHealth(h,p)}
  ${p.error?`<p role="status">${gError(p.error)}</p>`:''}
  ${!active?'<p class="help">Retrouve ta courbe cardiaque sur chaque séance, puis ton sommeil et ta récupération ici.</p>':''}
  ${active&&!['auth','profile'].includes(p.error)?'<button class="btn ghost" onclick="pullGarmin(true)">Actualiser Garmin</button>':'<button class="btn" onclick="manageGarmin()">Connecter Garmin</button>'}

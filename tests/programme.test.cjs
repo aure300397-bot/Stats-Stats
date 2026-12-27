@@ -667,3 +667,39 @@ test('Garmin • reprise, dernière validation, absence de redirection en séanc
  assert.equal(a.run('gDue({enabled:true,tried:Date.now()},Date.now()+1000)'),false)
 })
 
+
+test('Garmin • quatre indicateurs visibles avant la première synchro et en vacances',()=>{
+ const a=boot()
+ const view=()=>{a.run('go("stats")');return a.element('v-stats').innerHTML}
+ for(const title of ['Body Battery','Sommeil','Score de sommeil','VFC nocturne'])assert.ok(view().includes(title))
+ a.run('gUpdate({enabled:true})')
+ assert.match(view(),/première synchronisation/)
+ assert.doesNotMatch(view(),/Dernière synchronisation/)
+ const data=gFixture()
+ data.health={day:'2026-12-30',sleep:null,battery:null,score:null,hrv:null}
+ a.run('applyGarmin('+JSON.stringify(data)+')')
+ const html=view()
+ assert.equal((html.match(/class="missing"/g)||[]).length,4)
+ assert.match(html,/— h —/)
+ assert.match(html,/En attente de nouvelles mesures/)
+ assert.match(html,/Dernière synchronisation le/)
+ assert.match(html,/Actualiser Garmin/)
+ assert.doesNotMatch(html,/undefined|NaN/)
+})
+test('Garmin • les valeurs manquantes restent distinctes des mesures et des erreurs',()=>{
+ const a=boot(),r=gFixture()
+ r.health.hrv=null
+ a.run('applyGarmin('+JSON.stringify(r)+')')
+ const card=()=>a.run('gCard()')
+ assert.equal((card().match(/class="missing"/g)||[]).length,1)
+ assert.match(card(),/Données partielles/)
+ assert.match(card(),/Mesures du 30\/12\/2026/)
+ assert.match(card(),/7 h 12/)
+ a.run('applyGarmin('+JSON.stringify(gFixture())+')')
+ assert.doesNotMatch(card(),/class="missing"|Données partielles/)
+ assert.match(card(),/62 <span>ms/)
+ a.run('gUpdate({error:"unavailable"})')
+ assert.match(card(),/Connexion interrompue/)
+ assert.match(card(),/Dernière synchronisation le/)
+ assert.match(card(),/Body Battery/)
+})
