@@ -1,12 +1,13 @@
 /* Stats Stats — cache hors ligne et mise à jour choisie par l’utilisateur. */
-const CACHE = 'stats-stats-v7-withings-auto';
+const CACHE = 'stats-stats-v8-scan-zones';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './icon-192.png?v=5',
-  './icon-512.png?v=5',
-  './apple-touch-icon.png?v=5'
+  './stats-scan-192.png',
+  './stats-scan-512.png',
+  './stats-scan-android.png',
+  './apple-touch-icon.png?v=8'
 ];
 
 self.addEventListener('install', e => {
@@ -37,6 +38,21 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
+  // L'icône installée dépend du manifeste que Chrome relit périodiquement.
+  if (new URL(e.request.url).pathname === new URL('./manifest.webmanifest', self.location.href).pathname) {
+    e.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const response = await fetch(e.request, {cache:'no-store'});
+        if (response.ok) {
+          await cache.put('./manifest.webmanifest',response.clone());
+          return response;
+        }
+      } catch {}
+      return await cache.match('./manifest.webmanifest') || Response.error();
+    })());
+    return;
+  }
   if (e.request.mode === 'navigate') {
     // À chaque ouverture, demander la version en ligne ; hors ligne, utiliser la copie locale.
     e.respondWith((async () => {

@@ -9,8 +9,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Stats Stats">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icon-192.png?v=5">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
+<link rel="icon" type="image/png" sizes="192x192" href="stats-scan-192.png">
+<link rel="icon" sizes="512x512" type="image/png" href="stats-scan-512.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=8">
 <title>Stats Stats — Suivi musculation</title>
 <style>
   :root{
@@ -393,6 +394,10 @@ nav.tabs button{font-size:clamp(10px,2.7vw,12px)}
 .record{font-size:13px;font-weight:650;margin-top:12px}
 #v-corps{max-width:570px}
 .scanDate,.trend select{width:auto;font-size:13px;padding:8px;border-radius:9px;font-weight:600;background:#081324}
+.zoneChoice{display:flex;justify-content:center;gap:8px;margin:0 0 11px}
+.zoneChoice button{font-weight:650;font-size:13px;border:1px solid #26476b;border-radius:22px;min-height:40px;padding:8px 18px;color:#c3d1e6;background:#0b182c}
+.zoneChoice button[aria-pressed=true]{color:#65f0cd;border-color:#288779;background:#093439}
+.zoneNote{color:#c3d1e6;font-size:13px;line-height:1.55}.zoneNote button{padding:9px 0}
 .bodyTabs{margin-bottom:11px}.bodyTabs button{font-size:13px}
 .scanner{isolation:isolate;position:relative;overflow:hidden;container-type:inline-size;aspect-ratio:360/264;border-radius:16px;border:1px solid #2164c4;background:var(--grid),radial-gradient(ellipse at 50% 36%,#05205077,transparent 62%),#030b16;background-size:5.5% 7.5%,5.5% 7.5%,auto,auto}
 .scanner .mesh{position:absolute;inset:2% 0;width:100%;height:96%;z-index:-1;filter:drop-shadow(0 0 5px #076cff77)}
@@ -524,7 +529,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </head>
 <body>
 <header>
-  <div class="brand"><img alt="" src="icon-192.png?v=5" width="42" height="42"><span>Stats Stats</span></div>
+  <div class="brand"><img alt="" src="stats-scan-192.png" width="42" height="42"><span>Stats Stats</span></div>
   <div class="h-date" id="hdate"></div>
 <div id="tools"></div></header>
 
@@ -565,7 +570,7 @@ const DEFAULT_DB={
   templates:[],
   sessions:[],
   exerciseLib:[],  // noms d'exercices déjà utilisés
-  start:'2026-12-28',manualWeek:0,
+  start:'2026-12-30',manualWeek:0,
   seeded:false,
   programVersions:[]
 };
@@ -731,6 +736,16 @@ const LEGACY_TEMPLATE_IDS=['tpl-ua','tpl-la','tpl-ub','tpl-lb', ...OCTOBER.map(t
 const cycleIds=SEED_TEMPLATES.map(t=>t.id);
 const onPlan=t=>cycleIds.includes(t?.id);
 const dayIndex=iso=>Date.parse(iso+'T00:00:00Z')/86400000;
+const weekNames=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+function cycleStart(today=todayISO()){
+ const start=dayIndex(db.start);
+ return start+7*Math.max(0,Math.floor((dayIndex(today)-start)/7))
+}
+function planDay(t){
+ const slot=cycleIds.indexOf(t.id);
+ if(slot<0)return t.day;
+ return weekNames[(dayIndex(db.start)+4+[0,1,3,5][slot])%7]||t.day
+}
 function cycleWeek(){
   const elapsed=Math.floor((dayIndex(todayISO())-dayIndex(db.start))/7)+1;
   return db.manualWeek||Math.max(1,Math.min(11,elapsed||1));
@@ -812,17 +827,17 @@ function renderSeance(){
  const last=recent.find(s=>list.some(t=>t.id===s.templateId));
  const next=(list.findIndex(t=>t.id===last?.templateId)+1)%Math.max(1,list.length);
  const chosen=list.find(t=>t.id===state.pick)||list[next];
- const monday=dayIndex(todayISO())-(new Date().getDay()+6)%7;
- const log=recent.filter(s=>dayIndex(s.date)>=monday&&dayIndex(s.date)<monday+7);
+ const startDay=cycleStart();
+ const log=recent.filter(s=>dayIndex(s.date)>=startDay&&dayIndex(s.date)<startDay+7);
  const count=log.length;
  const hero=chosen?`<article class="hero">
    ${artwork(chosen)}
-   <div class="story"><div class="kicker"><i></i>${chosen===list[next]?'Prochaine séance':'Séance au choix'}</div>
+   <div class="story"><div class="kicker"><i></i>${chosen===list[next]?(todayISO()<db.start?'Départ le '+fmtDate(db.start):'Prochaine séance'):'Séance au choix'}</div>
    <h1>${esc(chosen.name)}</h1><div class="focus">${esc(chosen.focus)}</div>
    <div class="facts">${icon('seance',17)} ${chosen.exercises.length} exercices <span></span>${icon('layers',15)} ${stageCount(chosen)} séries</div>
    <button class="launch" onclick="startSession('${chosen.id}')">${icon('play',16)} Démarrer</button></div>
  </article>
- <div class="pickers">${list.map(t=>`<button aria-pressed="${t===chosen}" onclick="state.pick='${t.id}';renderSeance()"><small>${esc(t.day.slice(0,3))} ${log.some(s=>s.templateId===t.id)?'✓':''}</small>${esc(t.name)}</button>`).join('')}</div>`:'';
+ <div class="pickers">${list.map(t=>`<button aria-pressed="${t===chosen}" onclick="state.pick='${t.id}';renderSeance()"><small>${esc(planDay(t).slice(0,3))} ${log.some(s=>s.templateId===t.id)?'✓':''}</small>${esc(t.name)}</button>`).join('')}</div>`:'';
  el.innerHTML=`<div class="row between homehead"><div class="ttl">Entraînement</div>${weekBadge()}</div>
  <div class="board"><div>${hero}
  <div class="row between caption"><h2>Au programme</h2><button class="link" onclick="go('prog')">Modifier ${icon('more',15)}</button></div>
@@ -831,7 +846,7 @@ function renderSeance(){
  <button class="btn ghost free" onclick="startSession(null)">${icon('plus',17)} Séance libre</button></div>
  <div class="side"><div class="card"><div class="row between"><h2>Cette semaine</h2><b class="blue">${count} / 4</b></div>
  <div class="bars">${[0,1,2,3].map(i=>`<i class="${i<count?'hit':''}"></i>`).join('')}</div>
- <small>${log.reduce((a,s)=>a+s.entries.reduce((b,e)=>b+e.sets.filter(x=>x.reps>0).length,0),0)} séries réalisées depuis lundi</small></div>
+ <small>${log.reduce((a,s)=>a+s.entries.reduce((b,e)=>b+e.sets.filter(x=>x.reps>0).length,0),0)} séries · du ${fmtDate(new Date(startDay*86400000).toISOString().slice(0,10)).slice(0,5)} au ${fmtDate(new Date((startDay+6)*86400000).toISOString().slice(0,10)).slice(0,5)}</small></div>
  <button class="fuel" onclick="go('nutrition')">${icon('nutrition')}<div><b>Nutrition</b><small>Collations, repas et menus types</small></div>${icon('arrow')}</button>
  <div class="row between caption"><h2>Historique</h2><span class="muted small">${recent.length} séance${recent.length===1?'':'s'}</span></div>
  ${recentRows(recent.slice(0,state.limit||5))||'<p class="muted small">Ta première séance enregistrée apparaîtra ici.</p>'}
@@ -862,6 +877,11 @@ function renderProg(){
 }
 
 function seedProgram(){
+  if(!db.cycleStartV8){
+    if(db.start==='2026-12-28'&&!db.manualWeek)db.start='2026-12-30';
+    db.cycleStartV8=true;
+    if(db.programVersions.includes(PROGRAM_VERSION))save();
+  }
   if(db.programVersions.includes(PROGRAM_VERSION))return;
   const existing=new Set(db.templates.map(t=>t.id));
   db.templates.forEach(t=>{if(LEGACY_TEMPLATE_IDS.includes(t.id))t.archived=true;});
@@ -894,7 +914,7 @@ function targetLabel(x){return `${x.targetSets}×${x.targetReps||'?'}${x.unit&&x
 function templateSummary(t){
   const count=t.exercises.reduce((n,x)=>n+(x.targetSets||0),0);
   const volume=t.exercises.length&&t.exercises.every(x=>x.targetSets)?`${count} séries`:`${t.exercises.length} exercices`;
-  return [t.day,t.kind==='circuit'?`${t.rounds||3} tours + escalier / gainage`:volume,t.duration].filter(Boolean).join(' · ');
+  return [planDay(t),t.kind==='circuit'?`${t.rounds||3} tours + escalier / gainage`:volume,t.duration].filter(Boolean).join(' · ');
 }
 function exVolume(sets,unit='reps'){return unit==='reps'?sets.reduce((a,s)=>a+((s.weight||0)*(s.reps||0)),0):0;}
 
@@ -1468,10 +1488,10 @@ const regionKeys=['armR','armL','torso','legR','legL'];
 const bodyLabels={weight:'Poids',muscle:'Muscle',imc:'IMC',fat:'Masse grasse',armR:'Bras droit',armL:'Bras gauche',legR:'Jambe droite',legL:'Jambe gauche',torso:'Torse'};
 const titles={water:'Masse hydrique',bone:'Masse osseuse',weight:'Évolution du poids',muscle:'Masse musculaire',imc:'Évolution de l’IMC',fat:'Masse grasse'};
 function human(n){return Number.isFinite(n)?n.toLocaleString('fr-FR',{maximumFractionDigits:2}):'—'}
-function bodyValue(e,key){
+function bodyValue(e,key,parts='regions'){
  if(!e)return null;
  if(key==='imc')return db.body.heightCm&&e.weight?Math.round(e.weight*1e5/(db.body.heightCm**2))/10:null;
- return (regionKeys.includes(key)?e.regions?.[key]:e[key])??null;
+ return (regionKeys.includes(key)?e[parts]?.[key]:e[key])??null;
 }
 function bodyUnit(e,key){
  return key==='imc'?'':key==='fat'?'%':key==='muscle'?(e?.muscleUnit==='kg'?'kg':'%'):'kg'
@@ -1479,17 +1499,17 @@ function bodyUnit(e,key){
 function selectBody(key){
  state.corpsMetric=key;renderCorps()
 }
-function bodyData(rows,key){
- const data=rows.filter(e=>bodyValue(e,key)!=null);
+function bodyData(rows,key,parts='regions'){
+ const data=rows.filter(e=>bodyValue(e,key,parts)!=null);
  const unit=bodyUnit(data.at(-1),key);
  const period=Number(state.bodyRange)||0;
  const ref=dayIndex(rows.at(-1)?.date);
- const series=data.filter(e=>bodyUnit(e,key)===unit&&(!period||dayIndex(e.date)>ref-period)).map(e=>({date:e.date,v:bodyValue(e,key)}));
+ const series=data.filter(e=>bodyUnit(e,key)===unit&&(!period||dayIndex(e.date)>ref-period)).map(e=>({date:e.date,v:bodyValue(e,key,parts)}));
  return {series,unit}
 }
-function bodyTrend(rows,key){
- const {series,unit}=bodyData(rows,key),end=series.at(-1),delta=series.length>1?end.v-series[0].v:null;
- const heading=titles[key]||bodyLabels[key]+' · muscle';
+function bodyTrend(rows,key,parts='regions'){
+ const {series,unit}=bodyData(rows,key,parts),end=series.at(-1),delta=series.length>1?end.v-series[0].v:null;
+ const heading=titles[key]||bodyLabels[key]+(parts==='fatRegions'?' · graisse':' · muscle');
  return `<article class="card trend" aria-live="polite"><div class="row between"><h2>${heading}</h2>
   <select aria-label="Période de la courbe" onchange="state.bodyRange=Number(this.value);renderCorps()">${[[7,'7 jours'],[30,'30 jours'],[90,'90 jours'],[0,'Tout']].map(([n,label])=>`<option value="${n}" ${n===(state.bodyRange||0)?'selected':''}>${label}</option>`).join('')}</select></div>
   ${series.length>1?`<div class="row between trendInfo"><small>${human(series[0].v)} → ${human(end.v)} ${unit}</small><b>${delta>0?'+':''}${human(delta)} ${unit==='%'?'pts':unit}</b></div>${chartSVG(series)}`:
@@ -1580,6 +1600,13 @@ function mergeWeighIns(existing,imported){
    next[key]=row[key];changed=true;
    if(key==='muscle')next.muscleUnit=row.muscleUnit;
   }
+  for(const field of ['regions','fatRegions']){
+   if(!row[field])continue;
+   for(const zone of regionKeys){
+    if(row[field][zone]==null||prev[field]?.[zone]!=null)continue;
+    next[field]={...next[field],[zone]:row[field][zone]};changed=true
+   }
+  }
   if(changed){changes.set(row.date,next);completed++}
  }
  return {added,completed,conflicts,changes,entries:[...existing.map(e=>changes.get(e.date)||e),...imported.filter(e=>!byDate.has(e.date))]}
@@ -1613,10 +1640,21 @@ function confirmWeighIns(){
  closeSheet();renderCorps();toast('Mesures importées')
 }
 function bodySummary(e){
- return [e.fat!=null?'Graisse '+human(e.fat)+' %':'',e.muscle!=null?'Muscle '+human(e.muscle)+' '+bodyUnit(e,'muscle'):'',e.water!=null?'Eau '+human(e.water)+' kg':'',e.bone!=null?'Os '+human(e.bone)+' kg':'',e.regions&&Object.keys(e.regions).length?'Zones renseignées':''].filter(Boolean).join(' · ')
+ return [e.fat!=null?'Graisse '+human(e.fat)+' %':'',e.muscle!=null?'Muscle '+human(e.muscle)+' '+bodyUnit(e,'muscle'):'',e.water!=null?'Eau '+human(e.water)+' kg':'',e.bone!=null?'Os '+human(e.bone)+' kg':'',e.regions||e.fatRegions?'Mesures par zone':''].filter(Boolean).join(' · ')
 }
 
 
+function switchRegions(fat){
+ state.fatByZone=fat;
+ if(!regionKeys.includes(state.corpsMetric))state.corpsMetric='torso';
+ renderCorps()
+}
+function zoneNotice(rows,parts){
+ const last=rows.at(-1);
+ if(!last||regionKeys.some(k=>last[parts]?.[k]!=null))return '';
+ const prev=rows.slice().reverse().find(e=>regionKeys.some(k=>e[parts]?.[k]!=null));
+ return `<p class="zoneNote">Pas de mesure par zone pour cette pesée. ${prev?`<button class="link" onclick="state.bodyDate='${prev.date}';renderCorps()">Voir le ${fmtDate(prev.date)}</button>`:'Avec la Body Scan, utilise la poignée puis actualise tes pesées.'}</p>`
+}
 function renderCorps(){
  const el=document.getElementById('v-corps'),b=db.body;
  const entries=b.entries.slice().sort((a,b)=>a.date.localeCompare(b.date));
@@ -1624,13 +1662,15 @@ function renderCorps(){
  const rows=entries.filter(e=>e.date<=last.date);
  const key=state.corpsMetric,regional=regionKeys.includes(key);
  const keys=regional?regionKeys:overviewKeys;
+ const parts=regional&&state.fatByZone?'fatRegions':'regions';
  const height=`<label class="fld"><span>Taille en cm pour calculer l’IMC</span><input id="hcm" type="number" inputmode="numeric" placeholder="ex. 178"></label><button class="btn ghost" onclick="setHeight()">Valider la taille</button>`;
  const title=`<div class="row between homehead"><div class="ttl">Corps</div>${last?`<select aria-label="Date des mesures" class="scanDate" onchange="state.bodyDate=this.value;renderCorps()">${entries.slice().reverse().map(e=>`<option value="${e.date}" ${last===e?'selected':''}>${new Date(e.date+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'})}</option>`).join('')}</select>`:''}</div>`;
  const readout=k=>{
-  const value=bodyValue(last,k);
+  const value=bodyValue(last,k,parts);
   return `<button type="button" class="readout r-${k}" aria-pressed="${key===k}" onclick="selectBody('${k}')"><span>${bodyLabels[k]}</span><strong>${human(value)}${value!=null?`<em>${bodyUnit(last,k)}</em>`:''}</strong></button>`
  };
- el.innerHTML=title+`<div class="seg bodyTabs"><button class="${regional?'':'on'}" onclick="selectBody('weight')">Vue globale</button><button class="${regional?'on':''}" onclick="selectBody('torso')">Muscle par zone</button></div>
+ el.innerHTML=title+`<div class="seg bodyTabs"><button class="${regional?'':'on'}" onclick="selectBody('weight')">Vue globale</button><button class="${regional?'on':''}" onclick="switchRegions(!!state.fatByZone)">Par zone</button></div>
+ ${regional?`<div class="zoneChoice" role="group" aria-label="Composition par zone en kg"><button aria-pressed="${!state.fatByZone}" onclick="switchRegions(false)">Muscle</button><button aria-pressed="${!!state.fatByZone}" onclick="switchRegions(true)">Masse grasse</button></div>`:''}
  <div class="scanner ${regional?'regional':''}">
   <svg class="scanLines" viewBox="0 0 360 264" preserveAspectRatio="none" aria-hidden="true">
    <path d="M27 12H12V27M333 12H348V27M12 237V252H27M348 237V252H333" fill="none" stroke="#e5f3ff" stroke-width="2.5"/>
@@ -1641,7 +1681,8 @@ function renderCorps(){
   ${keys.map(readout).join('')}
  </div>
  ${!regional&&rows.some(e=>e.water!=null||e.bone!=null)?`<div class="mineral">${['water','bone'].filter(k=>rows.some(e=>e[k]!=null)).map(k=>`<button aria-pressed="${key===k}" onclick="selectBody('${k}')">${titles[k]}<small>${last[k]!=null?human(last[k])+' kg':'—'}</small></button>`).join('')}</div>`:''}
- ${last?bodyTrend(rows,key):'<p class="help">Ajoute ta première mesure pour suivre ton évolution.</p>'}
+ ${regional?zoneNotice(rows,parts):''}
+ ${last?bodyTrend(rows,key,parts):'<p class="help">Ajoute ta première mesure pour suivre ton évolution.</p>'}
  <button class="btn measure" onclick="openBodyEntry()">${icon('plus',20)} Nouvelle mesure</button>
  ${scaleCard()}
  ${last?`<button class="link editScan" onclick="openBodyEntry('${last.date}')">Compléter ou modifier le ${fmtDate(last.date)} ${icon('more',16)}</button>`:''}
@@ -1761,8 +1802,8 @@ function validBackup(d){
  const date=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x);
  return Array.isArray(d.sessions)&&Array.isArray(d.templates)&&Array.isArray(d.body?.entries)
   &&num(d.body.heightCm)&&d.body.entries.every(b=>date(b.date)&&[b.weight,b.fat,b.muscle,b.water,b.bone].every(num)&&[undefined,null,'%','kg'].includes(b.muscleUnit)
-     &&(b.regions===undefined||(b.regions&&typeof b.regions==='object'&&!Array.isArray(b.regions)
-     &&Object.entries(b.regions).every(([k,v])=>regionKeys.includes(k)&&Number.isFinite(v)&&v>=0))))
+     &&[b.regions,b.fatRegions].every(z=>z===undefined||(z&&typeof z==='object'&&!Array.isArray(z)
+     &&Object.entries(z).every(([k,v])=>regionKeys.includes(k)&&Number.isFinite(v)&&v>=0))))
   &&d.templates.every(t=>id(t.id)&&Array.isArray(t.exercises)&&t.exercises.every(e=>typeof e.name==='string'&&num(e.load)&&num(e.targetSets)&&(!e.targetSets||Number.isInteger(e.targetSets)&&e.targetSets>0&&e.targetSets<=500)))
   &&d.sessions.every(s=>id(s.id)&&date(s.date)&&Array.isArray(s.entries)&&s.entries.every(e=>typeof e.name==='string'&&Array.isArray(e.sets)&&e.sets.every(x=>num(x.reps)&&num(x.weight))))
   &&[d.exerciseLib,d.programVersions].every(x=>x===undefined||Array.isArray(x)&&x.every(s=>typeof s==='string'))
@@ -1871,6 +1912,15 @@ function normalizeScale(rows){
    if(!Number.isFinite(r[k])||r[k]<0||r[k]>(k==='fat'?100:r.weight))throw Error('format');
    e[k]=r[k]
   }
+  for(const field of ['regions','fatRegions']){
+   const values=r[field];
+   if(values==null)continue;
+   if(typeof values!=='object'||Array.isArray(values))throw Error('format');
+   for(const [k,n] of Object.entries(values)){
+    if(!regionKeys.includes(k)||!Number.isFinite(n)||n<0||n>r.weight)throw Error('format');
+    (e[field]??={})[k]=n
+   }
+  }
   if(e.muscle!=null)e.muscleUnit='kg';
   return e
  })
@@ -1880,7 +1930,7 @@ function applyScale(rows){
  const before=db.body.entries;
  const byDay=new Map(incoming.map(r=>[r.date,r]));
  // Seules les lignes fournies entièrement par Withings peuvent être remplacées.
- const retained=before.filter(e=>!(e.withingsStamp&&byDay.has(e.date)&&!e.regions&&e.withingsStamp!==byDay.get(e.date).withingsStamp));
+ const retained=before.filter(e=>!(e.withingsStamp&&byDay.has(e.date)&&e.withingsStamp!==byDay.get(e.date).withingsStamp));
  const plan=mergeWeighIns(retained,incoming);
  if(plan.changes.size){
   db.body.entries=plan.entries;
@@ -1888,7 +1938,7 @@ function applyScale(rows){
  }
  const day=scaleTime.format(new Date()).slice(0,10);
  const morning=rows.some(r=>r.date===day&&r.time>='04:00'&&r.time<'12:00');
- scaleUpdate({error:null,success:Date.now(),attempt:0,conflicts:plan.conflicts,morning:morning?day:null});
+ scaleUpdate({zonesV8:true,error:null,success:Date.now(),attempt:0,conflicts:plan.conflicts,morning:morning?day:null});
  return plan.changes.size
 }
 async function receiveScale(packet,pending){
@@ -1910,7 +1960,11 @@ async function initScale(){
  let pending;
  try{pending=JSON.parse(localStorage.getItem(SCALE_PENDING))}catch{}
  if(pending&&pending.until<Date.now()){localStorage.removeItem(SCALE_PENDING);pending=null}
- if(!hash.startsWith('withings-'))return pullScale();
+ if(!hash.startsWith('withings-')){
+  const p=scalePrefs();
+  if(p.enabled&&!p.zonesV8&&!p.error&&p.morning&&!p.attempt)scaleUpdate({morning:null,tried:0});
+  return pullScale()
+ }
  window.history.replaceState(null,'',loc.pathname+loc.search);
  if(hash==='withings-data' || hash.startsWith('withings-data=')){
   if(!pending||!scalePrefs().enabled)return;

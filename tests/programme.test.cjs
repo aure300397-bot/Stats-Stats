@@ -508,3 +508,42 @@ test('Withings auto refuse un transfert invalide et ne sauvegarde aucune clé da
  a.run('pauseScale()');
  assert.equal(a.run('scalePrefs().enabled'),false);
 });
+
+test('cycle du mercredi au mardi, dates ajustées sans effacer un départ personnalisé',()=>{
+ const saved=boot().stored();
+ assert.equal(saved.start,'2026-12-30');
+ saved.start='2026-12-28';delete saved.cycleStartV8;
+ const a=boot(saved);
+ assert.equal(a.stored().start,'2026-12-30');
+ assert.deepEqual(a.value('db.templates.map(planDay)'),['Mercredi','Jeudi','Samedi','Lundi']);
+ assert.equal(a.run('cycleStart("2027-01-05")===dayIndex("2026-12-30")'),true);
+ assert.equal(a.run('cycleStart("2027-01-06")===dayIndex("2027-01-06")'),true);
+ saved.start='2027-01-03';
+ assert.equal(boot(saved).stored().start,saved.start);
+ a.run('db.start="2026-12-28";save()');
+ assert.equal(boot(a.stored()).stored().start,'2026-12-28');
+});
+
+test('Body Scan complète les deux cartes et leurs courbes, sans écraser une saisie ni mélanger les zones',()=>{
+ const a=boot();
+ a.run('const row={date:"2026-07-14",time:"07:30",stamp:Date.parse("2026-07-14T05:30:00Z")/1000,weight:75,muscle:57,fat:20};applyScale([row]);db.body.entries[0].regions={armR:3.5}');
+ a.run('const full={...row,regions:{armR:3.61,armL:3.57,torso:30,legR:10,legL:9.9},fatRegions:{armR:0.66,armL:0.7,torso:6,legR:1.55,legL:1.62}}');
+ assert.equal(a.run('applyScale([full])'),1);
+ assert.equal(a.run('applyScale([full])'),0);
+ assert.equal(a.stored().body.entries.length,1);
+ assert.equal(a.stored().body.entries[0].regions.armR,3.5);
+ assert.equal(a.stored().body.entries[0].regions.armL,3.57);
+ a.run('go("corps");selectBody("armR");switchRegions(true)');
+ assert.match(a.element('v-corps').innerHTML,/Bras droit · graisse/);
+ assert.match(a.element('v-corps').innerHTML,/0,66 kg/);
+ a.run('switchRegions(false)');
+ assert.match(a.element('v-corps').innerHTML,/3,5 kg/);
+ assert.equal(a.run('validBackup(db)'),true);
+ assert.throws(()=>a.run('applyScale([{...row,regions:{unknown:4}}])'));
+ assert.throws(()=>a.run('applyScale([{...row,fatRegions:{armR:100}}])'));
+ a.run('applyScale([{...row,date:"2026-07-15",stamp:row.stamp+86400}]);switchRegions(true)');
+ assert.match(a.element('v-corps').innerHTML,/Voir le 14\/07\/2026/);
+ assert.equal(a.run('db.body.entries[1].fatRegions'),undefined);
+ a.run('db.body.entries[0].fatRegions.legL="abc"');
+ assert.equal(a.run('validBackup(db)'),false);
+});

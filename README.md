@@ -4,14 +4,14 @@ Application mobile autonome de musculation et nutrition. [Ouvrir la version GitH
 
 ## Prise de masse sur 11 semaines
 
-Le cycle démarre par défaut le 28 décembre 2026. Touche **Semaine** pour décaler le départ ou fixer une semaine. Avant le départ, la première semaine reste disponible. Après la semaine 11, le dernier volume est conservé.
+Le cycle démarre par défaut le mercredi 30 décembre 2026. Touche **Semaine** pour décaler le départ ou fixer une semaine. Avant le départ, la première semaine reste disponible. Après la semaine 11, le dernier volume est conservé.
 
 | Modèle | Jour conseillé | S1–2 | S3–4 | S5–11 |
 | --- | --- | ---: | ---: | ---: |
-| Haut A | Lundi | 17 | 18 | 20 |
-| Bas A | Mardi | 13 | 14 | 17 |
-| Haut B | Jeudi | 17 | 18 | 20 |
-| Bas B | Samedi | 15 | 16 | 18 |
+| Haut A | Mercredi | 17 | 18 | 20 |
+| Bas A | Jeudi | 13 | 14 | 17 |
+| Haut B | Samedi | 17 | 18 | 20 |
+| Bas B | Lundi | 15 | 16 | 18 |
 
 Les suggestions suivent la dernière séance du cycle enregistrée. Choisis librement une autre séance. Le premier lancement utilise les charges indicatives du programme. Chaque nouvelle séance propose ensuite des charges calculées à partir des séries enregistrées. Les charges seules ne valident pas de série. Le squat libre profond possède son propre historique. La vue guidée propose une série à la fois, des boutons de réglage et un clavier en touchant la valeur. Valide les séries réalisées, puis ouvre Terminer pour enregistrer. Le repos automatique, désactivable, utilise la borne haute des intervalles. Le brouillon et le minuteur sont conservés localement en cas de fermeture. Les anciennes séances restent modifiables sous forme de tableau.
 
@@ -29,7 +29,7 @@ Les quatre séances du cycle utilisent le dernier résultat du même exercice, y
 
 Sélectionne la date en haut de la page, puis touche une mesure ou une partie de la silhouette pour suivre son évolution. Les périodes de 7, 30 et 90 jours sont calculées à partir de la date affichée. Les courbes de muscle ne mélangent pas les kg et les pourcentages.
 
-Dans **Nouvelle mesure**, renseigne les valeurs disponibles. **Muscle par zone** permet de saisir les bras, les jambes et le torse en kg. La droite du sujet se trouve à gauche à l’écran. Compléter une date existante préserve les champs non renseignés. Les mesures restent sur l’appareil. La silhouette sert à sélectionner une zone et ne réalise aucune mesure.
+Dans **Nouvelle mesure**, renseigne les valeurs disponibles. **Par zone** affiche les bras, les jambes et le torse en kg. Choisis **Muscle** ou **Masse grasse**, puis touche une zone pour afficher sa courbe. Tu peux aussi saisir le muscle par zone à la main. La droite du sujet se trouve à gauche à l’écran. Compléter une date existante préserve les champs non renseignés. Les mesures restent sur l’appareil. La silhouette sert à sélectionner une zone et ne réalise aucune mesure.
 
 ### Pesées automatiques Withings
 
@@ -37,7 +37,7 @@ Dans **Corps → Connecter Withings**, ouvre le relais privé avec ton compte Ch
 
 Une fois la liaison activée, l’ouverture ou le retour au premier plan déclenche un passage par le relais à partir de 4 h, heure de Paris. Les séances et formulaires ouverts suspendent la récupération. Tant que la pesée du matin manque, une nouvelle vérification est possible au retour dans l’application après 15 minutes. **Actualiser les pesées** lance une vérification immédiate. En cas de déconnexion du relais, reconnecte-toi au même compte. Une application fermée attend la réouverture.
 
-Les 90 derniers jours sont relus. La première pesée entre 4 h et midi est prioritaire, sinon la première du jour est retenue. Les pesées saisies à la main avec un poids différent restent prioritaires. Une journée supprimée pendant la synchronisation reste exclue des futurs imports automatiques sur cet appareil. Les mesures par zone restent manuelles.
+Les 90 derniers jours sont relus. La première pesée entre 4 h et midi est prioritaire, sinon la première du jour est retenue. Les pesées saisies à la main avec un poids différent restent prioritaires. Une journée supprimée pendant la synchronisation reste exclue des futurs imports automatiques sur cet appareil. La synchronisation ajoute les mesures segmentaires disponibles aux pesées déjà présentes, sans écraser les valeurs saisies. En l’absence de mesure par zone, sélectionne une autre date.
 
 Les identifiants de l’application Withings et les jetons d’autorisation sont chiffrés sur le relais privé. Le relais transmet les mesures chiffrées au navigateur sans les enregistrer. L’autorisation et les réglages de connexion sont exclus de la sauvegarde. Dans **Corps → Withings → Réglages**, suspends la synchronisation ou gère la connexion du relais. Pour révoquer l’autorisation côté Withings, retire l’application de ton compte Withings.
 
@@ -45,7 +45,7 @@ Les identifiants de l’application Withings et les jetons d’autorisation sont
 
 Dans **Corps → Importer un CSV**, sélectionne le CSV décompressé de tes pesées (souvent `weight.csv`, 5 Mo maximum). Le fichier est lu localement. Un aperçu précède la validation. Le format attendu comporte une date et un poids avec unité (kg ou lb). La dernière pesée de chaque jour est retenue. Un poids déjà renseigné et différent entraîne le rejet de cette journée, les autres valeurs existantes sont conservées.
 
-Les colonnes reconnues alimentent les courbes de poids, de masse grasse, musculaire, osseuse et hydrique. La masse grasse en kg est convertie en pourcentage du poids de la même pesée. Les zones musculaires restent en saisie manuelle. Cet import fonctionne sans connexion au compte Withings.
+Les colonnes reconnues alimentent les courbes de poids, de masse grasse, musculaire, osseuse et hydrique. La masse grasse en kg est convertie en pourcentage du poids de la même pesée. Le CSV ne renseigne pas les zones. Cet import fonctionne sans connexion au compte Withings.
 
 ## Nutrition
 

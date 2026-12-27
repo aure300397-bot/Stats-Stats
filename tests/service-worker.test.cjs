@@ -45,7 +45,7 @@ const request=url=>({url:new URL(url,base).href,method:'GET',mode:'navigate'});
 
 test('installation : copie hors ligne et attente sans activation forcée',async()=>{
   const sw=boot();await sw.dispatch('install');
-  assert.equal(sw.requests.length,6);
+  assert.equal(sw.requests.length,7);
   assert.ok(sw.requests.every(r=>r.cache==='reload'));
   assert.equal(sw.counts().skips,0);
   await sw.dispatch('message',{data:{type:'SKIP_WAITING'}});
@@ -90,4 +90,21 @@ test('réponse serveur en erreur : ouverture de la copie hors ligne',async()=>{
   const sw=boot();await sw.dispatch('install');
   sw.fetchWith(async()=>new Response('error',{status:503}));
   assert.equal(await (await sw.dispatch('fetch',{request:request('./')})).text(),'latest app');
+});
+
+test('Android : relire le manifeste à jour et conserver une copie hors ligne',async()=>{
+ const sw=boot();await sw.dispatch('install');
+ const r={url:base+'manifest.webmanifest',mode:'cors',method:'GET'};
+ sw.fetchWith(async(req,opts)=>{assert.equal(opts.cache,'no-store');return new Response('fresh manifest')});
+ assert.equal(await (await sw.dispatch('fetch',{request:r})).text(),'fresh manifest');
+ sw.fetchWith(async()=>{throw Error('offline')});
+ assert.equal(await (await sw.dispatch('fetch',{request:r})).text(),'fresh manifest');
+ const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../manifest.webmanifest'),'utf8'));
+ assert.equal(manifest.start_url,'./index.html');
+ assert.ok(manifest.icons.some(i=>i.purpose==='maskable'));
+ for(const icon of manifest.icons){
+  const bytes=fs.readFileSync(path.join(__dirname,'..',icon.src));
+  assert.equal(bytes.readUInt32BE(16)+'x'+bytes.readUInt32BE(20),icon.sizes);
+  assert.ok(sw.requests.some(req=>req.url===base+icon.src));
+ }
 });
