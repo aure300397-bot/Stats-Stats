@@ -31,11 +31,21 @@ Sélectionne la date en haut de la page, puis touche une mesure ou une partie de
 
 Dans **Nouvelle mesure**, renseigne les valeurs disponibles. **Muscle par zone** permet de saisir les bras, les jambes et le torse en kg. La droite du sujet se trouve à gauche à l’écran. Compléter une date existante préserve les champs non renseignés. Les mesures restent sur l’appareil. La silhouette sert à sélectionner une zone et ne réalise aucune mesure.
 
-### Import Withings
+### Pesées automatiques Withings
 
-Dans **Corps → Importer depuis Withings**, sélectionne le CSV décompressé de tes pesées (souvent `weight.csv`, 5 Mo maximum). Le fichier est lu localement. Un aperçu précède la validation. Le format attendu comporte une date et un poids avec unité (kg ou lb). La dernière pesée de chaque jour est retenue. Un poids déjà renseigné et différent entraîne le rejet de cette journée, les autres valeurs existantes sont conservées.
+Dans **Corps → Connecter Withings**, ouvre le relais privé avec ton compte ChatGPT. Crée une application sur le portail développeur Withings en recopiant l’adresse de retour affichée. Saisis les deux clés uniquement sur le relais, choisis ton profil chez Withings, autorise la lecture des mesures et touche **Activer dans Stats Stats**. Confirme sur ton navigateur habituel.
 
-Les colonnes reconnues alimentent les courbes de poids, de masse grasse, musculaire, osseuse et hydrique. La masse grasse en kg est convertie en pourcentage du poids de la même pesée. Les zones musculaires restent en saisie manuelle. Aucune connexion au compte Withings.
+Une fois la liaison activée, l’ouverture ou le retour au premier plan déclenche un passage par le relais à partir de 4 h, heure de Paris. Les séances et formulaires ouverts suspendent la récupération. Tant que la pesée du matin manque, une nouvelle vérification est possible au retour dans l’application après 15 minutes. **Actualiser les pesées** lance une vérification immédiate. En cas de déconnexion du relais, reconnecte-toi au même compte. Une application fermée attend la réouverture.
+
+Les 90 derniers jours sont relus. La première pesée entre 4 h et midi est prioritaire, sinon la première du jour est retenue. Les pesées saisies à la main avec un poids différent restent prioritaires. Une journée supprimée pendant la synchronisation reste exclue des futurs imports automatiques sur cet appareil. Les mesures par zone restent manuelles.
+
+Les identifiants de l’application Withings et les jetons d’autorisation sont chiffrés sur le relais privé. Le relais transmet les mesures chiffrées au navigateur sans les enregistrer. L’autorisation et les réglages de connexion sont exclus de la sauvegarde. Dans **Corps → Withings → Réglages**, suspends la synchronisation ou gère la connexion du relais. Pour révoquer l’autorisation côté Withings, retire l’application de ton compte Withings.
+
+### Import CSV manuel
+
+Dans **Corps → Importer un CSV**, sélectionne le CSV décompressé de tes pesées (souvent `weight.csv`, 5 Mo maximum). Le fichier est lu localement. Un aperçu précède la validation. Le format attendu comporte une date et un poids avec unité (kg ou lb). La dernière pesée de chaque jour est retenue. Un poids déjà renseigné et différent entraîne le rejet de cette journée, les autres valeurs existantes sont conservées.
+
+Les colonnes reconnues alimentent les courbes de poids, de masse grasse, musculaire, osseuse et hydrique. La masse grasse en kg est convertie en pourcentage du poids de la même pesée. Les zones musculaires restent en saisie manuelle. Cet import fonctionne sans connexion au compte Withings.
 
 ## Nutrition
 
@@ -43,7 +53,7 @@ L’onglet contient dix collations, onze repas et cinq menus journaliers. Les qu
 
 ## Données et mises à jour
 
-Toutes les données sont locales au navigateur et à l’adresse de l’application, sous la clé existante `statsstats.db.v1`. Aucune synchronisation distante. Les anciens programmes intégrés sont archivés une seule fois, les modèles personnalisés restent actifs. L’historique, les mesures et les éventuelles anciennes entrées du journal sont inclus dans la sauvegarde JSON. Pour un transfert, exporte depuis les réglages sur l’ancien appareil et importe sur le nouveau. Une importation remplace les données locales après confirmation.
+Les séances et les mesures enregistrées sont locales au navigateur et à l’adresse de l’application, sous la clé existante `statsstats.db.v1`. La connexion à Withings est facultative. Les anciens programmes intégrés sont archivés une seule fois, les modèles personnalisés restent actifs. L’historique, les mesures et les éventuelles anciennes entrées du journal sont inclus dans la sauvegarde JSON. Pour un transfert, exporte depuis les réglages sur l’ancien appareil et importe sur le nouveau. Une importation remplace les données locales après confirmation.
 
 Ouvre la page en ligne pour initialiser le mode hors connexion. Les réglages permettent de vérifier les mises à jour. Termine toute saisie avant de les appliquer. Pour publier une nouvelle version, change la constante CACHE dans sw.js. Les icônes de raccourcis déjà installés peuvent rester en cache sur le téléphone.
 

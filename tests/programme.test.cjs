@@ -22,10 +22,10 @@ function boot(initial, options={}) {
     return elements.get(id);
   };
   const context = vm.createContext({
-    structuredClone,
-    localStorage: {getItem: k => storage.get(k) || null, setItem: (k, v) => storage.set(k, v)},
+    structuredClone, btoa, atob, TextDecoder,
+    localStorage: {getItem: k => storage.get(k) || null, setItem: (k, v) => storage.set(k, v), removeItem:k=>storage.delete(k)},
     document: {getElementById: element, querySelectorAll: () => [],addEventListener() {}},
-    window: {scrollTo() {},addEventListener() {},location:{reload:options.reload||(()=>{})}},
+    window: {crypto:require('node:crypto').webcrypto,history:{replaceState(){}},scrollTo() {},addEventListener() {},location:{reload:options.reload||(()=>{})}},
     navigator: options.navigator||{},
     setInterval: () => 1, clearInterval() {}, setTimeout: () => 1, clearTimeout() {}, requestAnimationFrame: f => f(),
     confirm: () => true, console,
@@ -451,4 +451,60 @@ test('corps : enregistrer, corriger et supprimer une mesure',()=>{
  assert.equal(a.value('validBackup(db)'),true);
  a.run('deleteBody("2026-07-16")');
  assert.deepEqual(a.stored().body,historical.body);
+});
+
+test('Withings auto se déclenche après 4 h à Paris, avec temporisation et pause pendant les séances',async()=>{
+ const a=boot();
+ a.run('const at=Date.parse("2026-07-14T05:30:00Z");scaleUpdate({enabled:true})');
+ assert.equal(a.run('scaleAllowed({},at)'),false);
+ assert.equal(a.run('scaleAllowed(scalePrefs(),at)'),true);
+ assert.equal(a.run('scaleAllowed({...scalePrefs(),tried:at-120000},at)'),false);
+ assert.equal(a.run('scaleAllowed({...scalePrefs(),morning:"2026-07-14"},at)'),false);
+ assert.equal(a.run('scaleAllowed({...scalePrefs(),error:"auth"},at)'),false);
+ assert.equal(a.run('scaleAllowed(scalePrefs(),at-4*3600000)'),false);
+ a.run('state.session={};window.location.replace=url=>window.hit=url');
+ await a.run('pullScale(true)');
+ assert.equal(a.run('window.hit'),undefined);
+ a.run('state.session=null;openSheet("Test")');
+ await a.run('pullScale(true)');
+ assert.equal(a.run('window.hit'),undefined);
+});
+test('Withings auto complète sans doublons, respecte corrections et suppression, vérifie les mesures',()=>{
+ const a=boot();
+ a.run('scaleUpdate({enabled:true});const row={date:"2026-07-14",time:"07:30",stamp:Date.parse("2026-07-14T05:30:00Z")/1000,weight:75,muscle:57,fat:20,water:40,bone:3}');
+ assert.equal(a.run('applyScale([row])'),1);
+ assert.equal(a.run('applyScale([row])'),0);
+ assert.equal(a.run('db.body.entries[0].muscleUnit'),"kg");
+ assert.equal(a.run('validBackup(db)'),true);
+ assert.throws(()=>a.run('applyScale([{...row,fat:500}])'));
+ assert.throws(()=>a.run('applyScale([{...row,date:"2026-07-15"}])'));
+ assert.equal(a.run('db.body.entries.length'),1);
+ a.run('openBodyEntry(row.date);document.getElementById("bDate").value=row.date;document.getElementById("bW").value="76";saveBody()');
+ assert.equal(a.run('applyScale([{...row,time:"07:10",stamp:row.stamp-1200}])'),0);
+ assert.equal(a.run('db.body.entries[0].weight'),76);
+ a.run('deleteBody(row.date);applyScale([row])');
+ assert.equal(a.run('db.body.entries.length'),0);
+});
+test('Withings auto remplace la pesée de nuit par celle du matin et gère le manque de stockage',()=>{
+ const a=boot();
+ a.run('const day={date:"2026-07-14",time:"07:30",stamp:Date.parse("2026-07-14T05:30:00Z")/1000,weight:74};applyScale([{...day,time:"01:30",stamp:day.stamp-21600,weight:75}]);applyScale([day])');
+ assert.equal(a.run('db.body.entries.length'),1);
+ assert.equal(a.run('db.body.entries[0].weight'),74);
+ a.run('localStorage.setItem=()=>{throw Error("quota")}');
+ assert.throws(()=>a.run('applyScale([{...day,fat:20}])'));
+ assert.equal(a.run('db.body.entries[0].fat'),undefined);
+});
+test('Withings auto refuse un transfert invalide et ne sauvegarde aucune clé dans le journal',async()=>{
+ const a=boot();
+ a.run('window.location.replace=url=>window.hit=url;scaleUpdate({enabled:true});go("corps")');
+ await a.run('pullScale(true)');
+ assert.match(a.run('window.hit'),/^https:\/\/[^/]+\.chatgpt\.site\/#pull=/);
+ assert.equal(JSON.stringify(a.stored()).includes(a.run('JSON.parse(localStorage.getItem(SCALE_PENDING)).key')),false);
+ a.run('window.location.hash="#withings-data=invalid.data.packet";scaleBusy=false');
+ await a.run('initScale()');
+ assert.equal(a.run('scalePrefs().error'),'unavailable');
+ assert.equal(a.run('localStorage.getItem(SCALE_PENDING)'),null);
+ assert.equal(a.run('db.body.entries.length'),0);
+ a.run('pauseScale()');
+ assert.equal(a.run('scalePrefs().enabled'),false);
 });

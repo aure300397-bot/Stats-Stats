@@ -292,6 +292,10 @@ details[open]>summary svg{transform:rotate(90deg)}
 .dishGrid .dish .row{width:100%}.dish .plus{background:none;color:var(--accent);padding:3px}
 .menuList{max-width:620px;margin:auto}.menuList .eyebrow{margin-top:16px}
 #v-nutrition .dish strong{color:var(--up)}
+.scaleLink.card{margin:14px 0 0;padding:16px 16px 3px;background:linear-gradient(115deg,#10264a,#08192e);border:1px solid #26476b;border-radius:18px}
+.scaleLink b{font-size:18px}.scaleLink span{color:#69f1d2;font-size:12px;font-weight:700}
+.scaleLink small{display:block;color:#cad7ec;margin:6px 0 10px;font-size:13px;line-height:1.45}
+.scaleLink .btn{width:100%;margin:2px 0}.scaleLink .link{min-height:44px;font-size:13px;color:#99c8ff}
 .importScale{margin:10px 0}.mineral{display:flex;gap:8px;margin:12px 0}
 .mineral button{flex:1;background:var(--surface);padding:10px;border-radius:12px;text-align:left;border:1px solid var(--border)}
 .mineral button[aria-pressed=true]{border-color:var(--up);color:var(--up)}
@@ -1639,7 +1643,7 @@ function renderCorps(){
  ${!regional&&rows.some(e=>e.water!=null||e.bone!=null)?`<div class="mineral">${['water','bone'].filter(k=>rows.some(e=>e[k]!=null)).map(k=>`<button aria-pressed="${key===k}" onclick="selectBody('${k}')">${titles[k]}<small>${last[k]!=null?human(last[k])+' kg':'—'}</small></button>`).join('')}</div>`:''}
  ${last?bodyTrend(rows,key):'<p class="help">Ajoute ta première mesure pour suivre ton évolution.</p>'}
  <button class="btn measure" onclick="openBodyEntry()">${icon('plus',20)} Nouvelle mesure</button>
- <button class="btn ghost importScale" onclick="withingsHelp()">${icon('layers',18)} Importer depuis Withings</button>
+ ${scaleCard()}
  ${last?`<button class="link editScan" onclick="openBodyEntry('${last.date}')">Compléter ou modifier le ${fmtDate(last.date)} ${icon('more',16)}</button>`:''}
  ${!b.heightCm?`<div class="card">${height}</div>`:''}
  ${entries.length?'<div class="eyebrow">Historique</div>':''}
@@ -1678,6 +1682,7 @@ function saveBody(){
  if(w==null&&f==null&&m==null&&!Object.keys(regs).length)return toast('Saisis au moins une valeur');
  if(w!=null&&w<=0||f!=null&&(f<0||f>100)||m!=null&&(m<0||mu==='%'&&m>100)||Object.values(regs).some(v=>v<0))return toast('Vérifie les mesures');
  const entry={...prev,date,weight:w??prev?.weight??null,fat:f??prev?.fat??null,muscle:m??prev?.muscle??null,muscleUnit:m==null?prev?.muscleUnit??'%':mu};
+ delete entry.withingsStamp;
  if(Object.keys(regs).length)entry.regions={...prev?.regions,...regs};
  db.body.entries=db.body.entries.filter(e=>e.date!==date);
  db.body.entries.push(entry);state.bodyDate=date;state.bodyRange=0;
@@ -1687,6 +1692,8 @@ function saveBody(){
 function pf(id){const v=document.getElementById(id).value.trim();
   if(!v)return null;const n=Number(v.replace(',','.'));return Number.isFinite(n)?n:null;}
 function deleteBody(date){if(!confirm('Supprimer cette mesure ?'))return;
+  const p=scalePrefs();
+  if(p.enabled||db.body.entries.some(e=>e.date===date&&e.withingsStamp))scaleUpdate({ignored:[...new Set([...(p.ignored||[]),date])]});
   db.body.entries=db.body.entries.filter(e=>e.date!==date);state.bodyDate=null;save();render();}
 
 
@@ -1782,7 +1789,165 @@ function importData(input){const f=input.files[0];if(!f)return;
     toast('Sauvegarde importée');
   }catch(e){toast('Fichier invalide');}};r.readAsText(f);input.value='';}
 
-resume();render();
+// Withings : configuration locale séparée de la sauvegarde et des séances.
+const SCALE_ORIGIN='https://stats-stats-withings.quickbull65.chatgpt.site';
+const SCALE_PREFS='statsstats.withings.v1',SCALE_PENDING=SCALE_PREFS+'.pending';
+const scaleTime=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+let scaleBusy=false;
+function scalePrefs(){try{return JSON.parse(localStorage.getItem(SCALE_PREFS))||{}}catch{return {}}}
+function scaleUpdate(change){localStorage.setItem(SCALE_PREFS,JSON.stringify({...scalePrefs(),...change}))}
+function scaleCard(){
+ const p=scalePrefs(),active=p.enabled===true;
+ const label=p.success&&Number.isFinite(p.success)?new Date(p.success).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+ const status=!active?'Retrouve tes pesées du matin à l’ouverture de l’appli.':
+ p.error==='auth'?'Autorise à nouveau l’accès à tes mesures.':
+ p.error==='unavailable'?'Connexion interrompue. Réessaie dans quelques minutes.':
+ p.error==='storage'?'Stockage insuffisant. Tes mesures précédentes sont conservées.':
+ p.attempt>0&&p.attempt>=(p.success||0)?'Synchronisation en attente.':
+ label?'Dernière vérification le '+label:'Première synchronisation en attente.';
+ return `<section class="card scaleLink"><div class="row between"><b>Withings</b><span>${active?'Auto · activé':'Body Scan'}</span></div>
+ <small role="status">${status}${active&&!p.error&&label?(p.morning===scaleTime.format(new Date()).slice(0,10)?' · Pesée du matin reçue.':' · En attente de la pesée du matin.'):''}</small>
+ ${active&&p.conflicts?'<small>En cas de poids différents, ta saisie est prioritaire.</small>':''}
+ ${!active||p.error==='auth'?'<button class="btn" onclick="manageScale()">Connecter Withings</button>':'<button class="btn ghost" onclick="pullScale(true)">Actualiser les pesées</button>'}
+ <div class="row between"><button class="link" onclick="withingsHelp()">Importer un CSV</button>
+ ${active?'<button class="link" onclick="scaleOptions()">Réglages</button>':''}</div></section>`
+}
+function scaleOptions(){
+ openSheet(`<h2>Withings</h2><p class="desc">À l’ouverture de Stats Stats, un passage par ton relais privé récupère les 90 derniers jours. La première pesée entre 4 h et midi (heure de Paris) est prioritaire. À défaut, on garde la première de la journée.</p>
+ <p class="desc">La pause conserve tes mesures. Pour effacer les clés du relais ou renouveler l’autorisation, ouvre la connexion privée.</p>
+ <button class="btn" onclick="manageScale()">Gérer la connexion privée</button><button class="btn ghost importScale" onclick="pauseScale()">Suspendre sur cet appareil</button>`)
+}
+function pauseScale(){
+ scaleUpdate({enabled:false,error:null});localStorage.removeItem(SCALE_PENDING);
+ closeSheet();render();toast('Synchronisation suspendue')
+}
+function manageScale(){
+ if(state.session)return toast('Termine ta séance avant la connexion');
+ if(navigator.onLine===false)return toast('Connexion Internet requise');
+ window.location.assign(SCALE_ORIGIN+'/')
+}
+function scaleAllowed(p,now){
+ const [day,hour]=scaleTime.format(new Date(now)).split(' ');
+ return p.enabled===true&&p.error!=='auth'&&hour>='04:00'&&p.morning!==day&&
+  (!p.tried||now-p.tried>=15*60*1000||now<p.tried)
+}
+function scaleFree(){
+ return !state.session&&!hasPendingAppChanges()&&!document.hidden&&navigator.onLine!==false
+  &&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)
+}
+const scale64=data=>btoa(String.fromCharCode(...new Uint8Array(data)));
+const scaleBytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const scaleRSA={name:'RSA-OAEP',hash:'SHA-256'};
+async function pullScale(manual=false){
+ if(scaleBusy)return;
+ const p=scalePrefs();
+ if(!p.enabled||!manual&&!scaleAllowed(p,Date.now()))return;
+ if(!scaleFree())return manual&&toast(state.session?'Termine ta séance avant de synchroniser':'Vérifie ta connexion et ferme les saisies');
+ scaleBusy=true;
+ try{
+  const subtle=window.crypto.subtle;
+  const pair=await subtle.generateKey({...scaleRSA,modulusLength:2048,publicExponent:new Uint8Array([1,0,1])},true,['wrapKey','unwrapKey']);
+  const pub=scale64(await subtle.exportKey('spki',pair.publicKey));
+  const key=scale64(await subtle.exportKey('pkcs8',pair.privateKey));
+  if(!scaleFree()||!scalePrefs().enabled){scaleBusy=false;return}
+  localStorage.setItem(SCALE_PENDING,JSON.stringify({key,until:Date.now()+300000,tab:state.tab}));
+  scaleUpdate({attempt:Date.now(),tried:Date.now(),error:null});
+  window.location.replace(SCALE_ORIGIN+'/#pull='+pub)
+ }catch{
+  scaleBusy=false;localStorage.removeItem(SCALE_PENDING);toast('Synchronisation impossible sur ce navigateur')
+ }
+}
+function normalizeScale(rows){
+ if(!Array.isArray(rows)||rows.length>92)throw Error('format');
+ const days=new Set();
+ return rows.map(r=>{
+  if(!Number.isSafeInteger(r.stamp)||r.stamp<1||!Number.isFinite(r.weight)||r.weight<=0||r.weight>=1000)throw Error('format');
+  const [date,time]=scaleTime.format(new Date(r.stamp*1000)).split(' ');
+  if(r.date!==date||time!==r.time||days.has(date))throw Error('format');
+  days.add(date);
+  const e={date,weight:r.weight,withingsStamp:r.stamp};
+  for(const k of ['fat','muscle','water','bone']){
+   if(r[k]==null)continue;
+   if(!Number.isFinite(r[k])||r[k]<0||r[k]>(k==='fat'?100:r.weight))throw Error('format');
+   e[k]=r[k]
+  }
+  if(e.muscle!=null)e.muscleUnit='kg';
+  return e
+ })
+}
+function applyScale(rows){
+ const p=scalePrefs(),incoming=normalizeScale(rows).filter(r=>!p.ignored?.includes(r.date));
+ const before=db.body.entries;
+ const byDay=new Map(incoming.map(r=>[r.date,r]));
+ // Seules les lignes fournies entièrement par Withings peuvent être remplacées.
+ const retained=before.filter(e=>!(e.withingsStamp&&byDay.has(e.date)&&!e.regions&&e.withingsStamp!==byDay.get(e.date).withingsStamp));
+ const plan=mergeWeighIns(retained,incoming);
+ if(plan.changes.size){
+  db.body.entries=plan.entries;
+  try{save()}catch{db.body.entries=before;throw Error('storage')}
+ }
+ const day=scaleTime.format(new Date()).slice(0,10);
+ const morning=rows.some(r=>r.date===day&&r.time>='04:00'&&r.time<'12:00');
+ scaleUpdate({error:null,success:Date.now(),attempt:0,conflicts:plan.conflicts,morning:morning?day:null});
+ return plan.changes.size
+}
+async function receiveScale(packet,pending){
+ if(!pending||pending.until<Date.now()||packet.length>60000)throw Error('expired');
+ const parts=packet.split('.');
+ if(parts.length!==3)throw Error('format');
+ const subtle=window.crypto.subtle;
+ const priv=await subtle.importKey('pkcs8',scaleBytes(pending.key),scaleRSA,false,['unwrapKey']);
+ const key=await subtle.unwrapKey('raw',scaleBytes(parts[0]),priv,'RSA-OAEP','AES-GCM',false,['decrypt']);
+ const data=await subtle.decrypt({name:'AES-GCM',iv:scaleBytes(parts[1])},key,scaleBytes(parts[2]));
+ const result=JSON.parse(new TextDecoder().decode(data));
+ if(result.error)throw Error(result.error==='auth'?'auth':'unavailable');
+ if(!scalePrefs().enabled||state.session||hasPendingAppChanges())throw Error('paused');
+ return applyScale(result.rows)
+}
+async function initScale(){
+ const loc=window.location;
+ const hash=loc.hash?.slice(1)||'';
+ let pending;
+ try{pending=JSON.parse(localStorage.getItem(SCALE_PENDING))}catch{}
+ if(pending&&pending.until<Date.now()){localStorage.removeItem(SCALE_PENDING);pending=null}
+ if(!hash.startsWith('withings-'))return pullScale();
+ window.history.replaceState(null,'',loc.pathname+loc.search);
+ if(hash==='withings-data' || hash.startsWith('withings-data=')){
+  if(!pending||!scalePrefs().enabled)return;
+  localStorage.removeItem(SCALE_PENDING);
+  scaleBusy=true;
+  let message;
+  try{
+   const n=await receiveScale(hash.slice('withings-data='.length),pending);
+   message=n?'Withings · '+n+(n>1?' journées mises à jour':' journée mise à jour'):'Withings · Vérification terminée'
+  }catch(e){
+   const error=['auth','storage'].includes(e.message)?e.message:'unavailable';
+   try{scaleUpdate({error})}catch{}
+   message=error==='auth'?'Renouvelle l’accès dans Corps → Withings':'Withings indisponible · réessaie dans Corps'
+  }finally{scaleBusy=false}
+  if(!state.session&&!hasPendingAppChanges()){
+   state.tab=['seance','corps','stats','nutrition','prog'].includes(pending.tab)?pending.tab:'corps';
+   state.bodyDate=null;render()
+  }
+  toast(message);return
+ }
+ if(!state.session)go('corps');
+ if(hash==='withings-off'){pauseScale();return}
+ if(hash==='withings-enable'){
+  if(!scalePrefs().enabled&&!confirm('Récupérer automatiquement tes pesées Withings sur cet appareil à l’ouverture de Stats Stats ?'))return;
+  scaleUpdate({enabled:true,error:null});render();return pullScale(true)
+ }
+}
+function wireScale(){
+ if(!window.crypto?.subtle||!window.location?.hostname)return;
+ const start=()=>initScale().catch(()=>toast('Synchronisation interrompue'));
+ start();
+ window.addEventListener('hashchange',start);
+ window.addEventListener('online',()=>pullScale());
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)pullScale()})
+}
+
+resume();render();wireScale();
 
 /* PWA : mise à jour explicite, sans rechargement pendant une saisie. */
 let appRegistrationPromise=null,updateReloadRequested=false;
