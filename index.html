@@ -430,6 +430,15 @@ nav.tabs button{font-size:clamp(10px,2.7vw,12px)}
 #v-corps .readout{z-index:1}
 @media(min-width:570px){.r-fat,.r-imc{top:59%}.readout{font-size:16px}}
 
+.profileLine{display:flex;align-items:center;text-align:left;gap:12px;width:100%;padding:12px;background:linear-gradient(112deg,#0c2040,#0a162b);border:1px solid #22416a;border-radius:16px;margin:0 0 14px}
+.profileLine span:nth-child(2){min-width:0;flex:1;overflow-wrap:anywhere}
+.profileLine small,.refGoal small{display:block;color:#b9c9e2;margin-top:4px;line-height:1.45}
+.profileTag{width:37px;height:37px;background:#113b4e;color:#6af5cf;display:grid;place-items:center;border:1px solid #267571;border-radius:50%;font:24px Drive,sans-serif}
+.recomp .hero{background:var(--grid),radial-gradient(ellipse at 82% 50%,#1955a5,transparent 58%),linear-gradient(130deg,#0a2b3c,#075059);border-color:#17546a}
+.recomp .pickers [aria-pressed=true]{background:#0d3942;border-color:#30d3b5}
+.recomp .pickers button{font-size:clamp(11px,3.3vw,15px)}
+.duoMetrics{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid #203652;padding:14px 0;margin-top:15px}
+.duoMetrics span{font-size:12px;color:#b8cce1}.duoMetrics strong{display:block;font:25px Drive,sans-serif;color:#69f1d2;margin-bottom:4px}
 </style>
 <!--
 Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
@@ -559,7 +568,77 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 /* ============================================================
    STATS, STATS — suivi musculation (stockage 100% local)
    ============================================================ */
-const DB_KEY='statsstats.db.v1';
+// Un espace par navigateur. La première installation du programme complémentaire
+// utilise son propre journal, ses brouillons et ses préférences de synchronisation.
+const spaceKey='statsstats.space.v1';
+const initialRoute=window.location.hash||'';
+const guestRoute=['#recomposition','#withings-enable-recomp'].includes(initialRoute);
+function occupied(){
+ const raw=localStorage.getItem('statsstats.db.v1');
+ if(!raw)return false;
+ try{
+  const d=JSON.parse(raw);
+  return !!(d.sessions?.length||d.body?.entries?.length||d.body?.heightCm||d.profile||d.templates?.some(t=>!/^mass-[1-4]$/.test(t.id))||JSON.parse(localStorage.getItem('statsstats.guided.v1'))||JSON.parse(localStorage.getItem('statsstats.withings.v1'))?.enabled)
+ }catch{return true}
+}
+const guestBlocked=guestRoute&&localStorage.getItem(spaceKey)!=='recomp'&&occupied();
+if(guestRoute&&!guestBlocked)localStorage.setItem(spaceKey,'recomp');
+const recomp=localStorage.getItem(spaceKey)==='recomp';
+const localScope=recomp?'.recomp':'';
+const DB_KEY='statsstats.db.v1'+localScope;
+const goalTitle=()=>recomp?'Recomposition':'Prise de masse';
+function profileSheet(){
+ const p=db.profile||{};
+ const field=(k,label,v,type='number')=>`<label class="fld"><span>${label}</span><input id="profile-${k}" type="${type}" ${type==='text'?'maxlength="32"':'step="any" min="0" inputmode="decimal"'} value="${esc(String(v??''))}"></label>`;
+ openSheet(`<h2>Mon profil</h2><p class="desc">${goalTitle()} · ${recomp?'3 séances et 1 cardio facultatif':'4 séances par semaine'}. Ces réglages restent dans ton navigateur et dans tes sauvegardes.</p>
+ ${field('name','Prénom',p.name,'text')}
+ <div class="bodyFields">${field('age','Âge',p.age)}${field('height','Taille en cm',db.body.heightCm)}${field('weight','Poids initial en kg',p.weight)}${field('protein','Protéines en g / jour',p.protein??(recomp?100:160))}</div>
+ ${field('aim','Objectif personnel',p.aim??(recomp?'Progresser en force et en endurance':'84–85 kg · 15 % de graisse max.'),'text')}
+ <p class="desc">Le poids initial sert de repère. Seules les pesées datées alimentent les courbes.</p>
+ <button class="btn" onclick="saveProfile()">Enregistrer mon profil</button>`)
+}
+function saveProfile(){
+ const read=k=>document.getElementById('profile-'+k).value.trim();
+ const name=read('name').slice(0,32),aim=read('aim').slice(0,32);
+ const values=['age','height','weight','protein'].map(k=>read(k)?Number(read(k).replace(',','.')):null);
+ const [age,height,weight,protein]=values;
+ if(values.some(v=>v!=null&&!Number.isFinite(v))||age!=null&&(!Number.isInteger(age)||age<1||age>120)||height!=null&&(height<100||height>250)||weight!=null&&(weight<=0||weight>500)||protein!=null&&(protein<=0||protein>500))return toast('Vérifie les valeurs de ton profil');
+ db.profile={name,aim,age,weight,protein};if(height!=null)db.body.heightCm=height;
+ save();closeSheet();render();toast('Profil enregistré')
+}
+function profilePanel(){
+ const p=db.profile||{};
+ const name=p.name||'Mon profil';
+ const hint=p.aim||(recomp?'Force et endurance · 3 séances + 1 en option':'4 séances par semaine');
+ return `<button class="profileLine" onclick="profileSheet()"><span class="profileTag">${esc((p.name||'S').slice(0,1).toUpperCase())}</span><span><b>${esc(name)} · ${goalTitle()}</b><small>${esc(hint)}</small></span>${icon('more',18)}</button>`
+}
+function recompOverview(log){
+ const minutes=log.flatMap(s=>s.entries).filter(e=>entryUnit(e)==='minutes').reduce((n,e)=>n+e.sets.reduce((x,v)=>x+(v.reps||0),0),0);
+ const last=db.body.entries.slice().sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
+ return `<div class="duoMetrics"><span><strong>${human(minutes)} min</strong>Cardio cette semaine</span><span><strong>${last?.weight?human(last.weight)+' kg':db.profile?.weight?human(db.profile.weight)+' kg':'—'}</strong>${last?.weight?'Dernière pesée':'Poids initial'}</span></div>
+ <button class="link" onclick="go('corps')">${scalePrefs().enabled?'Voir mes courbes':'Mesures et connexion Withings'} ${icon('more',16)}</button>`
+}
+function recompProgram(){
+ const work=(name,n,range,rest='90 s',hint='Choisis une charge avec 2 répétitions en réserve')=>({name,targetSets:n,targetReps:range,rest,load:null,hint});
+ const time=(name,n,range,unit,hint)=>({name,targetSets:n,targetReps:range,unit,rest:unit==='seconds'?'45 s':null,hint});
+ const cardio=(name,range)=>time(name,1,range,'minutes','Allure modérée · tu peux parler en phrases');
+ const press=()=>work('Presse à cuisses',3,'8–12','2 min');
+ const row=()=>work('Rowing assis à la poulie',3,'8–12','2 min');
+ const chest=()=>work('Développé assis machine',3,'8–12','2 min');
+ const curl=()=>work('Leg curl assis',2,'10–15');
+ const warm='5 min de mise en route et 1 à 2 séries légères sur le premier mouvement. Garde environ 2 répétitions en réserve.';
+ return [
+ {id:'rc-upper',name:'Haut',focus:'Dos, pectoraux et épaules',duration:'55–65 min',notes:warm,exercises:[
+  chest(),row(),work('Tirage vertical poulie',3,'8–12','2 min'),work('Élévations latérales',2,'12–18','75 s','Charge par main'),work('Extension triceps à la corde',2,'10–15','75 s'),work('Curl haltères',2,'10–15','75 s','Charge par main'),cardio('Vélo','12–15')]},
+ {id:'rc-lower',name:'Bas',focus:'Cuisses, fessiers et gainage',duration:'50–60 min',notes:warm,exercises:[
+  press(),work('Soulevé roumain haltères',3,'8–10','2 min','Par main · mouvement maîtrisé'),work('Hip thrust machine',3,'8–12','2 min'),curl(),work('Mollets à la presse',2,'12–18'),time('Gainage planche',2,'25–40','seconds','Respiration régulière')]},
+ {id:'rc-full',name:'Complet',focus:'Corps entier et marche inclinée',duration:'55–65 min',notes:warm,exercises:[
+  press(),chest(),row(),work('Hip thrust machine',3,'8–12','2 min'),curl(),cardio('Marche inclinée','15–20')]},
+ {id:'rc-cardio',name:'Cardio',optional:true,focus:'Endurance · en option',duration:'30–40 min',notes:'Vélo, elliptique ou marche rapide. Choisis une seule activité. Si tu es fatiguée, garde cette journée pour récupérer.',exercises:[
+  time('Échauffement cardio',1,'5','minutes','Très facile'),cardio('Endurance continue','20–30'),time('Retour au calme',1,'5','minutes','Ralentis progressivement')]}
+ ]
+}
+
 const todayISO=()=>{const now=new Date();return new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,10)};
 const uid=()=>Math.random().toString(36).slice(2,9);
 const fmtDate=iso=>{const[y,m,d]=iso.split('-');return d+'/'+m+'/'+y;};
@@ -570,7 +649,8 @@ const DEFAULT_DB={
   templates:[],
   sessions:[],
   exerciseLib:[],  // noms d'exercices déjà utilisés
-  start:'2026-12-30',manualWeek:0,
+  start:recomp?todayISO():'2026-12-30',manualWeek:0,
+  ...(recomp?{mode:'recomp'}:{}),
   seeded:false,
   programVersions:[]
 };
@@ -617,7 +697,7 @@ const OCTOBER=[
     {name:'Gainage planche',targetSets:3,targetReps:'30–45',rest:'45–60 s',unit:'seconds'},
   ]},
 ];
-const SEED_TEMPLATES=[
+const SEED_TEMPLATES=recomp?recompProgram():[
   {"id": "mass-1", "day": "Lundi", "name": "Haut A", "focus": "Développé couché et dos", "exercises": [{"name": "Développé couché barre", "targetSets": 3, "targetReps": "6–8", "rest": "3 min", "load": 77.5, "hint": "77,5 kg"}, {"name": "Tirage horizontal serré", "targetSets": 3, "targetReps": "8–12", "rest": "2 min", "load": 50, "hint": "50 kg"}, {"name": "Tirage vertical poulie", "targetSets": 3, "targetReps": "8–12", "rest": "2 min", "load": 57, "hint": "57–59 kg"}, {"name": "Pec Fly", "targetSets": 2, "targetReps": "10–15", "rest": "90 s", "load": 72, "hint": "72–81 kg", "label": "Pec fly machine"}, {"name": "Élévations latérales", "targetSets": 3, "targetReps": "12–18", "rest": "75 s", "load": 10, "hint": "10–12 kg / main"}, {"name": "Curl haltères banc incliné", "targetSets": 2, "targetReps": "10–15", "rest": "75 s", "load": 12, "hint": "12 kg / main", "label": "Curl incliné haltères"}, {"name": "Triceps poulie haute (corde)", "targetSets": 2, "targetReps": "10–15", "rest": "75 s", "load": 50, "hint": "50 kg, même poulie", "label": "Triceps à la corde"}, {"name": "Crunch lesté machine", "targetSets": 2, "targetReps": "12–15", "rest": "60 s", "load": 90, "hint": "90 kg", "label": "Crunch à la machine"}], "notes": "Utilise la même charge sur les séries de travail. À 3 × 8 propres avec de la marge, ajoute 2,5 kg."},
   {"id": "mass-2", "day": "Mardi", "name": "Bas A", "focus": "Squat libre et quadriceps", "exercises": [{"name": "Squat libre profond", "targetSets": 3, "targetReps": "8–10", "rest": "3 min", "load": 70, "hint": "70 kg, barre comprise"}, {"name": "Leg curl machine (ischios)", "targetSets": 3, "targetReps": "10–15", "rest": "90 s", "load": 77, "hint": "77 kg", "label": "Leg curl machine"}, {"name": "Presse à cuisses", "targetSets": 3, "targetReps": "10–15", "rest": "2–3 min", "load": null, "hint": "Selon la presse"}, {"name": "Mollets debout", "targetSets": 3, "targetReps": "12–18", "rest": "90 s", "load": 50, "hint": "50 kg"}, {"name": "Rear Delt", "targetSets": 3, "targetReps": "10–15", "rest": "75 s", "load": 45, "hint": "45 kg", "label": "Rear Delt · Oiseau machine"}, {"name": "Relevés de jambes", "targetSets": 2, "targetReps": "10–15", "rest": "60 s", "load": 0, "hint": "Poids du corps", "bodyweight": true}], "notes": "Garde une profondeur constante au squat libre. À la presse, ajuste la charge selon la machine et le réglage."},
   {"id": "mass-3", "day": "Jeudi", "name": "Haut B", "focus": "Tractions et développé incliné", "exercises": [{"name": "Tractions", "targetSets": 3, "targetReps": "6–10", "rest": "2–3 min", "load": 0, "hint": "Poids du corps ou +2,5 kg", "label": "Tractions strictes", "bodyweight": true}, {"name": "Développé incliné haltères", "targetSets": 3, "targetReps": "8–12", "rest": "2–3 min", "load": 28, "hint": "28–30 kg / main"}, {"name": "Rowing avec poitrine appuyée", "targetSets": 3, "targetReps": "8–12", "rest": "2 min", "load": 50, "hint": "50 kg", "label": "Rowing poitrine en appui"}, {"name": "Dips lestés", "targetSets": 2, "targetReps": "8–12", "rest": "2 min", "load": 0, "hint": "Poids du corps", "label": "Dips aux barres parallèles", "bodyweight": true}, {"name": "Élévations latérales", "targetSets": 3, "targetReps": "12–18", "rest": "75 s", "load": 10, "hint": "10–12 kg / main"}, {"name": "Curl marteau haltères", "targetSets": 2, "targetReps": "8–12", "rest": "75 s", "load": 16, "hint": "16 kg / main"}, {"name": "Triceps au-dessus de la tête", "targetSets": 2, "targetReps": "10–15", "rest": "75 s", "load": null, "hint": "Poulie, à calibrer"}, {"name": "Crunch lesté machine", "targetSets": 2, "targetReps": "12–15", "rest": "60 s", "load": 90, "hint": "90 kg", "label": "Crunch à la machine"}], "notes": "Aux tractions strictes, valide 3 × 10 avant d’ajouter 2,5 kg. Pour les dips, ajoute du lest après 2 × 12 maîtrisées."},
@@ -659,7 +739,7 @@ function values(portions){
 }
 function portionList(r){return Object.entries(r).map(([k,v])=>`${FOODS[k][0]} ${decimal(v)} ${FOODS[k][1]}${k==='œuf'&&v>1?'s':''}`).join(' · ')}
 function macros(v){return `<div class="macros">${v.slice(1).map((n,i)=>`<span><i></i>${['P','G','L'][i]} ${decimal(n)} g</span>`).join('')}</div>`}
-function planned(i){return [7,8,11+i,9,16+i,10]}
+function planned(i){return recomp?[7,11+i,[2,0,5,8,10][i],16+i]:[7,8,11+i,9,16+i,10]}
 function dishCard(i){
  const [title,r]=RECIPES[i],v=values(r);
  return `<button class="dish" onclick="portionSheet(${esc(JSON.stringify(i))})">
@@ -671,7 +751,7 @@ function foodList(){
  if(tab===2)return Array.from({length:5},(_,i)=>{
  const keys=planned(i),v=totalValues(keys.map(k=>values(RECIPES[k][1])));
  return `<details class="panel template"><summary><div><b>Menu ${i+1} · ${nf(v[0])} kcal</b><small>${RECIPES[11+i][0]} + ${RECIPES[16+i][0]}</small>${macros(v)}</div>${icon('more')}</summary>
- ${keys.map((k,j)=>`<div class="eyebrow">${['Matin','Pause','Déjeuner','Goûter','Dîner','Dessert'][j]}</div>${dishCard(k)}`).join('')}
+ ${keys.map((k,j)=>`<div class="eyebrow">${(recomp?['Matin','Déjeuner','Goûter','Dîner']:['Matin','Pause','Déjeuner','Goûter','Dîner','Dessert'])[j]}</div>${dishCard(k)}`).join('')}
  </details>`
  }).join('');
  const keys=tab===1?[7,...RECIPES.map((_,i)=>i).slice(11)]:[0,1,2,3,4,5,6,8,9,10];
@@ -680,9 +760,10 @@ function foodList(){
 function renderNutrition(){
  const tab=state.foodTab||0;
  document.getElementById('v-nutrition').innerHTML=pageHead('Nutrition','Idées de repas et de collations')+`
+ ${recomp||db.profile?.protein?`<section class="card refGoal"><b>${human(db.profile?.protein??(recomp?100:160))} g de protéines par jour</b><small>Repère modifiable dans ton profil. Les menus sont des idées à ajuster selon ta faim et ton activité.</small></section>`:''}
  <div class="seg foodtabs">${sections.map((s,i)=>`<button aria-pressed="${tab===i}" class="${i===tab?'on':''}" onclick="state.foodTab=${i};state.lean=false;renderNutrition()">${s}</button>`).join('')}</div>
  ${tab===0?`<button class="chip ${state.lean?'on':''}" aria-pressed="${!!state.lean}" onclick="state.lean=!state.lean;renderNutrition()">≤ 5 g de lipides ${state.lean?'✓':''}</button>`:''}
- <p class="help">${['Touche une collation pour ajuster les portions.','Repas rapides, une cuisson maximum. Riz et poulet pesés cuits.','Cinq journées types. Ouvre un menu pour consulter les six prises.'][tab]}</p>
+ <p class="help">${['Touche une collation pour ajuster les portions.','Repas rapides, une cuisson maximum. Riz et poulet pesés cuits.','Cinq journées types. Ouvre un menu pour ajuster les portions.'][tab]}</p>
  <div class="macros legend"><span><i></i>P · Protéines</span><span><i></i>G · Glucides</span><span><i></i>L · Lipides</span></div>
  <div class="${tab===2?'menuList':'dishGrid'}">${foodList()}</div>
  <p class="help">Valeurs nutritionnelles estimées pour les quantités indiquées.</p>`
@@ -716,7 +797,7 @@ function bodyMesh(zone='',hero=false){
  ];
  const parts=[1,-1].map(side=>pieces.map(([part,edge,mesh,nodes])=>{
   const id=part==='arm'||part==='leg'?part+(side===1?'L':'R'):part;
-  const lit=zone===id||zone==='upper'&&['arm','torso'].includes(part)||zone==='lower'&&part==='leg';
+  const lit=zone==='all'||zone===id||zone==='upper'&&['arm','torso'].includes(part)||zone==='lower'&&part==='leg';
   const ink=lit?'#3effcf':'#2982ff';
   return `<g transform="scale(${side} 1)" stroke="${ink}" stroke-linejoin="round">
     <path d="${edge}" fill="${lit?'#093e49':'#052672'}" fill-opacity="${lit?.91:.58}" stroke-width="1.25"/>
@@ -728,10 +809,10 @@ function bodyMesh(zone='',hero=false){
   ${hero?'':`<path d="M-70 124H70" stroke="white" opacity=".88" stroke-width="1.2" style="filter:drop-shadow(0 0 3px #8deaff)"/>`}</svg>`;
 }
 function artwork(t){
- return `<div class="sessionScan">${bodyMesh(t.id==='mass-1'||t.id==='mass-3'?'upper':'lower',true)}</div>`
+ return `<div class="sessionScan">${bodyMesh(t.id==='rc-full'||t.id==='rc-cardio'?'all':t.id==='rc-upper'||t.id==='mass-1'||t.id==='mass-3'?'upper':'lower',true)}</div>`
 }
 
-const PROGRAM_VERSION='masse-11-v1';
+const PROGRAM_VERSION=recomp?'recomp-11-v1':'masse-11-v1';
 const LEGACY_TEMPLATE_IDS=['tpl-ua','tpl-la','tpl-ub','tpl-lb', ...OCTOBER.map(t=>t.id)];
 const cycleIds=SEED_TEMPLATES.map(t=>t.id);
 const onPlan=t=>cycleIds.includes(t?.id);
@@ -744,7 +825,7 @@ function cycleStart(today=todayISO()){
 function planDay(t){
  const slot=cycleIds.indexOf(t.id);
  if(slot<0)return t.day;
- return weekNames[(dayIndex(db.start)+4+[0,1,3,5][slot])%7]||t.day
+ return weekNames[(dayIndex(db.start)+4+(recomp?[0,2,4,6]:[0,1,3,5])[slot])%7]||t.day
 }
 function cycleWeek(){
   const elapsed=Math.floor((dayIndex(todayISO())-dayIndex(db.start))/7)+1;
@@ -797,6 +878,7 @@ function settingButtons(){return `<div class="actions">
  <button class="btn ghost" onclick="closeSheet();checkAppUpdate(true)">Vérifier les mises à jour</button></div>`}
 function settings(){
  openSheet(`<h2>Réglages</h2><p class="desc">Les séances, les repas et les mesures restent sur cet appareil. Exporte une copie avant de changer de téléphone.</p>
+ ${profilePanel()}
  <button class="btn" onclick="cycleSettings()">Cycle · Semaine ${cycleWeek()} sur 11</button>${settingButtons()}`);
 }
 let endTime=0,timerId=null;
@@ -824,29 +906,30 @@ function renderSeance(){
  if(state.session){el.innerHTML=seanceLogHTML(state.session);tick();return}
  const recent=latestSessions(), active=db.templates.filter(t=>!t.archived);
  const list=active.filter(onPlan),others=active.filter(t=>!onPlan(t));
- const last=recent.find(s=>list.some(t=>t.id===s.templateId));
- const next=(list.findIndex(t=>t.id===last?.templateId)+1)%Math.max(1,list.length);
+ const core=list.filter(t=>!t.optional);
+ const last=recent.find(s=>core.some(t=>t.id===s.templateId));
+ const next=list.indexOf(core[(core.findIndex(t=>t.id===last?.templateId)+1)%Math.max(1,core.length)]||list[0]);
  const chosen=list.find(t=>t.id===state.pick)||list[next];
  const startDay=cycleStart();
  const log=recent.filter(s=>dayIndex(s.date)>=startDay&&dayIndex(s.date)<startDay+7);
- const count=log.length;
+ const count=recomp?core.filter(t=>log.some(s=>s.templateId===t.id&&s.entries.some(e=>entryUnit(e)==='reps'&&e.sets.some(v=>v.reps>0)))).length:log.length;
  const hero=chosen?`<article class="hero">
    ${artwork(chosen)}
    <div class="story"><div class="kicker"><i></i>${chosen===list[next]?(todayISO()<db.start?'Départ le '+fmtDate(db.start):'Prochaine séance'):'Séance au choix'}</div>
    <h1>${esc(chosen.name)}</h1><div class="focus">${esc(chosen.focus)}</div>
-   <div class="facts">${icon('seance',17)} ${chosen.exercises.length} exercices <span></span>${icon('layers',15)} ${stageCount(chosen)} séries</div>
+   <div class="facts">${icon('seance',17)} ${chosen.exercises.length} ${chosen.optional?'phases':'exercices'} <span></span>${recomp?icon('clock',15)+' '+esc(chosen.duration):icon('layers',15)+' '+stageCount(chosen)+' séries'}</div>
    <button class="launch" onclick="startSession('${chosen.id}')">${icon('play',16)} Démarrer</button></div>
  </article>
- <div class="pickers">${list.map(t=>`<button aria-pressed="${t===chosen}" onclick="state.pick='${t.id}';renderSeance()"><small>${esc(planDay(t).slice(0,3))} ${log.some(s=>s.templateId===t.id)?'✓':''}</small>${esc(t.name)}</button>`).join('')}</div>`:'';
+ <div class="pickers">${list.map(t=>`<button aria-pressed="${t===chosen}" onclick="state.pick='${t.id}';renderSeance()"><small>${t.optional?'Option':esc(planDay(t).slice(0,3))} ${log.some(s=>s.templateId===t.id)?'✓':''}</small>${esc(t.name)}</button>`).join('')}</div>`:'';
  el.innerHTML=`<div class="row between homehead"><div class="ttl">Entraînement</div>${weekBadge()}</div>
- <div class="board"><div>${hero}
+ <div class="board"><div>${recomp||db.profile?profilePanel():''}${hero}
  <div class="row between caption"><h2>Au programme</h2><button class="link" onclick="go('prog')">Modifier ${icon('more',15)}</button></div>
  ${chosen?`<div class="panel">${exerciseRows(chosen)}</div>`:''}
  ${others.map(t=>`<button class="recent" onclick="startSession('${escAttr(t.id)}')"><div><b>${esc(t.name)}</b><small>${esc(templateSummary(t))}</small></div>${icon('play',16)}</button>`).join('')}
  <button class="btn ghost free" onclick="startSession(null)">${icon('plus',17)} Séance libre</button></div>
- <div class="side"><div class="card"><div class="row between"><h2>Cette semaine</h2><b class="blue">${count} / 4</b></div>
- <div class="bars">${[0,1,2,3].map(i=>`<i class="${i<count?'hit':''}"></i>`).join('')}</div>
- <small>${log.reduce((a,s)=>a+s.entries.reduce((b,e)=>b+e.sets.filter(x=>x.reps>0).length,0),0)} séries · du ${fmtDate(new Date(startDay*86400000).toISOString().slice(0,10)).slice(0,5)} au ${fmtDate(new Date((startDay+6)*86400000).toISOString().slice(0,10)).slice(0,5)}</small></div>
+ <div class="side"><div class="card"><div class="row between"><h2>${recomp?'Musculation':'Cette semaine'}</h2><b class="blue">${count} / ${recomp?3:4}</b></div>
+ <div class="bars">${(recomp?[0,1,2]:[0,1,2,3]).map(i=>`<i class="${i<count?'hit':''}"></i>`).join('')}</div>
+ <small>${recomp?'Du':log.reduce((a,s)=>a+s.entries.reduce((b,e)=>b+e.sets.filter(x=>x.reps>0).length,0),0)+' séries · du'} ${fmtDate(new Date(startDay*86400000).toISOString().slice(0,10)).slice(0,5)} au ${fmtDate(new Date((startDay+6)*86400000).toISOString().slice(0,10)).slice(0,5)}</small>${recomp?recompOverview(log):''}</div>
  <button class="fuel" onclick="go('nutrition')">${icon('nutrition')}<div><b>Nutrition</b><small>Collations, repas et menus types</small></div>${icon('arrow')}</button>
  <div class="row between caption"><h2>Historique</h2><span class="muted small">${recent.length} séance${recent.length===1?'':'s'}</span></div>
  ${recentRows(recent.slice(0,state.limit||5))||'<p class="muted small">Ta première séance enregistrée apparaîtra ici.</p>'}
@@ -862,14 +945,15 @@ function templateCard(t){
 function renderProg(){
  const active=db.templates.filter(t=>!t.archived), archived=db.templates.filter(t=>t.archived);
  const w=cycleWeek(),volume=active.filter(onPlan).reduce((n,t)=>n+stageCount(t),0);
- document.getElementById('v-prog').innerHTML=pageHead('Programme','Prise de masse · Haut / bas')+
+ document.getElementById('v-prog').innerHTML=pageHead('Programme',recomp?'Recomposition · Musculation et cardio':'Prise de masse · Haut / bas')+
  `<div class="board"><div><div class="card cycle"><div class="row between"><h2>Cycle de 11 semaines</h2>${weekBadge()}</div>
  <div class="bars">${Array.from({length:11},(_,i)=>`<i class="${i<w?'hit':''}"></i>`).join('')}</div>
- <b>${volume} séries · ${w<3?'Mise en route':w<5?'Montée en volume':'Volume complet'}</b>
+ <b>${recomp?'3 séances + 1 option':volume+' séries'} · ${w<3?'Mise en route':w<5?'Montée en volume':'Volume complet'}</b>
  <p class="help">${w<3?'Garde 2 à 3 répétitions en réserve.': 'Garde 1 à 2 répétitions en réserve.'} Fais 2 à 4 séries de chauffe en plus avant le premier mouvement lourd.</p>
+ ${recomp?'<p class="help">Alterne haut, bas et corps entier avec un jour de récupération entre les séances. Commence léger et saisis la charge réellement utilisée. Termine le haut et le corps entier par du cardio à une allure qui permet de parler. La quatrième séance est facultative.</p>':''}
  <button class="link" onclick="cycleSettings()">Régler la semaine ${icon('more',16)}</button></div>
  ${active.map(templateCard).join('')}<button class="btn ghost" onclick="openEditTemplate(null)">+ Nouvelle séance type</button></div>
- <div class="side"><div class="card"><h2>Progression automatique</h2><p class="help">Sur les quatre séances du cycle, vise une répétition de plus à la fois. Quand toutes les séries atteignent le haut de la plage à la même charge, l’appli ajoute un palier et repart du bas de la plage. Si le nombre de séries augmente, la charge reste stable.</p>
+ <div class="side"><div class="card"><h2>Progression automatique</h2><p class="help">Pour les exercices avec charge, vise une répétition de plus à la fois. Quand toutes les séries atteignent le haut de la plage à la même charge, l’appli ajoute un palier et repart du bas de la plage. Si le nombre de séries augmente, la charge reste stable.</p>
  <p class="help">Touche le palier pendant l’exercice pour le régler. Si tu as dû forcer ou raccourcir le mouvement, choisis « Garder la charge » au bilan.</p>
  <p class="help">Si les performances baissent sur deux séances comparables et que la fatigue persiste, divise les séries par deux pendant une semaine et garde 3 à 4 répétitions en réserve.</p></div>
  ${archived.length?`<details class="archives"><summary>Modèles archivés (${archived.length})</summary>${archived.map(templateCard).join('')}</details>`:''}
@@ -878,7 +962,7 @@ function renderProg(){
 
 function seedProgram(){
   if(!db.cycleStartV8){
-    if(db.start==='2026-12-28'&&!db.manualWeek)db.start='2026-12-30';
+    if(!recomp&&db.start==='2026-12-28'&&!db.manualWeek)db.start='2026-12-30';
     db.cycleStartV8=true;
     if(db.programVersions.includes(PROGRAM_VERSION))save();
   }
@@ -914,7 +998,7 @@ function targetLabel(x){return `${x.targetSets}×${x.targetReps||'?'}${x.unit&&x
 function templateSummary(t){
   const count=t.exercises.reduce((n,x)=>n+(x.targetSets||0),0);
   const volume=t.exercises.length&&t.exercises.every(x=>x.targetSets)?`${count} séries`:`${t.exercises.length} exercices`;
-  return [planDay(t),t.kind==='circuit'?`${t.rounds||3} tours + escalier / gainage`:volume,t.duration].filter(Boolean).join(' · ');
+  return [planDay(t),t.optional?'Facultatif':'',t.kind==='circuit'?`${t.rounds||3} tours + escalier / gainage`:volume,t.duration].filter(Boolean).join(' · ');
 }
 function exVolume(sets,unit='reps'){return unit==='reps'?sets.reduce((a,s)=>a+((s.weight||0)*(s.reps||0)),0):0;}
 
@@ -967,7 +1051,7 @@ function render(){
 
 
 // En séance, seules les séries validées alimentent l’historique.
-const draftKey='statsstats.guided.v1';
+const draftKey='statsstats.guided.v1'+localScope;
 function remember(){
  if(!state.session||state.session.saved)return;
  try{localStorage.setItem(draftKey,JSON.stringify({session:state.session,focus:state.focus,slot:state.slot,input:state.input,endTime}))}
@@ -1096,6 +1180,7 @@ function extendRest(){startTimer(Math.max(0,Math.ceil((endTime-Date.now())/1000)
 // Une seule recommandation par mouvement, calculée depuis les résultats enregistrés.
 function byHand(name){return /haltères|latérales|bulgares/i.test(name)}
 function defaultStep(name){
+ if(recomp&&byHand(name))return 1;
  if(name==='Relevés de jambes')return 0;
  if(/latérales|curl haltères|curl marteau/i.test(name))return 1;
  return byHand(name)?2:2.5;
@@ -1125,7 +1210,7 @@ function lastWork(x){
 }
 function recommend(x,prev){
  const range=repBounds(x.targetReps),n=x.targetSets,step=stepFor(x.name);
- const base={weight:x.load??null,note:'Charge de départ',reps:[]};
+ const base={weight:x.load??null,note:recomp&&x.load==null?'Première séance · charge à choisir':'Charge de départ',reps:[]};
  if(!prev)return base;
  const sets=prev.sets.filter(v=>v.reps>0);
  const usable=sets.filter(v=>Number.isFinite(v.weight)&&(v.weight>0||isBodyweight(x)&&v.weight===0));
@@ -1793,14 +1878,16 @@ function escAttr(s){return esc(JSON.stringify(String(s??'')).slice(1,-1).replace
 function exportData(){
   const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-  a.download='stats-stats-sauvegarde-'+todayISO()+'.json';a.click();
+  a.download=(recomp?'stats-stats-recomposition-':'stats-stats-sauvegarde-')+todayISO()+'.json';a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Sauvegarde exportée');
 }
 function validBackup(d){
  const num=x=>x==null||Number.isFinite(x);
  const id=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]+$/.test(x);
  const date=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x);
- return Array.isArray(d.sessions)&&Array.isArray(d.templates)&&Array.isArray(d.body?.entries)
+ return (recomp?d.mode==='recomp':d.mode===undefined||d.mode==='mass')
+  &&(d.profile===undefined||d.profile&&typeof d.profile.name==='string'&&typeof d.profile.aim==='string'&&[d.profile.age,d.profile.weight,d.profile.protein].every(num))
+  &&Array.isArray(d.sessions)&&Array.isArray(d.templates)&&Array.isArray(d.body?.entries)
   &&num(d.body.heightCm)&&d.body.entries.every(b=>date(b.date)&&[b.weight,b.fat,b.muscle,b.water,b.bone].every(num)&&[undefined,null,'%','kg'].includes(b.muscleUnit)
      &&[b.regions,b.fatRegions].every(z=>z===undefined||(z&&typeof z==='object'&&!Array.isArray(z)
      &&Object.entries(z).every(([k,v])=>regionKeys.includes(k)&&Number.isFinite(v)&&v>=0))))
@@ -1821,6 +1908,7 @@ function validMeal(r){
 }
 function importData(input){const f=input.files[0];if(!f)return;
   const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);
+    if((d.mode==='recomp')!==recomp)return toast('Cette sauvegarde appartient à un autre programme');
     if(!validBackup(d))throw 0;
     if(state.session){toast('Ferme la séance avant l’import');return;}
     if(!confirm('Remplacer toutes les données actuelles par cette sauvegarde ?'))return;
@@ -1832,7 +1920,7 @@ function importData(input){const f=input.files[0];if(!f)return;
 
 // Withings : configuration locale séparée de la sauvegarde et des séances.
 const SCALE_ORIGIN='https://stats-stats-withings.quickbull65.chatgpt.site';
-const SCALE_PREFS='statsstats.withings.v1',SCALE_PENDING=SCALE_PREFS+'.pending';
+const SCALE_PREFS='statsstats.withings.v1'+localScope,SCALE_PENDING=SCALE_PREFS+'.pending';
 const scaleTime=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 let scaleBusy=false;
 function scalePrefs(){try{return JSON.parse(localStorage.getItem(SCALE_PREFS))||{}}catch{return {}}}
@@ -1841,6 +1929,7 @@ function scaleCard(){
  const p=scalePrefs(),active=p.enabled===true;
  const label=p.success&&Number.isFinite(p.success)?new Date(p.success).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
  const status=!active?'Retrouve tes pesées du matin à l’ouverture de l’appli.':
+ p.error==='profile'?'Compte différent. Reconnecte le compte associé à ce téléphone. Aucune mesure importée.':
  p.error==='auth'?'Autorise à nouveau l’accès à tes mesures.':
  p.error==='unavailable'?'Connexion interrompue. Réessaie dans quelques minutes.':
  p.error==='storage'?'Stockage insuffisant. Tes mesures précédentes sont conservées.':
@@ -1849,7 +1938,7 @@ function scaleCard(){
  return `<section class="card scaleLink"><div class="row between"><b>Withings</b><span>${active?'Auto · activé':'Body Scan'}</span></div>
  <small role="status">${status}${active&&!p.error&&label?(p.morning===scaleTime.format(new Date()).slice(0,10)?' · Pesée du matin reçue.':' · En attente de la pesée du matin.'):''}</small>
  ${active&&p.conflicts?'<small>En cas de poids différents, ta saisie est prioritaire.</small>':''}
- ${!active||p.error==='auth'?'<button class="btn" onclick="manageScale()">Connecter Withings</button>':'<button class="btn ghost" onclick="pullScale(true)">Actualiser les pesées</button>'}
+ ${!active||['auth','profile'].includes(p.error)?'<button class="btn" onclick="manageScale()">Connecter Withings</button>':'<button class="btn ghost" onclick="pullScale(true)">Actualiser les pesées</button>'}
  <div class="row between"><button class="link" onclick="withingsHelp()">Importer un CSV</button>
  ${active?'<button class="link" onclick="scaleOptions()">Réglages</button>':''}</div></section>`
 }
@@ -1869,7 +1958,7 @@ function manageScale(){
 }
 function scaleAllowed(p,now){
  const [day,hour]=scaleTime.format(new Date(now)).split(' ');
- return p.enabled===true&&p.error!=='auth'&&hour>='04:00'&&p.morning!==day&&
+ return p.enabled===true&&!['auth','profile'].includes(p.error)&&hour>='04:00'&&p.morning!==day&&
   (!p.tried||now-p.tried>=15*60*1000||now<p.tried)
 }
 function scaleFree(){
@@ -1952,6 +2041,13 @@ async function receiveScale(packet,pending){
  const result=JSON.parse(new TextDecoder().decode(data));
  if(result.error)throw Error(result.error==='auth'?'auth':'unavailable');
  if(!scalePrefs().enabled||state.session||hasPendingAppChanges())throw Error('paused');
+ return applyLinkedScale(result)
+}
+function applyLinkedScale(result){
+ if(result.mode!==(recomp?'recomp':'mass')||typeof result.binding!=='string'||!result.binding||
+  scalePrefs().binding&&scalePrefs().binding!==result.binding)throw Error('profile');
+ normalizeScale(result.rows);
+ if(!scalePrefs().binding)scaleUpdate({binding:result.binding});
  return applyScale(result.rows)
 }
 async function initScale(){
@@ -1960,6 +2056,15 @@ async function initScale(){
  let pending;
  try{pending=JSON.parse(localStorage.getItem(SCALE_PENDING))}catch{}
  if(pending&&pending.until<Date.now()){localStorage.removeItem(SCALE_PENDING);pending=null}
+ if(!recomp&&['recomposition','withings-enable-recomp'].includes(hash)&&!occupied()&&!guestBlocked&&!state.session&&!hasPendingAppChanges()){
+  window.location.reload();return
+ }
+ if(hash==='recomposition'||hash==='withings-enable-recomp'&&!recomp||hash==='withings-enable'&&recomp){
+  window.history.replaceState(null,'',loc.pathname+loc.search);
+  if(!recomp||hash!=='recomposition')return toast('Ce navigateur utilise un autre profil. Ouvre le lien sur ton téléphone personnel.');
+  if(!db.profile&&!state.session)profileSheet();
+  return
+ }
  if(!hash.startsWith('withings-')){
   const p=scalePrefs();
   if(p.enabled&&!p.zonesV8&&!p.error&&p.morning&&!p.attempt)scaleUpdate({morning:null,tried:0});
@@ -1975,7 +2080,7 @@ async function initScale(){
    const n=await receiveScale(hash.slice('withings-data='.length),pending);
    message=n?'Withings · '+n+(n>1?' journées mises à jour':' journée mise à jour'):'Withings · Vérification terminée'
   }catch(e){
-   const error=['auth','storage'].includes(e.message)?e.message:'unavailable';
+   const error=['auth','storage','profile'].includes(e.message)?e.message:'unavailable';
    try{scaleUpdate({error})}catch{}
    message=error==='auth'?'Renouvelle l’accès dans Corps → Withings':'Withings indisponible · réessaie dans Corps'
   }finally{scaleBusy=false}
@@ -1987,7 +2092,7 @@ async function initScale(){
  }
  if(!state.session)go('corps');
  if(hash==='withings-off'){pauseScale();return}
- if(hash==='withings-enable'){
+ if(hash==='withings-enable'||hash==='withings-enable-recomp'){
   if(!scalePrefs().enabled&&!confirm('Récupérer automatiquement tes pesées Withings sur cet appareil à l’ouverture de Stats Stats ?'))return;
   scaleUpdate({enabled:true,error:null});render();return pullScale(true)
  }
@@ -2001,6 +2106,7 @@ function wireScale(){
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pullScale()})
 }
 
+if(recomp)document.getElementById('v-seance').classList.add('recomp');
 resume();render();wireScale();
 
 /* PWA : mise à jour explicite, sans rechargement pendant une saisie. */

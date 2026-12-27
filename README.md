@@ -2,6 +2,14 @@
 
 Application mobile autonome de musculation et nutrition. [Ouvrir la version GitHub Pages](https://aure300397-bot.github.io/Stats-Stats/).
 
+## Deux programmes, chacun sur son téléphone
+
+Le lien habituel conserve le cycle de prise de masse. Sur un autre téléphone, ouvre [Recomposition](https://aure300397-bot.github.io/Stats-Stats/#recomposition) dans Chrome puis ajoute l’application à l’écran d’accueil. Le profil actif reste mémorisé. La fiche de réglages contient le prénom, l’objectif et les repères personnels. Les données restent locales, sauvegardes comprises. Évite les navigateurs partagés. Ce choix de programme ne donne aucun droit sur le relais privé.
+
+La recomposition propose trois séances de musculation (haut, bas, corps entier) espacées d’un jour et une quatrième séance cardio facultative. Le vélo et la marche inclinée se suivent en minutes. Le cardio facultatif ne modifie ni la rotation ni le nombre de séances de musculation validées. Le jour d’activation sert de départ modifiable. Au premier entraînement, choisis tes propres charges et saisis les séries réellement effectuées. Les propositions suivantes partent de ces résultats. Les cinq exemples de menus associent trois repas et une collation. Les réglages du profil permettent d’adapter le repère protéique.
+
+Chaque personne utilise son propre accès au relais et son propre compte Withings. Les invitations sont nominatives. Une personne invitée autorise la lecture de ses propres mesures sans saisir les clés de l’application. Si la connexion change d’identité, la synchronisation se bloque pour éviter de mélanger les journaux. Les sauvegardes de programmes différents ne sont pas interchangeables.
+
 ## Prise de masse sur 11 semaines
 
 Le cycle démarre par défaut le mercredi 30 décembre 2026. Touche **Semaine** pour décaler le départ ou fixer une semaine. Avant le départ, la première semaine reste disponible. Après la semaine 11, le dernier volume est conservé.
@@ -33,7 +41,7 @@ Dans **Nouvelle mesure**, renseigne les valeurs disponibles. **Par zone** affich
 
 ### Pesées automatiques Withings
 
-Dans **Corps → Connecter Withings**, ouvre le relais privé avec ton compte ChatGPT. Crée une application sur le portail développeur Withings en recopiant l’adresse de retour affichée. Saisis les deux clés uniquement sur le relais, choisis ton profil chez Withings, autorise la lecture des mesures et touche **Activer dans Stats Stats**. Confirme sur ton navigateur habituel.
+Dans **Corps → Connecter Withings**, ouvre le relais privé avec ton compte ChatGPT. Pour la première configuration du propriétaire uniquement, crée une application sur le portail développeur Withings en recopiant l’adresse de retour affichée. Saisis les deux clés uniquement sur le relais, choisis ton profil chez Withings, autorise la lecture des mesures et touche **Activer dans Stats Stats**. Confirme sur ton navigateur habituel.
 
 Une fois la liaison activée, l’ouverture ou le retour au premier plan déclenche un passage par le relais à partir de 4 h, heure de Paris. Les séances et formulaires ouverts suspendent la récupération. Tant que la pesée du matin manque, une nouvelle vérification est possible au retour dans l’application après 15 minutes. **Actualiser les pesées** lance une vérification immédiate. En cas de déconnexion du relais, reconnecte-toi au même compte. Une application fermée attend la réouverture.
 

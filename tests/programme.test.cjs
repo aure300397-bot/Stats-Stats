@@ -9,7 +9,7 @@ const source = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const key = 'statsstats.db.v1';
 
 function boot(initial, options={}) {
-  const storage = new Map(initial ? [[key, JSON.stringify(initial)]] : []);
+  const storage = new Map(options.saved || (initial ? [[key, JSON.stringify(initial)]] : []));
   const elements = new Map();
   const element = id => {
     if (!elements.has(id)) {
@@ -25,7 +25,7 @@ function boot(initial, options={}) {
     structuredClone, btoa, atob, TextDecoder,
     localStorage: {getItem: k => storage.get(k) || null, setItem: (k, v) => storage.set(k, v), removeItem:k=>storage.delete(k)},
     document: {getElementById: element, querySelectorAll: () => [],addEventListener() {}},
-    window: {crypto:require('node:crypto').webcrypto,history:{replaceState(){}},scrollTo() {},addEventListener() {},location:{reload:options.reload||(()=>{})}},
+    window: {crypto:require('node:crypto').webcrypto,history:{replaceState(){}},scrollTo() {},addEventListener() {},location:{hash:options.hash||"",reload:options.reload||(()=>{})}},
     navigator: options.navigator||{},
     setInterval: () => 1, clearInterval() {}, setTimeout: () => 1, clearTimeout() {}, requestAnimationFrame: f => f(),
     confirm: () => true, console,
@@ -34,6 +34,7 @@ function boot(initial, options={}) {
   return {
     run: code => vm.runInContext(code, context),
     value: code => JSON.parse(vm.runInContext(`JSON.stringify(${code})`, context)),
+    dump: () => [...storage],
     stored: () => JSON.parse(storage.get(key)), element,
   };
 }
@@ -546,4 +547,63 @@ test('Body Scan complète les deux cartes et leurs courbes, sans écraser une sa
  assert.equal(a.run('db.body.entries[1].fatRegions'),undefined);
  a.run('db.body.entries[0].fatRegions.legL="abc"');
  assert.equal(a.run('validBackup(db)'),false);
+});
+
+test('deux téléphones : le programme complémentaire ne remplace jamais un journal existant',()=>{
+ const a=boot(historical,{hash:'#recomposition'});
+ assert.equal(a.run('recomp'),false);
+ assert.deepEqual(a.stored().sessions,historical.sessions);
+ assert.equal(a.run('guestBlocked'),true);
+ const b=boot(null,{hash:'#recomposition'});
+ assert.equal(b.run('recomp'),true);
+ assert.equal(b.run('localStorage.getItem("statsstats.db.v1")'),null);
+ assert.equal(b.run('db.start===todayISO()'),true);
+ assert.ok(b.run('validBackup(db)'));
+ assert.deepEqual(b.value('db.templates.map(t=>t.name)'),['Haut','Bas','Complet','Cardio']);
+ assert.ok(!b.run('validBackup('+JSON.stringify(a.stored())+')'));
+ assert.ok(!a.run('validBackup('+JSON.stringify(b.value("db"))+')'));
+ assert.notEqual(a.run('draftKey'),b.run('draftKey'));
+ assert.notEqual(a.run('SCALE_PREFS'),b.run('SCALE_PREFS'));
+ const again=boot(null,{saved:b.dump()});
+ assert.equal(again.run('recomp'),true);
+ assert.equal(again.run('db.templates.length'),4);
+});
+test('recomposition : charges personnelles, effort chronométré et rotation indépendante du cardio',()=>{
+ const a=boot(null,{hash:'#recomposition'});
+ a.run('startSession("rc-upper")');
+ assert.equal(a.run('state.input.weight'),null);
+ a.run('validateSet()');
+ assert.equal(a.run('doneCount(state.session)'),0);
+ a.run('for(let i=0;i<3;i++){changeAmount("weight",12);changeAmount("reps",12);validateSet()}saveSession()');
+ assert.equal(a.run('proposal(stage(db.templates[0]).exercises[0],db.templates[0]).weight'),14.5);
+ a.run('startSession("rc-cardio");for(let i=0;i<3;i++)validateSet();closeSheet();saveSession()');
+ assert.match(a.element('v-seance').innerHTML,/<h1>Bas<\/h1>/);
+ assert.match(a.element('v-seance').innerHTML,/30 min/);
+ assert.match(a.element('v-seance').innerHTML,/1 \/ 3/);
+ assert.equal(a.run('db.sessions[1].entries.every(e=>e.sets.every(v=>v.weight==null))'),true);
+ assert.equal(a.run('validBackup(db)'),true);
+});
+test('profil et menus propres à chaque appareil, le poids de départ ne crée pas de pesée',()=>{
+ const a=boot(null,{hash:'#recomposition'});
+ a.run('profileSheet()');
+ for(const [k,v] of Object.entries({name:'Sam',weight:'67',height:'167',aim:'Endurance',age:'34',protein:'110'}))a.element('profile-'+k).value=v;
+ a.run('saveProfile();state.foodTab=2;go("nutrition")');
+ assert.match(a.element('v-nutrition').innerHTML,/110 g de protéines/);
+ assert.equal(a.run('planned(0).length'),4);
+ assert.equal(a.run('db.body.heightCm'),167);
+ assert.equal(a.run('db.body.entries.length'),0);
+ assert.equal(a.run('validBackup(db)'),true);
+ const b=boot(null,{saved:a.dump()});
+ assert.equal(b.run('db.profile.name'),'Sam');
+ assert.match(b.element('v-seance').innerHTML,/Endurance/);
+});
+test('Withings : une autre personne ou un autre compte ne peut pas alimenter le journal',()=>{
+ const a=boot(null,{hash:'#recomposition'});
+ const data={mode:'recomp',binding:'test-binding',rows:[]};
+ a.run('scaleUpdate({enabled:true})');
+ assert.throws(()=>a.run('applyLinkedScale('+JSON.stringify({...data,mode:'mass'})+')'),/profile/);
+ assert.equal(a.run('applyLinkedScale('+JSON.stringify(data)+')'),0);
+ assert.throws(()=>a.run('applyLinkedScale('+JSON.stringify({...data,binding:'other'})+')'),/profile/);
+ assert.equal(a.run('scalePrefs().binding'),'test-binding');
+ assert.ok(!a.run('JSON.stringify(db).includes("test-binding")'));
 });
