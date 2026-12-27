@@ -33,6 +33,20 @@ Les quatre séances du cycle utilisent le dernier résultat du même exercice, y
 - En séance, touche **Palier** pour choisir le pas disponible dans ta salle. La valeur concerne chaque haltère pour les mouvements à deux mains et le lest pour les tractions et les dips. Saisis 0 pour désactiver la hausse. Les relevés de jambes restent par défaut au poids du corps.
 - Vérifie les propositions et corrige directement les chiffres si besoin. La séance suivante utilise les performances réellement enregistrées.
 
+## Garmin et récupération
+
+Sur le téléphone du profil principal, ouvre **Stats → Connecter Garmin** et suis le lien vers Garmin Connect pour générer ta clé API personnelle. Saisis-la uniquement sur le relais privé. Le relais chiffre la clé et le jeton et vérifie ton identité. Il ne conserve aucune activité. Le programme Recomposition reste séparé. Pour arrêter l’import, utilise **Suspendre** ou **Gérer la connexion**. Tu peux aussi révoquer la clé chez Garmin.
+
+1. Démarre **Musculation** sur le bracelet et ta séance dans Stats Stats. Valide les séries une seule fois dans Stats Stats. Indique éventuellement l’effort ressenti au bilan.
+2. Enregistre l’activité Garmin et la séance. L’application tente une synchronisation après l’enregistrement si elle reste ouverte, puis à l’ouverture ou au retour à l’écran, sous réserve de connexion. Si le bracelet n’a pas encore transmis l’activité à Garmin Connect, ouvre **Stats → Actualiser Garmin** après son transfert.
+3. Dans **Séance → Historique**, ouvre la séance. Les horaires doivent se recouper sans ambiguïté pour une association automatique. Pour une ancienne séance ou en cas de doute, choisis l’activité proposée par date et heure. Utilise **Dissocier** pour corriger une erreur.
+4. Touche la courbe pour lire le pouls moyen sur un court intervalle. Les repères bleus indiquent l’heure de validation de chaque série. Un fichier sans mesures cardiaques peut donner uniquement un résumé.
+
+La fenêtre d’import couvre 14 jours, dans la limite des 12 dernières activités de musculation parmi 60 activités récentes. Chaque passage traite jusqu’à trois fichiers de courbe manquants. Les activités associées restent enregistrées localement. Les sauvegardes JSON contiennent les mesures et les courbes, sans identifiants de connexion. Conserve-les en lieu sûr. Aucune séance n’est envoyée à Garmin.
+
+La carte Garmin affiche les données du jour disponibles pour le sommeil, la VFC nocturne et la Body Battery. Le détail sur sept jours indique le nombre de séries par groupe principal reconnu et le dernier effort global renseigné. Il ne calcule aucun score de préparation à l’entraînement.
+
+
 ## Corps
 
 Sélectionne la date en haut de la page, puis touche une mesure ou une partie de la silhouette pour suivre son évolution. Les périodes de 7, 30 et 90 jours sont calculées à partir de la date affichée. Les courbes de muscle ne mélangent pas les kg et les pourcentages.

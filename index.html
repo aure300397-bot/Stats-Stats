@@ -439,6 +439,18 @@ nav.tabs button{font-size:clamp(10px,2.7vw,12px)}
 .recomp .pickers button{font-size:clamp(11px,3.3vw,15px)}
 .duoMetrics{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid #203652;padding:14px 0;margin-top:15px}
 .duoMetrics span{font-size:12px;color:#b8cce1}.duoMetrics strong{display:block;font:25px Drive,sans-serif;color:#69f1d2;margin-bottom:4px}
+
+.gCard{background:linear-gradient(145deg,#102642,#0a1525 56%);border:1px solid #264463;margin:14px 0;padding:16px;overflow:hidden}
+.gCard h2{margin:0;font-size:17px;letter-spacing:-.4px}.gCard small,.gGraph text{color:#afc3df;fill:#afc3df;font-size:12px;line-height:1.55}
+.gCard small{display:block}.gLabel{color:var(--up);font-size:12px;font-weight:650}.gCard .btn{width:100%;margin:12px 0 4px}.gCard .link{margin:12px 0 0}
+.gMetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:12px;margin:16px 0 10px}
+.gMetrics b{display:block;font-size:20px;letter-spacing:-.75px;font-variant-numeric:tabular-nums;margin-top:3px}
+.gGraph{width:100%;display:block;cursor:crosshair;margin:10px 0 4px;touch-action:pan-y}
+#gRead{color:var(--up);font-size:13px;line-height:1.5}.gCard select,.gReview select{width:100%;min-width:0;margin:10px 0;padding:12px;font-size:14px}
+.gWork{border-top:1px solid #28405f;margin-top:14px;padding-top:14px;font-size:14px}.gWork summary{cursor:pointer;color:var(--accent);font-weight:650}
+.gWork>div{display:grid;align-items:center;grid-template-columns:1fr .65fr 1fr;gap:4px;padding-top:12px;font-size:13px}.gWork small{text-align:right}
+.gReview{display:block;font-size:14px;margin:14px 0}
+
 </style>
 <!--
 Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
@@ -879,6 +891,7 @@ function settingButtons(){return `<div class="actions">
 function settings(){
  openSheet(`<h2>Réglages</h2><p class="desc">Les séances, les repas et les mesures restent sur cet appareil. Exporte une copie avant de changer de téléphone.</p>
  ${profilePanel()}
+ ${recomp?'':`<button class="btn ghost" onclick="closeSheet();go('stats')">Garmin et récupération</button>`}
  <button class="btn" onclick="cycleSettings()">Cycle · Semaine ${cycleWeek()} sur 11</button>${settingButtons()}`);
 }
 let endTime=0,timerId=null;
@@ -899,7 +912,7 @@ function exerciseRows(t){
 }
 function latestSessions(){return db.sessions.slice().reverse().sort((a,b)=>b.date.localeCompare(a.date))}
 function recentRows(recent){
- return recent.map(s=>`<button class="recent" onclick="openSession('${escAttr(s.id)}')"><span class="symbol">${icon('seance')}</span><div><b>${esc(s.name)}</b><small>${fmtDate(s.date)} · ${s.entries.reduce((n,e)=>n+e.sets.filter(x=>x.reps>0).length,0)} séries</small></div>${icon('more',16)}</button>`).join('')
+ return recent.map(s=>`<button class="recent" onclick="openSession('${escAttr(s.id)}')"><span class="symbol">${icon('seance')}</span><div><b>${esc(s.name)}</b><small>${fmtDate(s.date)} · ${s.entries.reduce((n,e)=>n+e.sets.filter(x=>x.reps>0).length,0)} séries${s.garminId?' · ♥ Garmin':''}</small></div>${icon('more',16)}</button>`).join('')
 }
 function renderSeance(){
  const el=document.getElementById('v-seance');
@@ -1099,7 +1112,7 @@ function validateSet(){
  if(!Number.isFinite(input.reps)||input.reps<=0||(!timed&&!Number.isInteger(input.reps)))return toast('Vérifie les répétitions ou la durée');
  if(!timed&&!isBodyweight(e)&&!(input.weight>0))return toast('Indique la charge utilisée');
  if(input.weight<0||!Number.isFinite(input.weight??0))return toast('Vérifie la charge');
- e.sets[j]={weight:timed?null:input.weight??0,reps:input.reps};s.dirty=true;
+ e.sets[j]={validatedAt:e.sets[j].validatedAt||Date.now(),weight:timed?null:input.weight??0,reps:input.reps};s.dirty=true;
  if(!done)e.sets.slice(j+1).forEach(v=>{if(!v.reps)v.weight=e.sets[j].weight});
  const remaining=s.entries.map((_,k)=>(i+k)%s.entries.length).find(k=>s.entries[k].sets.some(v=>!v.reps));
  if(!done&&remaining!=null&&restSeconds(e)&&db.autoRest!==false)startTimer(restSeconds(e));
@@ -1123,6 +1136,8 @@ function reviewWorkout(){
  if(!n)return toast('Valide d’abord une série');
  openSheet(`<h2>Bilan · ${esc(s.name)}</h2><p class="desc">${n} séries validées. Seules les séries cochées seront enregistrées.</p>
  ${s.entries.map((e,i)=>!e.sets.some(x=>x.reps)?'':`<div class="summaryset"><b>${esc(e.label||e.name)}</b><small>${e.sets.filter(v=>v.reps>0).map(v=>setText(e,v)).join('  ·  ')}</small>${reviewNext(e,i)}</div>`).join('')}
+ ${recomp?'':`<label class="gReview">Effort global de la séance · facultatif
+ <select onchange="state.session.effort=Number(this.value)||null;remember()"><option value="">Choisir un ressenti</option>${Array.from({length:10},(_,i)=>`<option value="${i+1}" ${s.effort===i+1?'selected':''}>${i+1}/10 ${({1:'· Très facile',5:'· Modéré',8:'· Difficile',10:'· Maximal'})[i+1]||''}</option>`).join('')}</select></label>`}
  <button class="btn" onclick="closeSheet();saveSession()">${icon('check')} Enregistrer la séance</button>
  <button class="btn ghost free" onclick="closeSheet()">Revenir à la séance</button>`)
 }
@@ -1294,7 +1309,7 @@ function startSession(templateId){
   const t=stage(templateId?db.templates.find(x=>x.id===templateId):null);
   state.tab='seance';state.pick=null;
   state.session={
-    id:uid(),date:todayISO(),templateId:templateId||null,
+    id:uid(),date:todayISO(),startedAt:Date.now(),templateId:templateId||null,
     name:t?t.name:'Séance libre',saved:false,notes:t?.notes||'',
     entries:(t?t.exercises:[]).map(x=>plannedEntry(x,t))
   };
@@ -1312,6 +1327,8 @@ function seanceLogHTML(s){
     <div><div class="ttl">${esc(s.name)}</div><div class="dt">${fmtDate(s.date)}</div></div>
     <button class="delx" aria-label="Fermer la séance" onclick="closeSessionView()">✕</button></div>`;
 
+  html+=gDetail(s);
+  if(s.effort)html+=`<p class="help">Effort ressenti · ${esc(s.effort)}/10</p>`;
   if(s.notes)html+=`<p class="muted small" style="line-height:1.6">${esc(s.notes)}</p>`;
   html+=s.entries.map((e,ei)=>{
     const unit=entryUnit(e),timed=unit!=='reps',bodyweight=isBodyweight(e);
@@ -1389,10 +1406,15 @@ function saveSession(){
     const b=bestSet(e.sets);const before=prBefore(e.name,s.date);
     if(b&&before>0&&b.e>before)prHit=true;});
   const idx=db.sessions.findIndex(x=>x.id===s.id);
+  if(idx<0&&s.startedAt)s.endedAt=Date.now();
   s.dirty=false;
   if(idx>=0)db.sessions[idx]=structuredClone(s);else db.sessions.push(structuredClone(s));
   save();clearDraft();state.session=null;render();window.scrollTo(0,0);
   toast(prHit?'Nouveau record !':'Séance enregistrée',prHit);
+  if(idx<0&&!recomp&&gPrefs().enabled){
+   const tab=state.tab
+   setTimeout(()=>{if(state.tab===tab&&scaleFree()&&Date.now()-s.endedAt<90000)pullGarmin()},25000)
+  }
 }
 function deleteSession(id){if(!confirm('Supprimer définitivement cette séance ?'))return;
   db.sessions=db.sessions.filter(x=>x.id!==id);save();state.session=null;render();toast('Séance supprimée');}
@@ -1509,6 +1531,7 @@ function renderStats(){
   let html=`<div class="seshead"><div><div class="ttl">Progression</div>
     <div class="dt">${db.sessions.length} séance${db.sessions.length>1?'s':''}</div></div></div>`;
 
+  html+=gCard();
   if(!names.length){
     html+=`<div class="card empty"><div class="big">${icon('stats',36)}</div><h3>Pas encore de données</h3>
       <p>Enregistre quelques séances et tes courbes de progression apparaîtront ici, exercice par exercice.</p></div>`;
@@ -1887,12 +1910,14 @@ function validBackup(d){
  const date=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x);
  return (recomp?d.mode==='recomp':d.mode===undefined||d.mode==='mass')
   &&(d.profile===undefined||d.profile&&typeof d.profile.name==='string'&&typeof d.profile.aim==='string'&&[d.profile.age,d.profile.weight,d.profile.protein].every(num))
+  &&(d.garmin===undefined||!recomp&&validGarmin(d.garmin))
   &&Array.isArray(d.sessions)&&Array.isArray(d.templates)&&Array.isArray(d.body?.entries)
   &&num(d.body.heightCm)&&d.body.entries.every(b=>date(b.date)&&[b.weight,b.fat,b.muscle,b.water,b.bone].every(num)&&[undefined,null,'%','kg'].includes(b.muscleUnit)
      &&[b.regions,b.fatRegions].every(z=>z===undefined||(z&&typeof z==='object'&&!Array.isArray(z)
      &&Object.entries(z).every(([k,v])=>regionKeys.includes(k)&&Number.isFinite(v)&&v>=0))))
   &&d.templates.every(t=>id(t.id)&&Array.isArray(t.exercises)&&t.exercises.every(e=>typeof e.name==='string'&&num(e.load)&&num(e.targetSets)&&(!e.targetSets||Number.isInteger(e.targetSets)&&e.targetSets>0&&e.targetSets<=500)))
-  &&d.sessions.every(s=>id(s.id)&&date(s.date)&&Array.isArray(s.entries)&&s.entries.every(e=>typeof e.name==='string'&&Array.isArray(e.sets)&&e.sets.every(x=>num(x.reps)&&num(x.weight))))
+  &&d.sessions.every(s=>id(s.id)&&date(s.date)&&num(s.startedAt)&&num(s.endedAt)&&num(s.effort)
+     &&(s.garminId==null||d.garmin?.activities.some(a=>a.id===s.garminId))&&Array.isArray(s.entries)&&s.entries.every(e=>typeof e.name==='string'&&Array.isArray(e.sets)&&e.sets.every(x=>num(x.reps)&&num(x.weight)&&num(x.validatedAt))))
   &&[d.exerciseLib,d.programVersions].every(x=>x===undefined||Array.isArray(x)&&x.every(s=>typeof s==='string'))
   &&(d.loadSteps===undefined||(d.loadSteps&&typeof d.loadSteps==='object'&&!Array.isArray(d.loadSteps)
     &&Object.values(d.loadSteps).every(v=>Number.isFinite(v)&&v>=0&&v<=25)))
@@ -2030,7 +2055,7 @@ function applyScale(rows){
  scaleUpdate({zonesV8:true,error:null,success:Date.now(),attempt:0,conflicts:plan.conflicts,morning:morning?day:null});
  return plan.changes.size
 }
-async function receiveScale(packet,pending){
+async function readPacket(packet,pending){
  if(!pending||pending.until<Date.now()||packet.length>60000)throw Error('expired');
  const parts=packet.split('.');
  if(parts.length!==3)throw Error('format');
@@ -2038,7 +2063,10 @@ async function receiveScale(packet,pending){
  const priv=await subtle.importKey('pkcs8',scaleBytes(pending.key),scaleRSA,false,['unwrapKey']);
  const key=await subtle.unwrapKey('raw',scaleBytes(parts[0]),priv,'RSA-OAEP','AES-GCM',false,['decrypt']);
  const data=await subtle.decrypt({name:'AES-GCM',iv:scaleBytes(parts[1])},key,scaleBytes(parts[2]));
- const result=JSON.parse(new TextDecoder().decode(data));
+ return JSON.parse(new TextDecoder().decode(data))
+}
+async function receiveScale(packet,pending){
+ const result=await readPacket(packet,pending);
  if(result.error)throw Error(result.error==='auth'?'auth':'unavailable');
  if(!scalePrefs().enabled||state.session||hasPendingAppChanges())throw Error('paused');
  return applyLinkedScale(result)
@@ -2053,6 +2081,7 @@ function applyLinkedScale(result){
 async function initScale(){
  const loc=window.location;
  const hash=loc.hash?.slice(1)||'';
+ if(hash.startsWith('garmin-'))return initGarmin(hash);
  let pending;
  try{pending=JSON.parse(localStorage.getItem(SCALE_PENDING))}catch{}
  if(pending&&pending.until<Date.now()){localStorage.removeItem(SCALE_PENDING);pending=null}
@@ -2068,7 +2097,7 @@ async function initScale(){
  if(!hash.startsWith('withings-')){
   const p=scalePrefs();
   if(p.enabled&&!p.zonesV8&&!p.error&&p.morning&&!p.attempt)scaleUpdate({morning:null,tried:0});
-  return pullScale()
+  return syncDevices()
  }
  window.history.replaceState(null,'',loc.pathname+loc.search);
  if(hash==='withings-data' || hash.startsWith('withings-data=')){
@@ -2088,7 +2117,7 @@ async function initScale(){
    state.tab=['seance','corps','stats','nutrition','prog'].includes(pending.tab)?pending.tab:'corps';
    state.bodyDate=null;render()
   }
-  toast(message);return
+  toast(message);return pullGarmin()
  }
  if(!state.session)go('corps');
  if(hash==='withings-off'){pauseScale();return}
@@ -2102,9 +2131,233 @@ function wireScale(){
  const start=()=>initScale().catch(()=>toast('Synchronisation interrompue'));
  start();
  window.addEventListener('hashchange',start);
- window.addEventListener('online',()=>pullScale());
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)pullScale()})
+ window.addEventListener('online',syncDevices);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncDevices()})
 }
+
+
+// Import Garmin personnel. Aucune clé Garmin dans le journal ni dans les exports.
+const G_PREFS='statsstats.garmin.v1'+localScope,G_PENDING=G_PREFS+'.pending'
+function gPrefs(){try{return JSON.parse(localStorage.getItem(G_PREFS))||{}}catch{return {}}}
+function gUpdate(p){localStorage.setItem(G_PREFS,JSON.stringify({...gPrefs(),...p}))}
+function validGarmin(g){
+ const day=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)
+ const num=(n,max)=>Number.isInteger(n)&&n>0&&n<=max
+ const h=g?.health
+ return h&&day(h.day)&&['sleep','hrv','battery','score'].every(k=>h[k]==null||num(h[k],86400))&&
+ Array.isArray(g.activities)&&g.activities.every(a=>a&&typeof a.id==='string'&&/^\d{1,20}$/.test(a.id)&&day(a.date)&&
+ num(a.start,8640000000000000)&&num(a.duration,86400)&&num(a.elapsed,86400)&&a.elapsed>=a.duration&&
+ [a.avg,a.peak,a.kcal].every(n=>n==null||num(n,20000))&&Array.isArray(a.points)&&a.points.length<=305&&
+ a.points.every(p=>Array.isArray(p)&&Number.isInteger(p[0])&&p[0]>=0&&p[0]<=a.elapsed&&num(p[1],250)))&&
+ new Set(g.activities.map(a=>a.id)).size===g.activities.length
+}
+function matchTime(s,a){
+ if(!s.startedAt||!s.endedAt||s.endedAt<=s.startedAt)return false
+ const end=a.start+a.elapsed*1000
+ const overlap=Math.min(s.endedAt,end)-Math.max(s.startedAt,a.start)
+ return Math.abs(s.startedAt-a.start)<=15*60000&&Math.abs(s.endedAt-end)<=20*60000&&
+  overlap>=.65*Math.max(s.endedAt-s.startedAt,a.elapsed*1000)
+}
+function attachGarmin(sessions,activities){
+ const free=activities.filter(a=>!sessions.some(s=>s.garminId===a.id))
+ const unpaired=sessions.filter(s=>s.garminId===undefined)
+ let count=0
+ for(const s of unpaired){
+  const found=free.filter(a=>matchTime(s,a))
+  if(found.length!==1||unpaired.filter(t=>matchTime(t,found[0])).length!==1)continue
+  s.garminId=found[0].id;count++
+ }
+ return count
+}
+function applyGarmin(result){
+ const prefs=gPrefs()
+ if(recomp||result.mode!=='mass'||typeof result.binding!=='string'||!result.binding||
+  prefs.binding&&prefs.binding!==result.binding)throw Error('profile')
+ if(!validGarmin(result)||result.activities.length>12)throw Error('format')
+ const next=structuredClone(db),prev=next.garmin
+ const all=new Map((prev?.activities||[]).map(a=>[a.id,a]))
+ for(const a of result.activities){
+  const old=all.get(a.id)
+  if(old?.points.length&&!a.points.length&&old.start===a.start&&old.elapsed===a.elapsed){
+   a.points=old.points;a.avg??=old.avg;a.peak??=old.peak
+  }
+  all.set(a.id,a)
+ }
+ const activities=[...all.values()].sort((a,b)=>b.start-a.start)
+ const n=attachGarmin(next.sessions,activities)
+ const health={...result.health}
+ if(prev?.health.day===health.day)for(const k of ['sleep','hrv','score','battery'])health[k]??=prev.health[k]??null
+ next.garmin={health,activities:activities.filter((a,i)=>i<20||next.sessions.some(s=>s.garminId===a.id))}
+ try{
+  localStorage.setItem(DB_KEY,JSON.stringify(next));db=next
+  gUpdate({enabled:true,binding:result.binding,success:Date.now(),error:null})
+ }catch{throw Error('storage')}
+ return n
+}
+function manageGarmin(){
+ if(recomp||state.session)return toast('Ferme la séance avant la connexion')
+ closeSheet();window.location.assign(SCALE_ORIGIN+'/garmin')
+}
+function gDue(p,now){
+ if(!p.enabled||['auth','profile','storage'].includes(p.error))return false
+ const recent=db.sessions.some(s=>s.endedAt>now-6*3600000&&s.garminId===undefined)
+ const wait=p.error==='limit'?3600000:recent?5*60000:3600000
+ return !p.tried||now<p.tried||now-p.tried>=wait||(!p.error&&db.sessions.some(s=>s.endedAt>p.tried&&s.garminId===undefined))
+}
+async function pullGarmin(manual=false){
+ if(recomp||scaleBusy||!gPrefs().enabled||!manual&&!gDue(gPrefs(),Date.now()))return
+ if(!scaleFree())return manual&&toast('Ferme la séance et vérifie ta connexion')
+ scaleBusy=true
+ try{
+  const c=window.crypto.subtle
+  const pair=await c.generateKey({...scaleRSA,modulusLength:2048,publicExponent:new Uint8Array([1,0,1])},true,['wrapKey','unwrapKey'])
+  const pub=scale64(await c.exportKey('spki',pair.publicKey)),key=scale64(await c.exportKey('pkcs8',pair.privateKey))
+  if(!scaleFree()||!gPrefs().enabled){scaleBusy=false;return}
+  const known=(db.garmin?.activities||[]).filter(a=>a.points.length).slice(0,20).map(a=>a.id)
+  localStorage.setItem(G_PENDING,JSON.stringify({key,until:Date.now()+300000,tab:state.tab}))
+  gUpdate({tried:Date.now(),error:null})
+  window.location.replace(SCALE_ORIGIN+'/garmin#pull='+[pub,...known].join(','))
+ }catch{scaleBusy=false;localStorage.removeItem(G_PENDING);toast('Synchronisation Garmin impossible')}
+}
+async function initGarmin(hash){
+ const loc=window.location
+ window.history.replaceState(null,'',loc.pathname+loc.search)
+ if(recomp)return
+ if(hash==='garmin-off'){
+  localStorage.removeItem(G_PENDING);localStorage.removeItem(G_PREFS);go('stats');toast('Garmin déconnecté');return
+ }
+ if(hash==='garmin-back'){if(!state.session)go('stats');return}
+ if(hash==='garmin-enable'){
+  if(!gPrefs().enabled&&!confirm('Importer automatiquement les séances et la récupération Garmin sur cet appareil personnel ?'))return
+  gUpdate({enabled:true,error:null});go('stats');return pullGarmin(true)
+ }
+ if(!hash.startsWith('garmin-data='))return
+ let pending
+ try{pending=JSON.parse(localStorage.getItem(G_PENDING))}catch{}
+ localStorage.removeItem(G_PENDING)
+ if(!pending||!gPrefs().enabled)return toast('Relance Garmin dans l’onglet Stats de ton appareil habituel')
+ scaleBusy=true
+ let message
+ try{
+  const result=await readPacket(hash.slice(12),pending)
+  if(result.error)throw Error(result.error)
+  if(state.session||hasPendingAppChanges()||!gPrefs().enabled)throw Error('paused')
+  const n=applyGarmin(result)
+  message=n?'Garmin · '+n+(n>1?' séances associées':' séance associée'):'Garmin actualisé'
+ }catch(e){
+  const error=['auth','profile','storage','limit'].includes(e.message)?e.message:'unavailable'
+  gUpdate({error});message='Garmin · '+gError(error)
+ }finally{scaleBusy=false}
+ if(!state.session&&!hasPendingAppChanges())go(['seance','corps','stats','nutrition','prog'].includes(pending.tab)?pending.tab:'stats')
+ toast(message)
+}
+async function syncDevices(){await pullScale();if(!scaleBusy)await pullGarmin()}
+function gError(code){return ({auth:'Renouvelle la clé personnelle.',profile:'Compte différent, import bloqué.',storage:'Stockage insuffisant.',limit:'Limite atteinte, réessaie plus tard.'})[code]||'Connexion interrompue, réessaie.'}
+function gTime(t){return new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}
+function gDuration(sec){
+ const min=Math.round(sec/60)
+ return min>=60?Math.floor(min/60)+' h '+String(min%60).padStart(2,'0'):min?min+' min':sec+' s'
+}
+function gMetrics(items){
+ return '<div class="gMetrics">'+items.filter(v=>v[1]!=null).map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')+'</div>'
+}
+function gWork(){
+ const groups=[['Pectoraux',/couché|développé incliné|pec fly|dips|écarté|pompes/i],['Dos',/tirage|traction|rowing/i],['Épaules',/élévation|rear delt|oiseau|militaire|développé épaules/i],['Triceps',/triceps|barre au front/i],['Biceps',/curl(?!.*ischio)/i],['Quadriceps',/squat|presse à cuisses|fente|leg extension/i],['Ischios',/leg curl|ischio|rdl|roumain/i],['Mollets',/mollet/i],['Abdos',/crunch|relevés de jambes|gainage/i]]
+ const today=Date.parse(todayISO()),rows=new Map()
+ for(const s of latestSessions()){
+  const days=(today-Date.parse(s.date))/86400000
+  if(days<0||days>6)continue
+  for(const e of s.entries){
+   const match=groups.find(([k,re])=>re.test(e.name)&&!(k==='Biceps'&&/leg curl/i.test(e.name)))
+   const n=e.sets.filter(v=>v.reps>0).length
+   if(!match||!n)continue
+   const [key]=match,entry=rows.get(key)||{days,sets:0,effort:s.effort}
+   entry.sets+=n;rows.set(key,entry)
+  }
+ }
+ if(!rows.size)return ''
+ return `<details class="gWork"><summary>Travail musculaire · 7 jours</summary>
+ ${[...rows].map(([k,v])=>`<div><b>${k}</b><span>${v.sets} sér.</span><small>${v.days?'J−'+v.days:'Auj.'}${v.effort?' · '+esc(v.effort)+'/10':''}</small></div>`).join('')}
+ <p class="help">Séries par groupe principal reconnu, jour du dernier travail et effort global déclaré pour cette séance. Ces repères ne mesurent pas la récupération du muscle.</p></details>`
+}
+function gCard(){
+ if(recomp)return ''
+ const p=gPrefs(),h=db.garmin?.health,active=p.enabled
+ const metrics=h?gMetrics([['Sommeil',h.sleep&&gDuration(h.sleep)],['Score de nuit',h.score&&h.score+'/100'],['VFC nuit',h.hrv&&h.hrv+' ms'],['Body Battery',h.battery&&h.battery+'/100']]):''
+ const list=(db.garmin?.activities||[]).filter(a=>!db.sessions.some(s=>s.garminId===a.id))
+ return `<section class="card gCard"><div class="row between"><h2>Garmin</h2><span class="gLabel">${active?'CIRQA · Auto':'CIRQA'}</span></div>
+ ${metrics}${h?`<small>${fmtDate(h.day)}${p.success?' · Synchronisé à '+gTime(p.success):''}${!h.sleep&&!h.score&&!h.hrv&&!h.battery?' · Aucune mesure disponible':''}</small>`:''}
+ ${p.error?`<p role="status">${gError(p.error)}</p>`:''}
+ ${!active?'<p class="help">Retrouve ta courbe cardiaque sur chaque séance, puis ton sommeil et ta récupération ici.</p>':''}
+ ${active&&!['auth','profile'].includes(p.error)?'<button class="btn ghost" onclick="pullGarmin(true)">Actualiser Garmin</button>':'<button class="btn" onclick="manageGarmin()">Connecter Garmin</button>'}
+ ${active?`<div class="row between"><button class="link" onclick="manageGarmin()">Gérer la connexion</button><button class="link" onclick="gUpdate({enabled:false});render()">Suspendre</button></div>`:''}
+ ${list.length?`<details class="gWork"><summary>${list.length} activité${list.length>1?'s':''} à associer</summary><p class="help">Ouvre la séance correspondante dans ton historique et choisis l’activité Garmin.</p>${list.map(a=>`<div><b>${fmtDate(a.date)}</b><span>${gTime(a.start)}</span><small>${gDuration(a.duration)}</small></div>`).join('')}</details>`:''}
+ ${gWork()}</section>`
+}
+
+
+function gMarkers(s,a){
+ return s.entries.flatMap(e=>e.sets.map((v,i)=>({t:Math.round((v.validatedAt-a.start)/1000),label:v.reps>0?e.name+' · S'+(i+1)+' · '+setText(e,v):null})))
+  .filter(m=>m.label&&m.t>=0&&m.t<=a.elapsed).sort((a,b)=>a.t-b.t)
+}
+function gInspect(t,label){
+ const a=db.garmin.activities.find(a=>a.id===state.session?.garminId)
+ if(!a?.points.length)return
+ const near=a.points.reduce((best,p)=>Math.abs(p[0]-t)<Math.abs(best[0]-t)?p:best)
+ const bpm=Math.abs(near[0]-t)<=Math.max(20,a.elapsed/300)?near[1]+' bpm':'Mesure absente'
+ const x=32+310*t/a.elapsed
+ const line=document.getElementById('gCursor')
+ line.setAttribute('x1',x);line.setAttribute('x2',x);line.setAttribute('visibility','visible')
+ document.getElementById('gRead').textContent=(label?label+' · ':'')+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+' · '+bpm
+}
+function gTap(event,svg){
+ const a=db.garmin.activities.find(a=>a.id===state.session?.garminId)
+ const r=svg.getBoundingClientRect(),t=Math.round(Math.max(0,Math.min(1,((event.clientX-r.left)*350/r.width-32)/310))*a.elapsed)
+ const marker=gMarkers(state.session,a).find(m=>Math.abs(m.t-t)<a.elapsed/65)
+ gInspect(marker?.t??t,marker?.label)
+}
+function gPick(i){
+ if(i==='')return
+ const a=db.garmin.activities.find(a=>a.id===state.session?.garminId)
+ const m=gMarkers(state.session,a)[Number(i)]
+ if(m)gInspect(m.t,m.label)
+}
+function gPlot(s,a){
+ if(a.points.length<2)return '<p class="help">Courbe indisponible. Actualise Garmin dans Stats après la synchronisation du bracelet.</p>'
+ const hr=a.points.map(p=>p[1]),lo=Math.floor(Math.min(...hr)/10)*10-5,hi=Math.ceil(Math.max(...hr)/10)*10+5
+ const x=t=>(32+310*t/a.elapsed).toFixed(1),y=h=>(12+106*(hi-h)/(hi-lo)).toFixed(1)
+ const path=a.points.map(([t,h],i)=>(i&&t-a.points[i-1][0]<=Math.max(35,a.elapsed/100)?'L':'M')+x(t)+' '+y(h)).join(' ')
+ const markers=gMarkers(s,a)
+ return `<svg class="gGraph" viewBox="0 0 350 159" role="img" aria-label="Fréquence cardiaque en battements par minute de ${Math.min(...hr)} à ${Math.max(...hr)}" onclick="gTap(event,this)">
+ ${[lo,Math.round((lo+hi)/2),hi].map(h=>`<path stroke="#28425e" d="M32 ${y(h)}H342"/><text x="0" y="${+y(h)+4}">${h}</text>`).join('')}
+ <path fill="none" stroke="#38efc8" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" d="${path}"/>
+ ${markers.map(m=>`<circle cx="${x(m.t)}" cy="127" r="3" fill="#8bb6ff"><title>${esc(m.label)}</title></circle>`).join('')}
+ <line id="gCursor" visibility="hidden" y1="6" y2="132" stroke="white" stroke-dasharray="3 3"/>
+ ${[0,.25,.5,.75,1].map(n=>`<text x="${x(n*a.elapsed)}" y="149" text-anchor="${n===1?'end':n?'middle':'start'}">${n===1?gDuration(a.elapsed):Math.round(a.elapsed*n/60)+'′'}</text>`).join('')}</svg>
+ <div id="gRead" aria-live="polite">Touche la courbe pour lire le pouls moyen par intervalle.</div>
+ ${markers.length?`<select aria-label="Série validée" onchange="gPick(this.value)"><option value="">● ${markers.length} validations de série</option>${markers.map((m,i)=>`<option value="${i}">${esc(m.label)}</option>`).join('')}</select><small>Les points bleus marquent la saisie de tes séries.</small>`:''}`
+}
+function gPair(id){
+ const s=state.session,stored=db.sessions.find(t=>t.id===s?.id)
+ if(!stored||!s.saved||recomp||id&&(!db.garmin?.activities.some(a=>a.id===id)||db.sessions.some(t=>t.garminId===id)))return
+ const old=stored.garminId
+ stored.garminId=id||null
+ try{save()}catch{stored.garminId=old;return toast('Stockage insuffisant')}
+ s.garminId=stored.garminId;reRenderSession();toast(id?'Activité Garmin associée':'Activité dissociée')
+}
+function gDetail(s){
+ if(recomp)return ''
+ const list=db.garmin?.activities||[],a=list.find(b=>b.id===s.garminId)
+ const available=list.filter(b=>!db.sessions.some(t=>t.garminId===b.id)&&Math.abs(Date.parse(b.date)-Date.parse(s.date))<=86400000)
+ if(!a&&!available.length&&(!gPrefs().enabled||!s.startedAt))return ''
+ return `<section class="card gCard"><div class="row between"><h2>${a?'Fréquence cardiaque':'Garmin'}</h2><span class="gLabel">${a?'Garmin · '+gTime(a.start):'CIRQA'}</span></div>
+ ${a?gMetrics([['Durée',gDuration(a.duration)],['Moyenne',a.avg&&a.avg+' bpm'],['Pic',a.peak&&a.peak+' bpm'],['Énergie',a.kcal&&a.kcal+' kcal']])+gPlot(s,a)+
+ (a.elapsed-a.duration>=30?`<small>Temps écoulé avec les pauses · ${gDuration(a.elapsed)}</small>`:'')+`<button class="link" onclick="gPair('')">Dissocier cette activité</button>`:
+ available.length?`<p class="help">Choisis la bonne activité d’après la date, l’heure et la durée.</p>${available.map(b=>`<button class="btn ghost" onclick="gPair('${b.id}')">${fmtDate(b.date)} · ${gTime(b.start)} · ${gDuration(b.duration)}</button>`).join('')}`:
+ '<p class="help">Aucune activité associée. Après la synchronisation de CIRQA, ferme cette séance et actualise Garmin dans Stats.</p>'}
+ </section>`
+}
+
 
 if(recomp)document.getElementById('v-seance').classList.add('recomp');
 resume();render();wireScale();

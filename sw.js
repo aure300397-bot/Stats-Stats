@@ -1,5 +1,5 @@
 /* Stats Stats — cache hors ligne et mise à jour choisie par l’utilisateur. */
-const CACHE = 'stats-stats-v9-profils';
+const CACHE = 'stats-stats-v10-garmin';
 const ASSETS = [
   './',
   './index.html',

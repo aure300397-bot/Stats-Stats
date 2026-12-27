@@ -607,3 +607,63 @@ test('Withings : une autre personne ou un autre compte ne peut pas alimenter le 
  assert.equal(a.run('scalePrefs().binding'),'test-binding');
  assert.ok(!a.run('JSON.stringify(db).includes("test-binding")'));
 });
+
+const gFixture=()=>({
+ mode:'mass',binding:'mock-binding',health:{day:'2026-12-30',sleep:25920,hrv:62,battery:52,score:82},
+ activities:[{id:'567',date:'2026-12-30',start:Date.parse('2026-12-30T12:05:00Z'),duration:3700,elapsed:3720,avg:111,peak:158,kcal:320,points:[[15,97],[30,115],[50,118]]}]
+});
+const gSession={id:'haut',name:'Haut A',date:'2026-12-30',startedAt:Date.parse('2026-12-30T12:00:00Z'),endedAt:Date.parse('2026-12-30T13:05:00Z'),
+ entries:[{name:'Développé couché barre',sets:[{weight:70,reps:9,validatedAt:Date.parse('2026-12-30T12:05:29Z')}]}]};
+test('Garmin • chevauchement unique, affichage de la courbe, marqueurs et conservation des associations',()=>{
+ const a=boot(),r=gFixture()
+ a.run('db.sessions.push('+JSON.stringify(gSession)+')')
+ assert.equal(a.run('applyGarmin('+JSON.stringify(r)+')'),1)
+ assert.equal(a.stored().sessions[0].garminId,'567')
+ r.activities[0].points=[]
+ assert.equal(a.run('applyGarmin('+JSON.stringify(r)+')'),0)
+ assert.equal(a.stored().garmin.activities[0].points.length,3)
+ a.run('openSession("haut")')
+ assert.match(a.element('v-seance').innerHTML,/111 bpm/)
+ assert.match(a.element('v-seance').innerHTML,/gGraph/)
+ assert.equal(a.run('gMarkers(state.session,db.garmin.activities[0])[0].t'),29)
+ a.run('gPair("")')
+ assert.equal(a.run('applyGarmin('+JSON.stringify(r)+')'),0)
+ a.run('gPair("567");saveSession()')
+ assert.equal(a.stored().sessions[0].garminId,'567')
+ assert.equal(a.stored().sessions[0].endedAt,gSession.endedAt)
+ assert.equal(a.run('validBackup(db)'),true)
+ assert.doesNotMatch(JSON.stringify(a.stored()),/mock-binding/)
+})
+test('Garmin • dates seules, horaires décalés ou ambigus, pas d’association silencieuse',()=>{
+ const a=boot(),r=gFixture(),act=r.activities[0]
+ for(const sessions of [[{date:gSession.date}],[{...gSession,startedAt:gSession.startedAt-3600000}],[gSession,{...gSession,id:'autre'}]]){
+  assert.equal(a.run('attachGarmin('+JSON.stringify(sessions)+','+JSON.stringify(r.activities)+')'),0)
+ }
+ assert.equal(a.run('attachGarmin(['+JSON.stringify(gSession)+'],'+JSON.stringify([act,{...act,id:'842'}])+')'),0)
+})
+test('Garmin • refus des données corrompues, des autres comptes et du second profil',()=>{
+ const a=boot(),r=gFixture()
+ a.run('applyGarmin('+JSON.stringify(r)+')')
+ assert.throws(()=>a.run('applyGarmin('+JSON.stringify({...r,binding:'wrong'})+')'),/profile/)
+ r.activities[0].points.push([100,'<script>'])
+ assert.throws(()=>a.run('applyGarmin('+JSON.stringify(r)+')'),/format/)
+ const b=boot(null,{hash:'#recomposition'})
+ assert.equal(b.run('recomp'),true)
+ assert.equal(b.run('gCard()'),'')
+ assert.throws(()=>b.run('applyGarmin('+JSON.stringify(gFixture())+')'),/profile/)
+})
+test('Garmin • reprise, dernière validation, absence de redirection en séance',async()=>{
+ const a=boot()
+ a.run('gUpdate({enabled:true});startSession("mass-1");state.input={weight:72.5,reps:8};validateSet()')
+ const t=a.run('state.session.entries[0].sets[0].validatedAt')
+ assert.ok(Number.isFinite(t))
+ await a.run('pullGarmin(true)')
+ assert.equal(a.run('scaleBusy'),false)
+ a.run('choose(0,0);state.input={weight:72.5,reps:9};validateSet();saveSession()')
+ const s=a.stored().sessions[0]
+ assert.equal(s.entries[0].sets[0].validatedAt,t)
+ assert.ok(s.endedAt>=t&&t>=s.startedAt)
+ assert.equal(a.run('gDue({enabled:true,tried:Date.now()},Date.now()+301000)'),true)
+ assert.equal(a.run('gDue({enabled:true,tried:Date.now()},Date.now()+1000)'),false)
+})
+
