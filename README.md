@@ -1,4 +1,4 @@
-# Stats, Stats
+# Stats Stats
 
 Application mobile autonome de musculation et nutrition. [Ouvrir la version GitHub Pages](https://aure300397-bot.github.io/Stats-Stats/).
 
@@ -24,6 +24,12 @@ Les quatre séances du cycle utilisent le dernier résultat du même exercice, y
 - Si le volume augmente, si une série manque ou si une série est sous la cible, la charge reste stable. En cas de charges différentes, vérifie la suggestion basée sur la plus légère.
 - En séance, touche **Palier** pour choisir le pas disponible dans ta salle. La valeur concerne chaque haltère pour les mouvements à deux mains et le lest pour les tractions et les dips. Saisis 0 pour désactiver la hausse. Les relevés de jambes restent par défaut au poids du corps.
 - Vérifie les propositions et corrige directement les chiffres si besoin. La séance suivante utilise les performances réellement enregistrées.
+
+## Corps
+
+Sélectionne la date en haut de la page, puis touche une mesure ou une partie de la silhouette pour suivre son évolution. Les périodes de 7, 30 et 90 jours sont calculées à partir de la date affichée. Les courbes de muscle ne mélangent pas les kg et les pourcentages.
+
+Dans **Nouvelle mesure**, renseigne les valeurs disponibles. **Muscle par zone** permet de saisir les bras, les jambes et le torse en kg. La droite du sujet se trouve à gauche à l’écran. Compléter une date existante préserve les champs non renseignés. Les mesures sont saisies manuellement et restent sur l’appareil. La silhouette sert à sélectionner une zone et ne réalise aucune mesure.
 
 ## Nutrition
 

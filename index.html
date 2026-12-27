@@ -3,15 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#0b0d12">
+<meta name="theme-color" content="#030914">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Stats, Stats">
+<meta name="apple-mobile-web-app-title" content="Stats Stats">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>Stats, Stats — Suivi musculation</title>
+<link rel="icon" type="image/png" href="icon-192.png?v=5">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
+<title>Stats Stats — Suivi musculation</title>
 <style>
   :root{
     --bg:#0b0d12; --surface:#181B22; --surface-2:#1F2430; --border:#2A303C;
@@ -350,6 +350,68 @@ details[open]>summary svg{transform:rotate(90deg)}
 .autoTip,.keepLoad{display:flex;align-items:center;text-align:left;width:100%;border-radius:11px;background:#102e30;color:#81f5dc;padding:11px 10px;gap:7px;line-height:1.35;font-size:13px;font-weight:600;min-height:44px}
 .autoTip{margin:0 0 12px}.autoTip svg{flex:none}.autoTip b{margin-left:auto;display:flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap;color:#c3dfec}
 .summaryset{border-top:1px solid var(--border);padding:13px 0}.summaryset small{display:block;color:#b8c5dd;margin-top:5px;line-height:1.55}.keepLoad{margin-top:8px}.keepLoad[aria-pressed=true]{background:#203966;color:#dbeaff}
+:root{--bg:#030914;--surface:#0b1524;--surface-2:#111f34;--border:#223854;--accent:#89baff;--blue:#1256eb;--up:#3af3c5;--faint:#a1b3cd;--r:16px;--r-sm:12px;--grid:linear-gradient(90deg,#468bff10 1px,transparent 1px),linear-gradient(#468bff10 1px,transparent 1px)}
+body{background:radial-gradient(ellipse at 70% 0,#081934,transparent 460px)}
+header,nav.tabs{background:#030b17f5;border-color:#263e5a}
+header{padding-top:calc(10px + var(--safe-t));padding-bottom:10px;gap:8px}
+.brand{transform:none;gap:10px;white-space:nowrap;letter-spacing:.4px}
+.brand span,.ttl,.seshead .ttl,h2,.tile .v,.readout strong{transform:skewX(-9deg)}
+.brand img{width:42px;height:42px;border-radius:12px;border:1px solid #2971ff}
+.tool{background:#0b182c}
+nav.tabs button.on,.record{color:var(--up)}
+nav.tabs button.on:before,.meter i,.bars .hit{background:var(--up)}
+nav.tabs button{font-size:clamp(10px,2.7vw,12px)}
+.btn:not(.ghost):not(.danger){background:linear-gradient(110deg,#064ef1,#1361e7)}
+.hero,.cycle,.fuelhead,.moveTop{background:var(--grid),radial-gradient(ellipse at 80% 42%,#01399280,transparent 58%),linear-gradient(124deg,#0b2143,#051128);background-size:22px 22px,22px 22px,auto,auto}
+.hero:after,.hero:before{display:none}
+.hero{border:1px solid #245bb3;box-shadow:none}
+.sessionScan{position:absolute;height:106%;width:44%;right:1%;top:-3%;display:flex;justify-content:center;align-items:center;z-index:-1}
+.sessionScan .mesh{height:94%;width:100%;filter:drop-shadow(0 0 7px #1366ff99)}
+.launch{background:var(--up);color:#001d25;box-shadow:none}
+.facts{width:fit-content;background:#04102a99;border-radius:8px;padding:4px 5px 4px 0}
+.pickers [aria-pressed=true],.seg button.on{background:#103475;border-color:#3b86ff}
+.week,.chip.on,.symbol,.plus{background:#102547;border-color:#234573}
+.btn.ghost,.adjuster button{background:#11223b}
+.adjuster>div{background:#040d1d}
+.cycle .bars i.hit:last-of-type,.bars i.hit:has(+ i:not(.hit)){box-shadow:0 0 10px #41f9cd66}
+.gauge .meter{height:6px}.fuelhead .meter{background:#22395b}
+.fuelhead .cal{transform:skewX(-8deg)}
+.chart{--accent:#2ff1c7}.chart .lbl{font-size:10px}.chart .dot{stroke:var(--bg);stroke-width:1}
+.record{font-size:13px;font-weight:650;margin-top:12px}
+#v-corps{max-width:570px}
+.scanDate,.trend select{width:auto;font-size:13px;padding:8px;border-radius:9px;font-weight:600;background:#081324}
+.bodyTabs{margin-bottom:11px}.bodyTabs button{font-size:13px}
+.scanner{isolation:isolate;position:relative;overflow:hidden;container-type:inline-size;aspect-ratio:360/264;border-radius:16px;border:1px solid #2164c4;background:var(--grid),radial-gradient(ellipse at 50% 36%,#05205077,transparent 62%),#030b16;background-size:5.5% 7.5%,5.5% 7.5%,auto,auto}
+.scanner .mesh{position:absolute;inset:2% 0;width:100%;height:96%;z-index:-1;filter:drop-shadow(0 0 5px #076cff77)}
+.scanLines{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+.readout{position:absolute;left:4%;top:26%;translate:0 -50%;width:26%;text-align:left;padding:2px;min-height:44px}
+.readout span{display:block;color:#c3d1e6;font-size:clamp(11px,3.55cqw,17px);font-weight:600;white-space:nowrap}
+.readout strong{display:block;width:fit-content;font:clamp(22px,8cqw,42px)/1.07 Drive,sans-serif;letter-spacing:.1px;font-variant-numeric:tabular-nums;margin-top:2px}
+.readout em{font-size:52%;margin-left:.22em;font-style:normal;color:#e3ecff}
+.readout[aria-pressed=true] strong,.readout[aria-pressed=true] em{color:var(--up)}
+.r-muscle,.r-fat,.r-armL,.r-legL{left:74%}
+.r-fat,.r-imc{top:59%}.r-legL,.r-legR{top:74%}.r-torso{top:49%}
+.trend{margin:12px 0;padding:13px 15px 9px;background:#061120;border-color:#294462}
+.trend h2{font-size:clamp(19px,5.5vw,26px)}
+.trendInfo{font-size:13px;margin:6px 0}.trendInfo b{color:var(--up)}.trendInfo small{margin:0}
+.trend .chart{height:auto;max-height:210px}
+.measure.btn{font-size:16px}.editScan{display:flex;margin:8px auto;padding:10px 0}
+.editEntry{text-align:left;flex:1;padding:6px 0}
+.bodyFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.zones{border-top:1px solid var(--border)}.zones summary{justify-content:space-between;font-weight:650}
+#bDate{display:block;min-width:0;max-width:100%}
+@media(max-width:390px){.brand img{width:38px;height:38px}.brand{gap:7px}.h-date{display:none}header #tools{margin-left:auto}.readout span{font-size:3.55cqw}.gauge{gap:6px}.gauge b{font-size:15px}.gauge small{font-size:10px}}
+@media(max-width:360px){header{padding-left:12px;padding-right:12px}.brand{font-size:21px}.tool{padding:7px}.story{padding:17px 12px}.bodyTabs button{font-size:12px}.trend{padding:12px}.trend .row{gap:5px}.trend select{font-size:12px;padding:6px}.bodyFields{gap:0 6px}.readout{padding:0}.sessionScan{right:-3%}.gauge b small{display:block}.fuelhead{padding:13px}}
+@media(prefers-reduced-motion:reduce){.view{animation:none}}
+
+.bodyHit{position:absolute;width:12%;height:34%;top:19%;background:transparent;padding:0;border-radius:35%}
+.hit-armL{left:60%}.hit-armR{left:28%}
+.hit-torso{left:40%;width:20%;top:15%}
+.hit-legL,.hit-legR{top:51%;height:45%}.hit-legL{left:50%}.hit-legR{left:38%}
+.bodyHit:focus-visible{outline:2px solid var(--up)}
+#v-corps .readout{z-index:1}
+@media(min-width:570px){.r-fat,.r-imc{top:59%}.readout{font-size:16px}}
+
 </style>
 <!--
 Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
@@ -449,7 +511,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </head>
 <body>
 <header>
-  <div class="brand"><svg width="36" height="32" viewBox="0 0 100 90" aria-hidden="true"><path fill="#538bff" d="M37 8H99L84 29H44L37 39H12Z"/><path fill="#ecfaff" d="M10 43H86L71 63H46L53 54H2Z"/><path fill="#61ead0" d="M1 82L16 61H41L36 68H67L57 82Z"/></svg>Stats, Stats</div>
+  <div class="brand"><img alt="" src="icon-192.png?v=5" width="42" height="42"><span>Stats Stats</span></div>
   <div class="h-date" id="hdate"></div>
 <div id="tools"></div></header>
 
@@ -660,31 +722,29 @@ function saveFood(){
 }
 
 // Haltère en projection oblique, disques concentriques et acier moleté.
-function artwork(){
- return `<svg viewBox="0 0 270 260" aria-hidden="true" class="art">
- <defs>
- <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#0a152c"/><stop offset=".18" stop-color="#a9bfe6"/><stop offset=".32" stop-color="#fff"/><stop offset=".52" stop-color="#697898"/><stop offset=".77" stop-color="#08162f"/><stop offset="1" stop-color="#849af6"/></linearGradient>
- <linearGradient id="rubber" x2="0" y2="1"><stop stop-color="#91aaf8"/><stop offset=".035" stop-color="#384970"/><stop offset=".12" stop-color="#0b152d"/><stop offset=".35" stop-color="#3c507c"/><stop offset=".52" stop-color="#142345"/><stop offset=".79" stop-color="#040916"/><stop offset=".93" stop-color="#0b204c"/><stop offset="1" stop-color="#6697ff"/></linearGradient>
- <linearGradient id="face" x2=".95" y2=".6"><stop stop-color="#4a608d"/><stop offset=".38" stop-color="#172339"/><stop offset=".72" stop-color="#090e1b"/><stop offset="1" stop-color="#142958"/></linearGradient>
- <pattern id="knurl" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0L4 4M4 0L0 4" stroke="#111a33" stroke-width=".6" opacity=".8"/></pattern>
- <g id="disc">
- <path d="M-21 -69H0V69H-21A45 69 0 0 1-21-69" fill="url(#rubber)" stroke="#071128"/>
- <ellipse rx="45" ry="69" fill="url(#face)" stroke="url(#steel)" stroke-width="1.5"/>
- <ellipse rx="40" ry="63" fill="none" stroke="#020716" stroke-width="2"/>
- <ellipse rx="39" ry="62" fill="none" stroke="url(#rubber)" stroke-width="2"/>
- <ellipse rx="23" ry="36" fill="#060d21" stroke="url(#steel)" stroke-width="1.3"/>
- <ellipse rx="20" ry="32" fill="url(#face)" stroke="#050b17" stroke-width="2"/>
- </g></defs>
- <g transform="translate(143 128) rotate(34)">
- <use href="#disc" x="-84"/><use href="#disc" x="-61"/>
- <rect x="-64" y="-15" width="145" height="30" fill="url(#steel)"/>
- <rect x="-49" y="-15" width="100" height="30" fill="url(#knurl)"/>
- <use href="#disc" x="81"/><use href="#disc" x="104"/>
- <g transform="translate(104) scale(.71 1)" font-family="Drive,sans-serif" fill="#cddaff" font-size="21" text-anchor="middle">
- <text y="-41" letter-spacing="2">STATS</text><text y="55">30 KG</text></g>
- <ellipse cx="106" rx="14" ry="21" fill="url(#steel)"/><ellipse cx="109" rx="12" ry="20" fill="#0c1222" stroke="#8193bf"/>
- <ellipse cx="109" rx="8" ry="14" fill="url(#face)"/>
- <path d="M103 6l5-12h3l-5 12zm6 0 5-12h3l-5 12z" fill="#608bff"/></g></svg>`
+// Silhouette interactive. La droite du sujet se trouve à gauche de l’écran.
+function bodyMesh(zone='',hero=false){
+ const pieces=[
+ ['head','M0 5L10 8L15 17 14 27 10 34 4 39H0','M0 5V38L14 27 0 17 10 8 14 27M0 17H15M0 28L10 34M0 28L14 27',[[0,5],[14,17],[0,38]]],
+ ['torso','M10 34L12 43 33 51 35 73 26 94 24 113 29 134 0 153V39H4Z','M0 54L12 43 16 67 33 51 0 54 35 73 16 67 0 77 26 94 16 67M0 77L35 73M0 94H26L0 111 24 113 0 94M0 111L29 134 0 131 24 113M0 131L14 143M0 54L16 67M0 54L10 34',[[0,54],[33,51],[0,77],[26,94],[0,111],[24,113],[0,131]]],
+ ['arm','M33 51Q48 52 49 75L53 98 60 112 65 134 70 146 69 155 63 163 60 161 63 153 60 145 58 154 55 152 56 136 46 118 42 100 35 85 35 73Z','M33 51L46 59 35 73 49 75 42 100 53 98 35 73M42 100L60 112 46 118 65 134 56 136 60 112M56 136L70 146 60 145 65 134M69 155L60 145M69 155L63 153M49 75L46 59',[[46,59],[35,73],[53,98],[65,134],[60,161]]],
+ ['leg','M0 153L29 134 34 158 32 182 27 204 29 217 33 232 26 260 27 272 33 281 43 290 43 294H22L15 290 16 279 17 266 11 240 11 228 15 213 11 196 6 172Z','M0 153L18 163 29 134M34 158L18 163 6 172 32 182 18 163 11 196 32 182M11 196L27 204 15 213 29 217 11 228 33 232 15 213M11 228L26 260 33 232 17 266 26 260M17 266L27 272 16 279 33 281 22 294M27 272L22 294M16 279L22 294 43 290',[[29,134],[18,163],[32,182],[27,204],[15,213],[33,232],[17,266],[27,272],[43,290]]]
+ ];
+ const parts=[1,-1].map(side=>pieces.map(([part,edge,mesh,nodes])=>{
+  const id=part==='arm'||part==='leg'?part+(side===1?'L':'R'):part;
+  const lit=zone===id||zone==='upper'&&['arm','torso'].includes(part)||zone==='lower'&&part==='leg';
+  const ink=lit?'#3effcf':'#2982ff';
+  return `<g transform="scale(${side} 1)" stroke="${ink}" stroke-linejoin="round">
+    <path d="${edge}" fill="${lit?'#093e49':'#052672'}" fill-opacity="${lit?.91:.58}" stroke-width="1.25"/>
+    <path d="${mesh}" fill="none" stroke-width=".76" opacity=".94"/>
+    ${nodes.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${lit?1.9:1.55}" fill="${lit?'#68ffde':'#eaf6ff'}" stroke-width=".5"/>`).join('')}</g>`
+ }).join('')).join('');
+ return `<svg class="mesh" aria-hidden="true" viewBox="-76 0 152 300">${parts}
+  <g fill="#36ffd3">${[[0,65],[44,74],[-44,74],[0,116],[21,209],[-21,209]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3"/>`).join('')}</g>
+  ${hero?'':`<path d="M-70 124H70" stroke="white" opacity=".88" stroke-width="1.2" style="filter:drop-shadow(0 0 3px #8deaff)"/>`}</svg>`;
+}
+function artwork(t){
+ return `<div class="sessionScan">${bodyMesh(t.id==='mass-1'||t.id==='mass-3'?'upper':'lower',true)}</div>`
 }
 
 const PROGRAM_VERSION='masse-11-v1';
@@ -706,7 +766,7 @@ const GLYPHS={
   seance:'M3 9v6m3-9v12m12-12v12m3-9v6M6 12h12M1 12h2m18 0h2',
   prog:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18M8 15l3 3 5-5',
   stats:'M3 20V4m0 16h18M6 15l5-6 4 3 6-8m-5 0h5v5',
-  corps:'M9 5a3 3 0 1 1 6 0 3 3 0 1 1-6 0M3 9l6 2v4l-2 7m14-13-6 2v4l2 7M9 16h6',
+  corps:'M3 7V3h4m10 0h4v4M3 17v4h4m10 0h4v-4M9 9a3 3 0 1 0 6 0 3 3 0 1 0-6 0M6 17q6-7 12 0',
   nutrition:'M5 3v6a3 3 0 0 0 6 0V3M8 3v18m11 0V3q-5 2-5 11h5',
   arrow:'M4 12h16m-7-7 7 7-7 7',more:'M9 5l7 7-7 7',plus:'M4 12h16M12 4v16',
   tune:'M3 7h3m5 0h10M3 17h10m5 0h3M6 7a2.5 2.5 0 1 1 5 0 2.5 2.5 0 1 1-5 0M13 17a2.5 2.5 0 1 1 5 0 2.5 2.5 0 1 1-5 0',
@@ -777,7 +837,7 @@ function renderSeance(){
  const log=recent.filter(s=>dayIndex(s.date)>=monday&&dayIndex(s.date)<monday+7);
  const count=log.length;
  const hero=chosen?`<article class="hero">
-   ${artwork()}
+   ${artwork(chosen)}
    <div class="story"><div class="kicker"><i></i>${chosen===list[next]?'Prochaine séance':'Séance au choix'}</div>
    <h1>${esc(chosen.name)}</h1><div class="focus">${esc(chosen.focus)}</div>
    <div class="facts">${icon('seance',17)} ${chosen.exercises.length} exercices <span></span>${icon('layers',15)} ${stageCount(chosen)} séries</div>
@@ -1405,11 +1465,11 @@ function renderStats(){
   html+=`<div class="card" style="margin-top:6px">
     <div class="row between">
       <div><div class="muted small">Actuel</div>
-        <div class="num" style="font-size:30px;font-weight:800;letter-spacing:-1px">${cur}<span class="u faint" style="font-size:14px"> ${unit}</span></div></div>
+        <div class="num" style="font-size:30px;font-weight:800;letter-spacing:-1px">${human(cur)}<span class="u faint" style="font-size:14px"> ${unit}</span></div></div>
       <div style="text-align:right">
         <div class="muted small">Depuis le départ</div>
-        <div class="num ${delta>=0?'up':'down'}" style="font-size:16px;font-weight:700">${delta>=0?'+':''}${delta} ${unit} ${first?`(${pct>=0?'+':''}${pct}%)`:''}</div></div>
-    </div>${chartSVG(series)}</div>`;
+        <div class="num ${delta>=0?'up':'down'}" style="font-size:16px;font-weight:700">${delta>=0?'+':''}${human(delta)} ${unit} ${first?`(${pct>=0?'+':''}${pct}%)`:''}</div></div>
+    </div><div class="record">${icon('stats',16)} Record · ${human(Math.max(...series.map(p=>p.v)))} ${unit}</div>${chartSVG(series)}</div>`;
   html+=`<div class="eyebrow">Dernières séances</div>`;
   html+=hist.slice(-6).reverse().map(h=>{
     const b=h.unit==='reps'&&!h.bodyweight?bestSet(h.sets):null;
@@ -1424,92 +1484,112 @@ function renderStats(){
 /* ============================================================
    VUE CORPS
    ============================================================ */
-function renderCorps(){
-  const el=document.getElementById('v-corps');
-  const b=db.body;
-  let html=`<div class="seshead"><div><div class="ttl">Composition</div>
-    <div class="dt">Poids · IMC · masse grasse / musculaire</div></div></div>`;
-
-  if(!b.heightCm){
-    html+=`<div class="card">
-      <p class="desc" style="margin-bottom:14px">Indique ta taille une fois pour calculer automatiquement l'IMC.</p>
-      <label class="fld"><span>Taille (cm)</span>
-        <input id="hcm" type="number" inputmode="numeric" placeholder="ex. 178"></label>
-      <button class="btn" onclick="setHeight()">Valider</button></div>`;
-    el.innerHTML=html;return;
-  }
-
-  const entries=b.entries.slice().sort((a,b)=>a.date<b.date?-1:1);
-  const last=entries[entries.length-1];
-  if(last){
-    const imc=last.weight?(last.weight/Math.pow(b.heightCm/100,2)):null;
-    const prev=entries[entries.length-2];
-    const dW=prev&&last.weight&&prev.weight?(last.weight-prev.weight):null;
-    html+=`<div class="tiles">
-      <div class="tile"><div class="k">Poids</div><div class="v">${last.weight??'—'}<span class="u"> kg</span></div>
-        ${dW!=null?`<div class="d ${dW<=0?'up':'down'}">${dW>0?'+':''}${dW.toFixed(1)} kg</div>`:''}</div>
-      <div class="tile"><div class="k">IMC</div><div class="v">${imc?imc.toFixed(1):'—'}</div>
-        <div class="d faint">${imc?imcLabel(imc):''}</div></div>
-      <div class="tile"><div class="k">Masse grasse</div><div class="v">${last.fat??'—'}<span class="u"> %</span></div></div>
-      <div class="tile"><div class="k">Masse musc.</div><div class="v">${last.muscle??'—'}<span class="u"> ${last.muscleUnit||'%'}</span></div></div>
-    </div>`;
-  }
-  html+=`<button class="btn" style="margin-top:14px" onclick="openBodyEntry()">+ Nouvelle mesure</button>`;
-
-  if(entries.length>=2){
-    const metrics=[['weight','Poids','kg'],['fat','Masse grasse','%'],['muscle','Masse musc.','']];
-    html+=`<div class="seg" style="margin-top:20px">${metrics.map(m=>
-      `<button class="${state.corpsMetric===m[0]?'on':''}" onclick="state.corpsMetric='${m[0]}';renderCorps()">${m[1]}</button>`).join('')}</div>`;
-    const series=entries.filter(e=>e[state.corpsMetric]!=null).map(e=>({date:e.date,v:e[state.corpsMetric]}));
-    if(series.length>=2){
-      html+=`<div class="card">${chartSVG(series)}</div>`;
-    }else{html+=`<p class="faint small" style="text-align:center">Pas assez de points pour cette mesure.</p>`;}
-  }
-
-  if(entries.length){
-    html+=`<div class="eyebrow">Historique</div>`;
-    html+=entries.slice().reverse().map((e,i)=>{
-      const imc=e.weight?(e.weight/Math.pow(b.heightCm/100,2)).toFixed(1):'—';
-      return `<div class="litem"><div><div class="t num">${e.weight??'—'} kg</div>
-        <div class="s">${fmtDate(e.date)} · IMC ${imc}${e.fat!=null?` · MG ${e.fat}%`:''}${e.muscle!=null?` · MM ${e.muscle}${e.muscleUnit||'%'}`:''}</div></div>
-        <button class="delx" onclick="deleteBody('${e.date}')">✕</button></div>`;
-    }).join('');
-  }
-  html+=`<hr class="sep"><button class="btn ghost sm" style="width:auto" onclick="changeHeight()">Modifier ma taille (${b.heightCm} cm)</button>`;
-  el.innerHTML=html;
+const overviewKeys=['weight','muscle','imc','fat'];
+const regionKeys=['armR','armL','torso','legR','legL'];
+const bodyLabels={weight:'Poids',muscle:'Muscle',imc:'IMC',fat:'Masse grasse',armR:'Bras droit',armL:'Bras gauche',legR:'Jambe droite',legL:'Jambe gauche',torso:'Torse'};
+const titles={weight:'Évolution du poids',muscle:'Masse musculaire',imc:'Évolution de l’IMC',fat:'Masse grasse'};
+function human(n){return Number.isFinite(n)?n.toLocaleString('fr-FR',{maximumFractionDigits:2}):'—'}
+function bodyValue(e,key){
+ if(!e)return null;
+ if(key==='imc')return db.body.heightCm&&e.weight?Math.round(e.weight*1e5/(db.body.heightCm**2))/10:null;
+ return (regionKeys.includes(key)?e.regions?.[key]:e[key])??null;
 }
-function imcLabel(v){if(v<18.5)return'Maigreur';if(v<25)return'Normal';if(v<30)return'Surpoids';return'Obésité';}
-function setHeight(){const v=parseInt(document.getElementById('hcm').value);
-  if(!v||v<100||v>250){toast('Taille invalide');return;}db.body.heightCm=v;save();render();}
-function changeHeight(){const v=prompt('Ta taille en cm :',db.body.heightCm);
-  const n=parseInt(v);if(n>=100&&n<=250){db.body.heightCm=n;save();render();}}
-
-function openBodyEntry(){
-  openSheet(`<h2>Nouvelle mesure</h2>
-    <p class="desc">Saisis ce que tu as. Seul le poids est requis pour l'IMC.</p>
-    <label class="fld"><span>Date</span><input id="bDate" type="date" value="${todayISO()}"></label>
-    <label class="fld"><span>Poids (kg)</span><input id="bW" type="number" inputmode="decimal" placeholder="ex. 82.4"></label>
-    <div class="row" style="gap:10px">
-      <label class="fld" style="flex:1"><span>Masse grasse (%)</span><input id="bF" type="number" inputmode="decimal" placeholder="ex. 14"></label>
-      <label class="fld" style="flex:1"><span>Masse musc.</span><input id="bM" type="number" inputmode="decimal" placeholder="ex. 38"></label>
-    </div>
-    <label class="fld"><span>Unité masse musculaire</span>
-      <select id="bMU"><option value="kg">kg</option><option value="%">%</option></select></label>
-    <button class="btn" style="margin-top:8px" onclick="saveBody()">Enregistrer</button>`);
+function bodyUnit(e,key){
+ return key==='imc'?'':key==='fat'?'%':key==='muscle'?(e?.muscleUnit==='kg'?'kg':'%'):'kg'
+}
+function selectBody(key){
+ state.corpsMetric=key;renderCorps()
+}
+function bodyData(rows,key){
+ const data=rows.filter(e=>bodyValue(e,key)!=null);
+ const unit=bodyUnit(data.at(-1),key);
+ const period=Number(state.bodyRange)||0;
+ const ref=dayIndex(rows.at(-1)?.date);
+ const series=data.filter(e=>bodyUnit(e,key)===unit&&(!period||dayIndex(e.date)>ref-period)).map(e=>({date:e.date,v:bodyValue(e,key)}));
+ return {series,unit}
+}
+function bodyTrend(rows,key){
+ const {series,unit}=bodyData(rows,key),end=series.at(-1),delta=series.length>1?end.v-series[0].v:null;
+ const heading=titles[key]||bodyLabels[key]+' · muscle';
+ return `<article class="card trend" aria-live="polite"><div class="row between"><h2>${heading}</h2>
+  <select aria-label="Période de la courbe" onchange="state.bodyRange=Number(this.value);renderCorps()">${[[7,'7 jours'],[30,'30 jours'],[90,'90 jours'],[0,'Tout']].map(([n,label])=>`<option value="${n}" ${n===(state.bodyRange||0)?'selected':''}>${label}</option>`).join('')}</select></div>
+  ${series.length>1?`<div class="row between trendInfo"><small>${human(series[0].v)} → ${human(end.v)} ${unit}</small><b>${delta>0?'+':''}${human(delta)} ${unit==='%'?'pts':unit}</b></div>${chartSVG(series)}`:
+  `<p class="help">${end?human(end.v)+' '+unit+' le '+fmtDate(end.date)+'. Une deuxième mesure permettra de tracer la courbe.':'Aucune mesure sur cette période.'}</p>`}
+  ${key==='muscle'&&rows.some(e=>e.muscle!=null&&bodyUnit(e,key)!==unit)?`<small>Seules les mesures en ${unit} sont comparées.</small>`:''}</article>`
+}
+function renderCorps(){
+ const el=document.getElementById('v-corps'),b=db.body;
+ const entries=b.entries.slice().sort((a,b)=>a.date.localeCompare(b.date));
+ const last=entries.find(e=>e.date===state.bodyDate)||entries.at(-1);
+ const rows=entries.filter(e=>e.date<=last.date);
+ const key=state.corpsMetric,regional=regionKeys.includes(key);
+ const keys=regional?regionKeys:overviewKeys;
+ const height=`<label class="fld"><span>Taille en cm pour calculer l’IMC</span><input id="hcm" type="number" inputmode="numeric" placeholder="ex. 178"></label><button class="btn ghost" onclick="setHeight()">Valider la taille</button>`;
+ const title=`<div class="row between homehead"><div class="ttl">Corps</div>${last?`<select aria-label="Date des mesures" class="scanDate" onchange="state.bodyDate=this.value;renderCorps()">${entries.slice().reverse().map(e=>`<option value="${e.date}" ${last===e?'selected':''}>${new Date(e.date+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'})}</option>`).join('')}</select>`:''}</div>`;
+ const readout=k=>{
+  const value=bodyValue(last,k);
+  return `<button type="button" class="readout r-${k}" aria-pressed="${key===k}" onclick="selectBody('${k}')"><span>${bodyLabels[k]}</span><strong>${human(value)}${value!=null?`<em>${bodyUnit(last,k)}</em>`:''}</strong></button>`
+ };
+ el.innerHTML=title+`<div class="seg bodyTabs"><button class="${regional?'':'on'}" onclick="selectBody('weight')">Vue globale</button><button class="${regional?'on':''}" onclick="selectBody('torso')">Muscle par zone</button></div>
+ <div class="scanner ${regional?'regional':''}">
+  <svg class="scanLines" viewBox="0 0 360 264" preserveAspectRatio="none" aria-hidden="true">
+   <path d="M27 12H12V27M333 12H348V27M12 237V252H27M348 237V252H333" fill="none" stroke="#e5f3ff" stroke-width="2.5"/>
+   <path d="M98 68H119L143 74 M262 68H241L217 74 ${regional?'M98 195H134L162 180M262 195H226L198 180M99 130H116L180 95':'M98 155H116L158 133M262 155H244L202 133'}" stroke="#31f6cb" fill="none" stroke-width="1.1"/>
+   <g fill="#36ffd3">${[[98,68],[262,68],[98,regional?195:155],[262,regional?195:155],...(regional?[[99,130]]:[])].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.5"/>`).join('')}</g>
+  </svg>
+  ${bodyMesh(regional?key:'')}${regionKeys.map(k=>`<button class="bodyHit hit-${k}" aria-label="Suivre la zone · ${bodyLabels[k]}" onclick="selectBody('${k}')"></button>`).join('')}
+  ${keys.map(readout).join('')}
+ </div>
+ ${last?bodyTrend(rows,key):'<p class="help">Ajoute ta première mesure pour suivre ton évolution.</p>'}
+ <button class="btn measure" onclick="openBodyEntry()">${icon('plus',20)} Nouvelle mesure</button>
+ ${last?`<button class="link editScan" onclick="openBodyEntry('${last.date}')">Compléter ou modifier le ${fmtDate(last.date)} ${icon('more',16)}</button>`:''}
+ ${!b.heightCm?`<div class="card">${height}</div>`:''}
+ ${entries.length?'<div class="eyebrow">Historique</div>':''}
+ ${entries.slice().reverse().map(e=>`<div class="litem"><button class="editEntry" onclick="openBodyEntry('${e.date}')"><b>${fmtDate(e.date)} ${e.weight!=null?' · '+human(e.weight)+' kg':''}</b>
+ <small>${[e.fat!=null?'Graisse '+human(e.fat)+' %':'',e.muscle!=null?'Muscle '+human(e.muscle)+' '+bodyUnit(e,'muscle'):'',e.regions&&Object.keys(e.regions).length?'Zones renseignées':''].filter(Boolean).join(' · ')||'Modifier'}</small></button>
+ <button class="delx" aria-label="Supprimer la mesure du ${fmtDate(e.date)}" onclick="deleteBody('${e.date}')">×</button></div>`).join('')}
+ ${b.heightCm?`<hr class="sep"><button class="btn ghost sm" onclick="changeHeight()">Modifier ma taille (${b.heightCm} cm)</button>`:''}`
+}
+function setHeight(){const v=Number(document.getElementById('hcm').value);
+  if(!Number.isFinite(v)||v<100||v>250){toast('Taille invalide');return;}db.body.heightCm=v;save();render();}
+function changeHeight(){const v=prompt('Ta taille en cm',db.body.heightCm);
+  const n=Number(v);if(n>=100&&n<=250){db.body.heightCm=n;save();render();}}
+function openBodyEntry(date){
+ const row=db.body.entries.find(e=>e.date===(date||todayISO()));
+ const field=(k,id,label)=>`<label class="fld"><span>${label}</span><input id="${id}" type="number" step="any" min="0" inputmode="decimal" value="${bodyValue(row,k)??''}" placeholder="—"></label>`;
+ openSheet(`<h2>${row?'Compléter la mesure':'Nouvelle mesure'}</h2>
+ <label class="fld"><span>Date</span><input type="date" id="bDate" value="${date||todayISO()}" onchange="refillBody(this)"></label>
+ <div class="bodyFields">${field('weight','bW','Poids (kg)')}${field('fat','bF','Masse grasse (%)')}${field('muscle','bM','Masse musculaire')}
+ <label class="fld"><span>Unité du muscle</span><select id="bMU"><option value="kg">kg</option><option value="%" ${row&&row.muscle!=null&&bodyUnit(row,'muscle')==='%'?'selected':''}>%</option></select></label></div>
+ <details class="zones" ${regionKeys.includes(state.corpsMetric)||row?.regions?'open':''}><summary>Muscle par zone · kg ${icon('more',17)}</summary>
+ <div class="bodyFields">${regionKeys.map(k=>field(k,k,bodyLabels[k])).join('')}</div></details>
+ <p class="desc">Renseigne uniquement les valeurs mesurées. Les champs laissés vides conservent les valeurs déjà saisies à cette date.</p>
+ <button class="btn" onclick="saveBody()">Enregistrer</button>`)
+}
+function refillBody(input){
+ const date=input.value;
+ if(db.body.entries.some(e=>e.date===date)&&confirm('Des mesures existent déjà pour cette date. Les charger dans le formulaire ?'))openBodyEntry(date)
 }
 function saveBody(){
-  const date=document.getElementById('bDate').value||todayISO();
-  const w=pf('bW'),f=pf('bF'),m=pf('bM');
-  const mu=document.getElementById('bMU').value;
-  if(w==null&&f==null&&m==null){toast('Saisis au moins une valeur');return;}
-  db.body.entries=db.body.entries.filter(e=>e.date!==date);
-  db.body.entries.push({date,weight:w,fat:f,muscle:m,muscleUnit:mu});
-  save();closeSheet();render();toast('Mesure enregistrée');
+ const date=document.getElementById('bDate').value;
+ if(!date||!Number.isFinite(dayIndex(date)))return toast('Vérifie la date');
+ const prev=db.body.entries.find(e=>e.date===date);
+ const w=pf('bW'),f=pf('bF'),m=pf('bM'),mu=document.getElementById('bMU').value;
+ const regs=Object.fromEntries(regionKeys.map(k=>[k,pf(k)]).filter(([,n])=>n!=null));
+ if(w==null&&f==null&&m==null&&!Object.keys(regs).length)return toast('Saisis au moins une valeur');
+ if(w!=null&&w<=0||f!=null&&(f<0||f>100)||m!=null&&(m<0||mu==='%'&&m>100)||Object.values(regs).some(v=>v<0))return toast('Vérifie les mesures');
+ const entry={...prev,date,weight:w??prev?.weight??null,fat:f??prev?.fat??null,muscle:m??prev?.muscle??null,muscleUnit:m==null?prev?.muscleUnit??'%':mu};
+ if(Object.keys(regs).length)entry.regions={...prev?.regions,...regs};
+ db.body.entries=db.body.entries.filter(e=>e.date!==date);
+ db.body.entries.push(entry);state.bodyDate=date;state.bodyRange=0;
+ if(!prev&&w==null&&m==null&&f==null)state.corpsMetric=Object.keys(regs)[0];
+ save();closeSheet();render();toast('Mesure enregistrée');
 }
 function pf(id){const v=document.getElementById(id).value.trim();
-  if(!v)return null;const n=parseFloat(v.replace(',','.'));return isNaN(n)?null:n;}
+  if(!v)return null;const n=Number(v.replace(',','.'));return Number.isFinite(n)?n:null;}
 function deleteBody(date){if(!confirm('Supprimer cette mesure ?'))return;
-  db.body.entries=db.body.entries.filter(e=>e.date!==date);save();render();}
+  db.body.entries=db.body.entries.filter(e=>e.date!==date);state.bodyDate=null;save();render();}
+
 
 /* ============================================================
    CHART SVG (autonome, hors-ligne)
@@ -1517,8 +1597,10 @@ function deleteBody(date){if(!confirm('Supprimer cette mesure ?'))return;
 function chartSVG(series){
   if(series.length<2)return`<p class="faint small" style="text-align:center;margin:30px 0">Au moins 2 points nécessaires pour la courbe.</p>`;
   const gid='chart-'+state.tab;
-  const W=320,H=170,padL=8,padR=8,padT=14,padB=22;
-  const xs=(i)=>padL+(i/(series.length-1))*(W-padL-padR);
+  const W=320,H=state.tab==="corps"?117:170,padL=39,padR=8,padT=14,padB=22;
+  const startDay=dayIndex(series[0].date),days=dayIndex(series.at(-1).date)-startDay;
+  const byDate=state.tab==='corps'&&days>0;
+  const xs=(i)=>padL+(byDate?(dayIndex(series[i].date)-startDay)/days:i/(series.length-1))*(W-padL-padR);
   const vals=series.map(s=>s.v);
   let mn=Math.min(...vals),mx=Math.max(...vals);
   if(mn===mx){mn-=1;mx+=1;}const span=mx-mn;
@@ -1531,7 +1613,7 @@ function chartSVG(series){
     grid+=`<line class="grid" x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}"/>`;}
   // x labels (premier, milieu, dernier)
   const labIdx=series.length===2?[0,1]:[0,Math.floor((series.length-1)/2),series.length-1];
-  let xlab='';[...new Set(labIdx)].forEach(i=>{const anchor=i===0?'start':i===series.length-1?'end':'middle';
+  let xlab='';[...new Set(labIdx)].forEach(i=>{if(i>0&&i<series.length-1&&(xs(i)<padL+56||xs(i)>W-padR-56))return;const anchor=i===0?'start':i===series.length-1?'end':'middle';
     xlab+=`<text class="lbl" x="${xs(i).toFixed(1)}" y="${H-6}" text-anchor="${anchor}">${fmtShort(series[i].date)}</text>`;});
   const dots=series.map((s,i)=>`<circle class="dot" cx="${xs(i).toFixed(1)}" cy="${ys(s.v).toFixed(1)}" r="${i===series.length-1?4:2.5}"/>`).join('');
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
@@ -1539,8 +1621,8 @@ function chartSVG(series){
       <stop offset="0" stop-color="var(--accent)" stop-opacity=".35"/>
       <stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
     ${grid}<path class="area" style="fill:url(#${gid})" d="${area}"/><path class="line" d="${line}"/>${dots}${xlab}
-    <text class="lbl" x="${padL}" y="${padT-3}">${mx}</text>
-    <text class="lbl" x="${padL}" y="${H-padB}">${mn}</text>
+    <text class="lbl" x="0" y="${padT+3}">${human(mx)}</text>
+    <text class="lbl" x="0" y="${H-padB}">${human(mn)}</text>
   </svg>`;
 }
 
@@ -1572,7 +1654,9 @@ function validBackup(d){
  const id=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]+$/.test(x);
  const date=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x);
  return Array.isArray(d.sessions)&&Array.isArray(d.templates)&&Array.isArray(d.body?.entries)
-  &&num(d.body.heightCm)&&d.body.entries.every(b=>date(b.date)&&[b.weight,b.fat,b.muscle].every(num)&&[undefined,null,'%','kg'].includes(b.muscleUnit))
+  &&num(d.body.heightCm)&&d.body.entries.every(b=>date(b.date)&&[b.weight,b.fat,b.muscle].every(num)&&[undefined,null,'%','kg'].includes(b.muscleUnit)
+     &&(b.regions===undefined||(b.regions&&typeof b.regions==='object'&&!Array.isArray(b.regions)
+     &&Object.entries(b.regions).every(([k,v])=>regionKeys.includes(k)&&Number.isFinite(v)&&v>=0))))
   &&d.templates.every(t=>id(t.id)&&Array.isArray(t.exercises)&&t.exercises.every(e=>typeof e.name==='string'&&num(e.load)&&num(e.targetSets)&&(!e.targetSets||Number.isInteger(e.targetSets)&&e.targetSets>0&&e.targetSets<=500)))
   &&d.sessions.every(s=>id(s.id)&&date(s.date)&&Array.isArray(s.entries)&&s.entries.every(e=>typeof e.name==='string'&&Array.isArray(e.sets)&&e.sets.every(x=>num(x.reps)&&num(x.weight))))
   &&[d.exerciseLib,d.programVersions].every(x=>x===undefined||Array.isArray(x)&&x.every(s=>typeof s==='string'))

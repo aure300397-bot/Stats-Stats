@@ -353,3 +353,52 @@ test('progression : distinguer lest, poids du corps et mouvement partagé entre 
     assert.equal(a.value('state.input.weight'),expected);
   }
 });
+
+test('corps : la silhouette reste accessible avant la première pesée',()=>{
+ const a=boot();
+ a.run('go("corps");selectBody("armR")');
+ assert.match(a.element('v-corps').innerHTML,/Bras droit/);
+ assert.match(a.element('v-corps').innerHTML,/Nouvelle mesure/);
+ assert.equal(a.value('bodyValue({}, "imc")'),null);
+});
+test('corps : compléter une mesure par zone sans écraser les autres données',()=>{
+ const a=boot(historical);
+ a.run('go("corps");openBodyEntry("2026-07-15")');
+ a.element('bDate').value='2026-07-15';
+ a.element('armL').value='4.4';
+ a.element('legR').value='10.1';
+ a.run('saveBody();selectBody("armL")');
+ assert.deepEqual(a.stored().body.entries,[{...historical.body.entries[0],regions:{armL:4.4,legR:10.1}}]);
+ assert.equal(a.value('validBackup(db)'),true);
+ assert.match(a.element('v-corps').innerHTML,/4,4/);
+ const b=boot(a.stored());
+ assert.equal(b.value('bodyValue(db.body.entries[0],"legR")'),10.1);
+ b.run('db.body.entries[0].regions.legR="abc"');
+ assert.equal(b.value('validBackup(db)'),false);
+});
+test('corps : périodes et unités de muscle sont séparées',()=>{
+ const a=boot(historical);
+ a.run('db.body.entries.push({date:"2026-07-18",muscle:81,muscleUnit:"%"},{date:"2026-07-21",muscle:65.7,muscleUnit:"kg"})');
+ assert.deepEqual(a.value('bodyData(db.body.entries,"muscle").series.map(x=>x.v)'),[65.2,65.7]);
+ a.run('state.bodyRange=7');
+ assert.equal(a.value('bodyData(db.body.entries,"muscle").series.length'),2);
+ a.run('db.body.entries.push({date:"2026-07-22",weight:81})');
+ assert.equal(a.value('bodyData(db.body.entries,"muscle").series.length'),1);
+ a.run('state.bodyDate="2026-07-18";go("corps");selectBody("muscle")');
+ assert.match(a.element('v-corps').innerHTML,/81 % le 18/);
+ assert.doesNotMatch(a.element('v-corps').innerHTML,/NaN/);
+});
+test('corps : enregistrer, corriger et supprimer une mesure',()=>{
+ const a=boot(historical);
+ a.run('go("corps")');
+ for(const [id,value] of Object.entries({bDate:"2026-07-16",bW:"81.25",bM:"66",bMU:"kg",bF:"14.1",torso:"32"}))a.element(id).value=value;
+ a.run('saveBody()');
+ assert.equal(a.value('bodyValue(db.body.entries[1],"imc")'),23.7);
+ a.element('bW').value="81.5";
+ a.run('saveBody()');
+ assert.equal(a.stored().body.entries.length,2);
+ assert.equal(a.stored().body.entries[1].weight,81.5);
+ assert.equal(a.value('validBackup(db)'),true);
+ a.run('deleteBody("2026-07-16")');
+ assert.deepEqual(a.stored().body,historical.body);
+});

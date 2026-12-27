@@ -1,12 +1,12 @@
-/* Stats, Stats — cache hors ligne et mise à jour choisie par l’utilisateur. */
-const CACHE = 'stats-stats-v4-progression';
+/* Stats Stats — cache hors ligne et mise à jour choisie par l’utilisateur. */
+const CACHE = 'stats-stats-v5-scan';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './icon-192.png',
-  './icon-512.png',
-  './apple-touch-icon.png'
+  './icon-192.png?v=5',
+  './icon-512.png?v=5',
+  './apple-touch-icon.png?v=5'
 ];
 
 self.addEventListener('install', e => {
