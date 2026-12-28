@@ -123,7 +123,7 @@ test('nutrition : les menus et portions sont consultables sans suivi de la conso
   assert.ok(k>2970&&k<3030&&p>=155&&p<=165&&l<90&&g>380);
  }
  assert.doesNotMatch(app.element('v-seance').innerHTML,/kcal aujourd/);
- for(const [i,count] of [[0,10],[1,11],[2,30]]){
+ for(const [i,count] of [[0,12],[1,11],[2,30],[3,12]]){
   app.run('state.foodTab='+i+';go("nutrition")');
   const html=app.element('v-nutrition').innerHTML;
   assert.equal((html.match(/class="dish"/g)||[]).length,count);
@@ -593,7 +593,7 @@ test('profil et menus propres à chaque appareil, le poids de départ ne crée p
  a.run('profileSheet()');
  for(const [k,v] of Object.entries({name:'Sam',weight:'67',height:'167',aim:'Endurance',age:'34',protein:'110'}))a.element('profile-'+k).value=v;
  a.run('saveProfile();state.foodTab=2;go("nutrition")');
- assert.match(a.element('v-nutrition').innerHTML,/110 g de protéines/);
+ assert.match(a.element('v-nutrition').innerHTML,/110 g<\/strong>de protéines/);
  assert.equal(a.run('planned(0).length'),4);
  assert.equal(a.run('db.body.heightCm'),167);
  assert.equal(a.run('db.body.entries.length'),0);
@@ -1048,7 +1048,7 @@ test('Réglages v18 • Garmin au premier plan sur les deux profils, avant et ap
   const a=boot(null,{saved:[['statsstats.space.v1',id]],search:'?vue=connexions&v=16',hostname:'example.test'});
   const panel=a.element('sheet');
   assert.ok(panel.classList.contains('show'));
-  assert.match(panel.innerHTML,/v18\.2/);
+  assert.match(panel.innerHTML,/v18\.3/);
   assert.match(panel.innerHTML,/Connecter Garmin/);
   assert.match(panel.innerHTML,/Connecter Withings/);
   assert.ok(panel.innerHTML.indexOf('Connecter Garmin')<panel.innerHTML.indexOf('Modifier les prénoms'));
@@ -1388,3 +1388,83 @@ test('Garmin v18.2 • absence de référence, historique insuffisant et secours
  assert.equal(a.run('formCardio({avg:130,duration:3600},pulseReferences({garmin:g},now),[])'),null)
  a.element('pulseMax').value='188';a.element('pulseRest').value='';a.run('savePulse()');assert.deepEqual(a.value('db.pulse'),{max:188})
 })
+
+test('nutrition v18.3 : menus selon le profil et le type de journée, plats partagés',()=>{
+ const mass=boot(),recomp=boot(null,{hash:'#recomposition'});
+ for(const a of [mass,recomp]){
+  assert.notDeepEqual(a.value("planned(0,'training')"),a.value("planned(0,'rest')"));
+  for(const day of ['training','rest'])for(let i=0;i<5;i++){
+   const keys=a.value(`planned(${i},'${day}')`);
+   assert.equal(keys.length,a.run('recomp')?4:6);
+   for(const k of keys)assert.equal(a.run(`validPortions(${k},mealPortions(${k},'${day}'))`),true);
+  }
+  a.run('go("nutrition");selectFoodTab(3)');
+  assert.equal((a.element('v-nutrition').innerHTML.match(/class="dish"/g)||[]).length,12);
+  assert.match(a.element('v-nutrition').innerHTML,/Mêmes plats et ingrédients/);
+ }
+ assert.deepEqual(mass.value('sharedMeals'),recomp.value('sharedMeals'));
+ assert.notDeepEqual(mass.value('mealPortions(13)'),recomp.value('mealPortions(13)'));
+ assert.deepEqual(Object.keys(mass.value('mealPortions(13)')).sort(),Object.keys(recomp.value('mealPortions(13)')).sort());
+ assert.equal(mass.run('nutritionProtein()'),160);assert.equal(recomp.run('nutritionProtein()'),100);
+ assert.equal(mass.run('nutritionEnergy()'),null);assert.equal(recomp.run('nutritionEnergy()'),null);
+});
+test('nutrition v18.3 : repères et portions par journée, sauvegardés et resynchronisables',()=>{
+ const a=boot(null,{hash:'#recomposition'});
+ a.run('go("nutrition");nutritionSettings()');
+ for(const [k,v] of Object.entries({protein:'112',training:'2200',rest:'2100'}))a.element('nut-'+k).value=v;
+ a.run('saveNutritionSettings();selectFoodTab(2);portionSheet(13,2)');
+ const initial=a.value('mealPortions(13)');
+ for(const [i,v] of Object.values(initial).entries())a.element('food'+i).value=String(v);
+ a.element('food0').value='245';a.run('savePortions()');
+ assert.equal(a.run('mealPortions(13).rice'),245);
+ assert.equal(a.run("mealPortions(13,'rest').rice"),initial.rice);
+ assert.equal(a.run('nutritionProtein()'),112);
+ assert.match(a.element('v-nutrition').innerHTML,/2[\s\u202f]200 kcal/);
+ a.run("selectFoodDay('rest');portionSheet(13)");
+ for(const [i,v] of Object.values(initial).entries())a.element('food'+i).value=String(v);
+ a.element('food0').value='190';a.run('savePortions()');
+ assert.equal(a.run('mealPortions(13).rice'),190);
+ assert.equal(a.run("mealPortions(13,'training').rice"),245);
+ assert.equal(a.run("nutritionEnergy('rest')"),2100);
+ assert.equal(a.run('validBackup(db)'),true);
+ assert.equal(a.run('checkedJournal(JSON.stringify(db)).nutrition.energy.rest'),2100);
+ assert.equal(a.run('Object.hasOwn(partnerSummary(db),"nutrition")'),false);
+ assert.equal(a.run('Object.hasOwn(partnerSummary(db),"profile")'),false);
+ const b=boot(null,{saved:a.dump()});
+ assert.equal(b.run("mealPortions(13,'training').rice"),245);
+ assert.equal(b.run("mealPortions(13,'rest').rice"),190);
+ assert.equal(b.run('nutritionProtein()'),112);
+ b.run('go("nutrition");portionSheet(13);resetPortions()');
+ assert.equal(b.run('mealPortions(13).rice'),initial.rice);
+ assert.equal(b.run("mealPortions(13,'rest').rice"),190);
+ const mass=boot(null,{saved:[...b.dump().filter(([k])=>k!=='statsstats.space.v1'),['statsstats.space.v1','mass']]});
+ assert.equal(mass.run('nutritionEnergy()'),null);
+ assert.equal(mass.run('nutritionProtein()'),160);
+ assert.equal(mass.run('mealPortions(13).rice'),200);
+});
+test('nutrition v18.3 : refus des repères et portions mal formés, aucune modification involontaire',()=>{
+ const a=boot();
+ a.run('go("nutrition");nutritionSettings()');a.element('nut-protein').value='160';a.element('nut-training').value='-1';a.run('saveNutritionSettings()');
+ assert.equal(a.run('db.nutrition===undefined'),true);
+ for(const n of [{energy:{other:2000}},{energy:{rest:-1}},{portions:{training:{13:{rice:200}}}},{portions:{rest:{['__proto__']:{}}}},{portions:{rest:{999:{rice:123}}}}])assert.equal(a.run(`validNutrition(JSON.parse(${JSON.stringify(JSON.stringify(n))}))`),false);
+ a.run('portionSheet(13)');
+ for(let i=0;i<4;i++)a.element('food'+i).value='0';
+ a.run('savePortions()');assert.equal(a.run('db.nutrition===undefined'),true);
+ a.element('food0').value='250';a.run('refreshMeal();closeSheet()');
+ assert.equal(a.run('mealPortions(13).rice'),200);
+ assert.equal(a.run('db.nutrition===undefined'),true);
+});
+test('nutrition v18.3 : tendances datées, échantillons suffisants, pas de mélange des unités ni ajustement des repères',()=>{
+ const a=boot();
+ a.run(`db.body.entries=[
+  ...['2026-12-01','2026-12-02','2026-12-03'].map(date=>({date,weight:80,fat:20,muscle:60,muscleUnit:'kg'})),
+  ...['2026-12-16','2026-12-17','2026-12-18'].map(date=>({date,weight:81,fat:19,muscle:61,muscleUnit:'kg'})),
+  {date:'2026-12-19',muscle:70,muscleUnit:'%'},{date:'2026-12-31',weight:99}];
+ db.garmin={activities:[{id:'a',date:'2026-12-22'},{id:'a',date:'2026-12-22'},{id:'b',date:'2026-12-20'},{id:'c',date:'2026-12-31'}]};`);
+ const out=a.value("nutritionTrend(db,'2026-12-28')");
+ assert.deepEqual(out,{weight:1,fat:-1,muscle:1,activities:1,latestActivity:'2026-12-22',latestMeasure:'2026-12-19'});
+ assert.equal(a.run('db.nutrition===undefined'),true);
+ assert.equal(a.run('nutritionEnergy()'),null);
+ a.run('db.body.entries=db.body.entries.slice(1)');
+ assert.equal(a.run("nutritionTrend(db,'2026-12-28').weight"),null);
+});

@@ -2,6 +2,16 @@
 
 Application mobile autonome de musculation et nutrition. [Ouvrir la version GitHub Pages](https://aure300397-bot.github.io/Stats-Stats/).
 
+## v18.3 · Nutrition individualisée
+
+Dans **Nutrition**, choisis **Entraînement** ou **Repos** : chaque profil dispose d'exemples de menus distincts, de recettes et de quantités de référence adaptées à son programme. Les menus sont des idées de repas, non des prescriptions d'apports journaliers. L'onglet **À deux** donne accès aux mêmes plats sur les deux profils, avec les quantités propres à chacun ; les déjeuners et dîners des menus de même numéro suivent également cette logique.
+
+Touche **Modifier** pour renseigner ton propre repère protéique et, facultativement, un repère énergétique pour chaque type de journée. Les repères protéiques existants (100 g et 160 g par défaut selon le programme) restent modifiables. Aucune cible énergétique n'est déduite automatiquement des mesures ou de l'activité. Touche un plat, ajuste les ingrédients, puis **Mémoriser mes portions** : le choix, propre au profil et au type de journée, est conservé et les totaux des menus se recalculent. **Rétablir les portions proposées** efface seulement cette personnalisation.
+
+Le volet **Mes tendances et mon activité** compare des moyennes corporelles de deux périodes consécutives de 14 jours, avec au moins trois dates par période et par mesure. Le muscle n'est affiché en kg que si les mesures sont exprimées en kg. Le nombre d'activités Garmin importées sur sept jours ne représente pas nécessairement toute l'activité. Ces observations n'ajustent ni les repères ni les portions. Aucun suivi de l'ingestion n'est ajouté.
+
+Les réglages et portions sont facultatifs dans les sauvegardes JSON existantes, synchronisés avec le journal privé du profil lorsqu'il est connecté, mais jamais inclus dans la consultation du partenaire. Aucun changement de base Supabase n'est requis.
+
 ## v18.2 · Fréquences cardiaques Garmin
 
 La synchronisation Garmin importe la fréquence au repos du jour et jusqu’à 28 jours antérieurs, ainsi que la FC maximale configurée dans les zones générales Garmin (jamais le pic d’activité). À partir de 7 dates antérieures valides, la médiane des 28 derniers jours sert de référence. Les valeurs automatiques priment, les champs manuels sont des secours indépendants. Une référence maximale Garmin conservée reste utilisable pendant 42 jours après son dernier import. Sans paire cohérente, l’estimation de charge repose sur l’historique des séances comparables. Les données restent propres au profil et aux sauvegardes privées existantes ; les références ne sont pas ajoutées au résumé partagé du partenaire.
@@ -128,7 +138,7 @@ Les colonnes reconnues alimentent les courbes de poids, de masse grasse, muscula
 
 ## Nutrition
 
-L’onglet contient dix collations, onze repas et cinq menus journaliers. Les quantités sont ajustables temporairement sur chaque fiche pour recalculer les valeurs estimées. Les menus affichent les totaux des portions de référence. Aucun suivi quotidien. Le filtre des collations à 5 g de lipides maximum reste disponible.
+L’onglet propose des collations, repas, cinq menus pour chaque type de journée et des plats communs. Chaque fiche permet de mémoriser les portions pour son propre profil et de recalculer les valeurs estimées et les totaux des menus. Aucun suivi quotidien de la consommation. Le filtre des collations à 5 g de lipides maximum reste disponible. Voir les nouveautés v18.3 ci-dessus.
 
 ## Données et mises à jour
 

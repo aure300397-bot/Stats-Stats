@@ -293,6 +293,12 @@ details[open]>summary svg{transform:rotate(90deg)}
 .dishGrid .dish .row{width:100%}.dish .plus{background:none;color:var(--accent);padding:3px}
 .menuList{max-width:620px;margin:auto}.menuList .eyebrow{margin-top:16px}
 #v-nutrition .dish strong{color:var(--up)}
+.nutritionGoal{margin-bottom:14px}.nutritionGoal .row{align-items:flex-start;gap:12px}.nutritionGoal .chip{flex-shrink:0;margin:0}.nutritionGoal .eyebrow{margin-bottom:5px}
+.nutritionGoal .duoMetrics{padding-bottom:2px}.nutritionGoal .duoMetrics strong,.nutTrend strong{color:inherit}
+.nutritionDay{margin:0 0 12px}.nutritionDay button{min-height:44px}
+.nutritionContext{margin:0 0 15px}.nutritionContext summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;gap:8px}.nutritionContext summary::-webkit-details-marker{display:none}.nutTrend{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.nutTrend strong{font-size:21px}
+.foodtabs button{padding-inline:6px;min-width:0}
+
 .deviceGroup{border:1px solid #26476b;border-radius:16px;background:linear-gradient(115deg,#10264a,#08192e);margin:10px 0 16px}
 .deviceGroup section{padding:14px 14px 4px}.deviceGroup section+section{border-top:1px solid #26476b}
 .deviceTop{display:flex;align-items:center;justify-content:space-between;gap:8px}.deviceTop b{font-size:17px}
@@ -695,7 +701,7 @@ const firstVisit=!selectedSpace&&!guestRoute&&!hasMain&&!hasRecomp&&!/^#(withing
 function transferable(){
  if(paired||!hasMain||hasRecomp||recomp||initialRoute.startsWith('#garmin')||initialRoute.startsWith('#withings'))return false;
  const d=readLocal(journalKey('mass'));
- return !!(d?.profile?.name&&!d.sessions?.length&&!d.body?.entries?.length&&!d.garmin&&!d.journal&&
+ return !!(d?.profile?.name&&!d.sessions?.length&&!d.body?.entries?.length&&!d.garmin&&!d.journal&&!d.nutrition&&
   !readLocal('statsstats.guided.v1')&&!readLocal('statsstats.garmin.v1')&&!readLocal('statsstats.withings.v1'))
 }
 const awaitingChoice=guestBlocked||firstVisit||transferable();
@@ -1293,7 +1299,7 @@ const SEED_TEMPLATES=recomp?recompProgram():[
   {"id": "mass-3", "day": "Jeudi", "name": "Haut B", "focus": "Tractions et développé incliné", "exercises": [{"name": "Tractions", "targetSets": 3, "targetReps": "6–10", "rest": "2–3 min", "load": 0, "hint": "Poids du corps ou +2,5 kg", "label": "Tractions strictes", "bodyweight": true}, {"name": "Développé incliné haltères", "targetSets": 3, "targetReps": "8–12", "rest": "2–3 min", "load": 28, "hint": "28–30 kg / main"}, {"name": "Rowing avec poitrine appuyée", "targetSets": 3, "targetReps": "8–12", "rest": "2 min", "load": 50, "hint": "50 kg", "label": "Rowing poitrine en appui"}, {"name": "Dips lestés", "targetSets": 2, "targetReps": "8–12", "rest": "2 min", "load": 0, "hint": "Poids du corps", "label": "Dips aux barres parallèles", "bodyweight": true}, {"name": "Élévations latérales", "targetSets": 3, "targetReps": "12–18", "rest": "75 s", "load": 10, "hint": "10–12 kg / main"}, {"name": "Curl marteau haltères", "targetSets": 2, "targetReps": "8–12", "rest": "75 s", "load": 16, "hint": "16 kg / main"}, {"name": "Triceps au-dessus de la tête", "targetSets": 2, "targetReps": "10–15", "rest": "75 s", "load": null, "hint": "Poulie, à calibrer"}, {"name": "Crunch lesté machine", "targetSets": 2, "targetReps": "12–15", "rest": "60 s", "load": 90, "hint": "90 kg", "label": "Crunch à la machine"}], "notes": "Aux tractions strictes, valide 3 × 10 avant d’ajouter 2,5 kg. Pour les dips, ajoute du lest après 2 × 12 maîtrisées."},
   {"id": "mass-4", "day": "Samedi", "name": "Bas B", "focus": "Ischio-jambiers et travail unilatéral", "exercises": [{"name": "RDL (soulevé roumain)", "targetSets": 3, "targetReps": "8–12", "rest": "2–3 min", "load": 60, "hint": "60 kg", "label": "Soulevé de terre roumain"}, {"name": "Fentes bulgares", "targetSets": 3, "targetReps": "8–12", "rest": "2 min", "load": 0, "hint": "Par jambe, sans lest au départ", "bodyweight": true}, {"name": "Leg curl machine (ischios)", "targetSets": 3, "targetReps": "10–15", "rest": "90 s", "load": 77, "hint": "77 kg", "label": "Leg curl machine"}, {"name": "Leg extension (quads)", "targetSets": 2, "targetReps": "10–15", "rest": "90 s", "load": 81, "hint": "81–90 kg", "label": "Leg extension"}, {"name": "Mollets assis", "targetSets": 3, "targetReps": "12–18", "rest": "90 s", "load": 55, "hint": "55 kg"}, {"name": "Rear Delt", "targetSets": 2, "targetReps": "10–15", "rest": "75 s", "load": 45, "hint": "45 kg", "label": "Rear Delt · Oiseau machine"}, {"name": "Relevés de jambes", "targetSets": 2, "targetReps": "10–15", "rest": "60 s", "load": 0, "hint": "Poids du corps", "bodyweight": true}], "notes": "Commence les fentes à gauche et reproduis les répétitions à droite. Repose-toi après les deux côtés."}
 ];
-const FOODS={"banane": ["Banane", "g", 90, 1, 20, 0.3], "compote": ["Compote sans sucres ajoutés", "g", 54, 0.2, 12, 0], "pain": ["Pain de campagne", "g", 265, 9, 52, 1.5], "confiture": ["Confiture", "g", 250, 0.3, 61, 0], "skyr": ["Skyr nature 0 %", "g", 60, 10, 4, 0.2], "chocolat noir": ["Chocolat noir", "g", 580, 8, 35, 43], "lait": ["Lait demi-écrémé", "ml", 46, 3.3, 4.8, 1.6], "avoine": ["Flocons d’avoine", "g", 372, 13, 59, 7], "miel": ["Miel", "g", 320, 0, 80, 0], "galettes de riz": ["Galettes de riz", "g", 385, 8, 81, 3], "raisins secs": ["Raisins secs", "g", 310, 3, 72, 0.5], "muesli": ["Muesli nature", "g", 365, 10, 65, 6], "amandes": ["Amandes", "g", 625, 21, 8, 54], "cooked": ["Poulet cuit", "g", 155, 29, 0, 4.3], "houmous": ["Houmous", "g", 245, 7, 14, 17], "tomates": ["Tomates cerises", "g", 20, 1, 3, 0.2], "tortilla": ["Tortillas", "g", 317, 8.5, 53, 8.1], "thon": ["Thon au naturel égoutté", "g", 115, 26, 0, 1.2], "avocat": ["Avocat", "g", 190, 2, 3, 18], "rice": ["Riz cuit", "g", 150, 3, 31, 1.5], "veggies": ["Légumes vapeur", "g", 45, 2, 6, 1], "pesto": ["Pesto", "g", 460, 5, 6, 46], "bagel": ["Bagel", "g", 265, 10, 50, 2.4], "fish": ["Sardines égouttées", "g", 200, 24, 0, 11.5], "emmental": ["Emmental", "g", 380, 28, 0, 29], "carottes râpées": ["Carottes râpées", "g", 40, 0.8, 7.6, 0.2], "pâtes": ["Pâtes sèches", "g", 355, 12.5, 72, 1.5], "saumon": ["Saumon cru", "g", 205, 20, 0, 14], "raviolis": ["Raviolis frais", "g", 260, 11, 37, 7.5], "coulis": ["Coulis de tomate", "g", 32, 1.5, 5, 0.3], "parmesan": ["Parmesan", "g", 400, 33, 0, 29], "semoule": ["Semoule sèche", "g", 355, 12, 72, 1.5], "huile": ["Huile d’olive", "g", 900, 0, 0, 100], "œuf": ["Œufs", "unité", 73, 6.3, 0.4, 5], "soupe": ["Soupe de légumes", "ml", 40, 1, 6, 1.3], "riz": ["Riz cru", "g", 355, 7.5, 79, 0.9], "cacahuète": ["Beurre de cacahuète", "g", 615, 26, 12, 50]};
+const FOODS={"banane": ["Banane", "g", 90, 1, 20, 0.3], "compote": ["Compote sans sucres ajoutés", "g", 54, 0.2, 12, 0], "pain": ["Pain de campagne", "g", 265, 9, 52, 1.5], "confiture": ["Confiture", "g", 250, 0.3, 61, 0], "skyr": ["Skyr nature 0 %", "g", 60, 10, 4, 0.2], "chocolat noir": ["Chocolat noir", "g", 580, 8, 35, 43], "lait": ["Lait demi-écrémé", "ml", 46, 3.3, 4.8, 1.6], "avoine": ["Flocons d’avoine", "g", 372, 13, 59, 7], "miel": ["Miel", "g", 320, 0, 80, 0], "galettes de riz": ["Galettes de riz", "g", 385, 8, 81, 3], "raisins secs": ["Raisins secs", "g", 310, 3, 72, 0.5], "muesli": ["Muesli nature", "g", 365, 10, 65, 6], "amandes": ["Amandes", "g", 625, 21, 8, 54], "cooked": ["Poulet cuit", "g", 155, 29, 0, 4.3], "houmous": ["Houmous", "g", 245, 7, 14, 17], "tomates": ["Tomates cerises", "g", 20, 1, 3, 0.2], "tortilla": ["Tortillas", "g", 317, 8.5, 53, 8.1], "thon": ["Thon au naturel égoutté", "g", 115, 26, 0, 1.2], "avocat": ["Avocat", "g", 190, 2, 3, 18], "rice": ["Riz cuit", "g", 150, 3, 31, 1.5], "veggies": ["Légumes vapeur", "g", 45, 2, 6, 1], "pesto": ["Pesto", "g", 460, 5, 6, 46], "bagel": ["Bagel", "g", 265, 10, 50, 2.4], "fish": ["Sardines égouttées", "g", 200, 24, 0, 11.5], "emmental": ["Emmental", "g", 380, 28, 0, 29], "carottes râpées": ["Carottes râpées", "g", 40, 0.8, 7.6, 0.2], "pâtes": ["Pâtes sèches", "g", 355, 12.5, 72, 1.5], "saumon": ["Saumon cru", "g", 205, 20, 0, 14], "raviolis": ["Raviolis frais", "g", 260, 11, 37, 7.5], "coulis": ["Coulis de tomate", "g", 32, 1.5, 5, 0.3], "parmesan": ["Parmesan", "g", 400, 33, 0, 29], "semoule": ["Semoule sèche", "g", 355, 12, 72, 1.5], "huile": ["Huile d’olive", "g", 900, 0, 0, 100], "œuf": ["Œufs", "unité", 73, 6.3, 0.4, 5], "soupe": ["Soupe de légumes", "ml", 40, 1, 6, 1.3], "riz": ["Riz cru", "g", 355, 7.5, 79, 0.9], "cacahuète": ["Beurre de cacahuète", "g", 615, 26, 12, 50], "pomme":["Pomme","g",52,0.3,12,0.2], "fruits rouges":["Fruits rouges","g",45,1,8,0.5], "yaourt":["Yaourt nature","g",65,4,5,3], "lentilles":["Lentilles cuites","g",115,9,16,0.5], "quinoa":["Quinoa cuit","g",120,4.4,21,1.9]};
 const RECIPES=[
   ["Banane et compote", {"banane": 120, "compote": 100}, ""],
   ["Tartines de confiture", {"pain": 100, "confiture": 30}, ""],
@@ -1307,7 +1313,7 @@ const RECIPES=[
   ["Tartines et lait", {"pain": 120, "confiture": 30, "lait": 250}, ""],
   ["Skyr, compote et chocolat", {"skyr": 200, "chocolat noir": 20, "compote": 100}, ""],
   ["Sandwich poulet et houmous", {"pain": 130, "cooked": 80, "houmous": 50, "tomates": 80}, "Tartine le pain de houmous, puis ajoute poulet et tomates."],
-  ["Deux wraps au thon", {"tortilla": 120, "thon": 100, "avocat": 60, "tomates": 80}, "Répartis les ingrédients sur deux tortillas."],
+  ["Wraps au thon", {"tortilla": 120, "thon": 100, "avocat": 60, "tomates": 80}, "Répartis les ingrédients sur les tortillas."],
   ["Riz au poulet et pesto", {"rice": 200, "cooked": 130, "veggies": 100, "pesto": 25}, "Réchauffe le riz, les légumes et le poulet. Incorpore le pesto."],
   ["Bagel aux sardines", {"bagel": 120, "fish": 100, "houmous": 40, "tomates": 80}, "Garnis le bagel avec les sardines et le houmous."],
   ["Sandwich poulet et emmental", {"pain": 130, "cooked": 100, "emmental": 30, "carottes râpées": 80}, "Garnis le pain. Les carottes sont nature."],
@@ -1315,67 +1321,183 @@ const RECIPES=[
   ["Riz au saumon", {"rice": 225, "saumon": 150, "veggies": 100}, "Fais cuire le saumon et réchauffe les accompagnements."],
   ["Raviolis à la tomate", {"raviolis": 230, "coulis": 100, "parmesan": 15}, "Après cuisson des raviolis, mélange le tout dans la casserole."],
   ["Semoule au poulet", {"semoule": 100, "cooked": 100, "veggies": 100, "huile": 15}, "Fais gonfler la semoule à l’eau chaude puis ajoute le reste."],
-  ["Œufs à la coque et soupe", {"pain": 130, "œuf": 3, "soupe": 250}, "Fais cuire les œufs et réchauffe la soupe."]
+  ["Œufs à la coque et soupe", {"pain": 130, "œuf": 3, "soupe": 250}, "Fais cuire les œufs et réchauffe la soupe."],
+  ["Bol avoine, skyr et fruits", {"avoine":60,"skyr":200,"banane":120,"fruits rouges":100,"amandes":20}, "Mélange les flocons, le skyr et les fruits."],
+  ["Tartines aux œufs et fruit", {"pain":100,"œuf":2,"tomates":100,"pomme":150,"yaourt":150}, "Fais cuire les œufs et sers avec les tartines et le fruit."],
+  ["Yaourt, pomme et amandes", {"yaourt":200,"pomme":150,"amandes":25}, "À préparer en quelques minutes."],
+  ["Tartines au houmous et carottes", {"pain":60,"houmous":65,"carottes râpées":120}, "Tartine le pain et sers avec les carottes."],
+  ["Bol de lentilles, riz et poulet", {"lentilles":170,"rice":200,"cooked":130,"veggies":150,"huile":15}, "Mélange tous les ingrédients et assaisonne."],
+  ["Quinoa au saumon et légumes", {"quinoa":220,"saumon":160,"veggies":150,"huile":15}, "Fais cuire le saumon et réchauffe les accompagnements."]
 ];
 
 // kcal, protéines, glucides, lipides. Les œufs sont comptés à l’unité.
 const nutrient=['Énergie','Protéines','Glucides','Lipides'];
 const nf=n=>Math.round(n).toLocaleString('fr-FR');
 const decimal=n=>Number(n.toFixed(1)).toLocaleString('fr-FR');
-const sections=['Collations','Repas','Menus'];
+const sections=['Collations','Repas','Menus','À deux'];
+const foodDays=['training','rest'];
+const foodDayLabel={training:'Entraînement',rest:'Repos'};
+const sharedMeals=[11,12,13,14,15,16,17,18,19,20,25,26];
+// Portions de cuisine indicatives, pas un calcul des besoins individuels.
+// Les mêmes plats et ingrédients restent disponibles dans les deux profils.
+const recompPortions={
+  11:{pain:100,cooked:100,houmous:50,tomates:120},
+  12:{tortilla:100,thon:100,avocat:60,tomates:120},
+  13:{rice:180,cooked:130,veggies:200,pesto:25},
+  14:{bagel:100,fish:100,houmous:40,tomates:120},
+  15:{pain:100,cooked:100,emmental:30,'carottes râpées':150},
+  16:{'pâtes':85,cooked:120,pesto:25,tomates:160},
+  17:{rice:180,saumon:150,veggies:200},
+  18:{raviolis:220,coulis:180,parmesan:20},
+  19:{semoule:85,cooked:120,veggies:200,huile:15},
+  20:{pain:100,'œuf':3,soupe:350},
+  25:{lentilles:170,rice:150,cooked:100,veggies:200,huile:12},
+  26:{quinoa:180,saumon:130,veggies:200,huile:12}
+};
 function totalValues(rows){return nutrient.map((_,i)=>rows.reduce((n,r)=>n+r[i],0))}
 function values(portions){
  return totalValues(Object.entries(portions).map(([k,v])=>FOODS[k].slice(2).map(n=>n*v/(k==='œuf'?1:100))))
 }
 function portionList(r){return Object.entries(r).map(([k,v])=>`${FOODS[k][0]} ${decimal(v)} ${FOODS[k][1]}${k==='œuf'&&v>1?'s':''}`).join(' · ')}
 function macros(v){return `<div class="macros">${v.slice(1).map((n,i)=>`<span><i></i>${['P','G','L'][i]} ${decimal(n)} g</span>`).join('')}</div>`}
-function planned(i){return recomp?[7,11+i,[2,0,5,8,10][i],16+i]:[7,8,11+i,9,16+i,10]}
-function dishCard(i){
- const [title,r]=RECIPES[i],v=values(r);
- return `<button class="dish" onclick="portionSheet(${esc(JSON.stringify(i))})">
+function foodDay(){return foodDays.includes(state.foodDay)?state.foodDay:'training'}
+function nutritionData(data=db){return data.nutrition||{}}
+function referencePortions(key,mode=recomp){return structuredClone(mode&&recompPortions[key]||RECIPES[key][1])}
+function mealPortions(key,day=foodDay(),data=db,mode=recomp){
+ const custom=nutritionData(data).portions?.[day]?.[key];
+ return structuredClone(custom||referencePortions(key,mode))
+}
+function validPortions(key,parts){
+ if(!Number.isInteger(key)||!RECIPES[key]||!parts||typeof parts!=='object'||Array.isArray(parts))return false;
+ const fields=Object.keys(RECIPES[key][1]),keys=Object.keys(parts);
+ return keys.length===fields.length&&fields.every(k=>Object.hasOwn(parts,k)&&Number.isFinite(parts[k])&&parts[k]>=0&&parts[k]<=(k==='œuf'?100:10000))&&Object.values(parts).some(v=>v>0)
+}
+function validNutrition(n){
+ if(!n||typeof n!=='object'||Array.isArray(n)||Object.keys(n).some(k=>!['energy','portions'].includes(k)))return false;
+ if(n.energy!==undefined&&(!n.energy||typeof n.energy!=='object'||Array.isArray(n.energy)||Object.entries(n.energy).some(([k,v])=>!foodDays.includes(k)||!(v===null||Number.isInteger(v)&&v>0&&v<=10000))))return false;
+ if(n.portions!==undefined&&(!n.portions||typeof n.portions!=='object'||Array.isArray(n.portions)||Object.entries(n.portions).some(([day,items])=>!foodDays.includes(day)||!items||typeof items!=='object'||Array.isArray(items)||Object.entries(items).some(([k,p])=>String(Number(k))!==k||!validPortions(Number(k),p)))))return false;
+ return true
+}
+function nutritionProtein(data=db,mode=recomp){return data.profile?.protein??(mode?100:160)}
+function nutritionEnergy(day=foodDay(),data=db){return nutritionData(data).energy?.[day]??null}
+function nutritionSettings(){
+ const field=(id,label,v,max)=>`<label class="fld"><span>${label}</span><input id="${id}" type="number" min="1" max="${max}" step="1" inputmode="numeric" placeholder="Non renseigné" value="${v??''}"></label>`;
+ openSheet(`<h2>Mes repères nutritionnels</h2><p class="desc">${esc(displayName(activeSpace))} · Réglages privés. Renseigne un repère d’énergie si tu en as déjà déterminé un ; sinon laisse le champ vide.</p>
+ ${field('nut-protein','Protéines (g / jour)',nutritionProtein(),500)}
+ ${field('nut-training','Énergie · entraînement (kcal / jour)',nutritionEnergy('training'),10000)}
+ ${field('nut-rest','Énergie · repos (kcal / jour)',nutritionEnergy('rest'),10000)}
+ <p class="help">Aucune cible énergétique n’est calculée automatiquement. Les valeurs sont des repères personnels, pas des limites de consommation. Laisse les protéines vides pour revenir au repère initial. Le repos aussi demande de l’énergie.</p>
+ <button class="btn" onclick="saveNutritionSettings()">Enregistrer mes repères</button>`)
+}
+function saveNutritionSettings(){
+ const read=id=>{const s=document.getElementById(id).value.trim();return s===''?null:Number(s.replace(',','.'))};
+ const protein=read('nut-protein'),training=read('nut-training'),rest=read('nut-rest');
+ const n={...nutritionData(),energy:{training,rest}};
+ if(protein!=null&&(!Number.isInteger(protein)||protein<1||protein>500)||!validNutrition(n))return toast('Vérifie les valeurs saisies.');
+ const before=db.nutrition,previous=db.profile;
+ db.nutrition=n;db.profile={name:names[activeSpace]||'',aim:'',...db.profile,protein};
+ try{save()}catch{if(before===undefined)delete db.nutrition;else db.nutrition=before;if(previous===undefined)delete db.profile;else db.profile=previous;return toast('Stockage insuffisant. Les repères n’ont pas été modifiés.')}
+ closeSheet();renderNutrition();toast('Repères enregistrés')
+}
+// Les déjeuners et dîners de même numéro restent communs au couple.
+function planned(i,day='training',mode=recomp){
+ const breakfast=mode?(day==='training'?[21,22,21,22,21][i]:[22,21,22,21,22][i]):7;
+ const lunch=11+i,dinner=16+i;
+ if(mode)return [breakfast,lunch,(day==='training'?[23,2,5,8,10]:[24,23,2,10,5])[i],dinner];
+ return day==='training'?[7,8,lunch,9,dinner,10]:[7,[2,6,5,8,23][i],lunch,[24,3,8,23,9][i],dinner,10]
+}
+function selectFoodDay(day){if(!foodDays.includes(day))return;state.foodDay=day;state.foodMenu=null;state.lean=false;renderNutrition()}
+function selectFoodTab(tab){if(!Number.isInteger(tab)||tab<0||tab>=sections.length)return;state.foodTab=tab;state.foodMenu=null;state.lean=false;renderNutrition()}
+function dishCard(i,menu=null){
+ const [title]=RECIPES[i],r=mealPortions(i),v=values(r);
+ return `<button class="dish" onclick="portionSheet(${i},${menu??'null'})">
  <div class="row between"><b>${title}</b><strong>${nf(v[0])} kcal</strong></div>
  <small>${portionList(r)}</small><div class="row between">${macros(v)}<span class="plus">${icon('more',18)}</span></div></button>`
 }
 function foodList(){
- const tab=state.foodTab||0;
+ const tab=state.foodTab||0,day=foodDay();
  if(tab===2)return Array.from({length:5},(_,i)=>{
- const keys=planned(i),v=totalValues(keys.map(k=>values(RECIPES[k][1])));
- return `<details class="panel template"><summary><div><b>Menu ${i+1} · ${nf(v[0])} kcal</b><small>${RECIPES[11+i][0]} + ${RECIPES[16+i][0]}</small>${macros(v)}</div>${icon('more')}</summary>
- ${keys.map((k,j)=>`<div class="eyebrow">${(recomp?['Matin','Déjeuner','Goûter','Dîner']:['Matin','Pause','Déjeuner','Goûter','Dîner','Dessert'])[j]}</div>${dishCard(k)}`).join('')}
+ const keys=planned(i,day),v=totalValues(keys.map(k=>values(mealPortions(k,day))));
+ return `<details class="panel template"${state.foodMenu===i?' open':''} ontoggle="if(this.open)state.foodMenu=${i};else if(state.foodMenu===${i})state.foodMenu=null"><summary><div><b>Menu ${i+1} · ${nf(v[0])} kcal</b><small>${RECIPES[11+i][0]} + ${RECIPES[16+i][0]}</small>${macros(v)}</div>${icon('more')}</summary>
+ ${keys.map((k,j)=>`<div class="eyebrow">${(recomp?['Matin','Déjeuner','Goûter','Dîner']:['Matin','Pause','Déjeuner','Goûter','Dîner','Dessert'])[j]}</div>${dishCard(k,i)}`).join('')}
  </details>`
  }).join('');
- const keys=tab===1?[7,...RECIPES.map((_,i)=>i).slice(11)]:[0,1,2,3,4,5,6,8,9,10];
- return keys.filter(k=>!state.lean||values(RECIPES[k][1])[3]<=5).map(dishCard).join('')||'<p class="help">Aucun résultat avec ce filtre.</p>'
+ const keys=tab===3?sharedMeals:tab===1?(recomp?[21,22,7,...sharedMeals]:[7,...sharedMeals.slice(0,10)]):(recomp?[23,24,2,5,8,10,0,1,3,4,6,9]:[0,1,2,3,4,5,6,8,9,10,23,24]);
+ return keys.filter(k=>!state.lean||values(mealPortions(k,day))[3]<=5).map(k=>dishCard(k)).join('')||'<p class="help">Aucun résultat avec ce filtre.</p>'
+}
+// Compare deux fenêtres non chevauchantes comprenant au moins 3 dates chacune.
+// Pas d'interprétation normative, ni d'ajustement à partir des variations de la balance.
+function nutritionTrend(data=db,today=todayISO()){
+ const end=dayIndex(today),rows=(data.body?.entries||[]).filter(r=>dayIndex(r.date)<=end&&dayIndex(r.date)>end-28);
+ const metric=get=>{
+  const sample=(start,finish)=>Object.values(Object.fromEntries(rows.filter(r=>dayIndex(r.date)>end-start&&dayIndex(r.date)<=end-finish&&Number.isFinite(get(r))).map(r=>[r.date,get(r)])));
+  const recent=sample(14,0),prior=sample(28,14);
+  const mean=v=>v.reduce((a,b)=>a+b,0)/v.length;
+  return recent.length>=3&&prior.length>=3?Math.round((mean(recent)-mean(prior))*10)/10:null
+ };
+ const activities=(data.garmin?.activities||[]).filter(a=>dayIndex(a.date)<=end&&dayIndex(a.date)>end-7);
+ return {weight:metric(r=>r.weight),fat:metric(r=>r.fat),muscle:metric(r=>r.muscleUnit==='kg'?r.muscle:null),activities:new Set(activities.map(a=>a.id)).size,
+  latestActivity:activities.map(a=>a.date).sort().at(-1)||null,latestMeasure:rows.filter(r=>[r.weight,r.fat,r.muscle].some(Number.isFinite)).map(r=>r.date).sort().at(-1)||null}
+}
+function nutritionContext(){
+ const t=nutritionTrend(),delta=(n,u)=>n==null?'—':(n>0?'+':'')+human(n)+' '+u;
+ return `<details class="card nutritionContext"><summary><b>Mes tendances et mon activité</b> ${icon('more',18)}</summary>
+ <p class="help">Mesures corporelles (Withings ou saisies) · moyenne des 14 derniers jours comparée aux 14 jours précédents.</p>
+ <div class="duoMetrics nutTrend"><span><strong>${delta(t.weight,'kg')}</strong>Poids</span><span><strong>${delta(t.fat,'pts')}</strong>Masse grasse (%)</span><span><strong>${delta(t.muscle,'kg')}</strong>Muscle (kg)</span></div>
+ <p class="help">${t.latestMeasure?'Dernière mesure récente : '+fmtDate(t.latestMeasure)+'. ':''}${[t.weight,t.fat,t.muscle].every(n=>n==null)?'Pas encore assez de mesures comparables (3 dates par période et par indicateur).':'Les mesures de composition peuvent fluctuer d’un jour à l’autre.'}</p>
+ <p class="help">${t.activities?'Garmin · '+t.activities+' activité'+(t.activities>1?'s':'')+' importée'+(t.activities>1?'s':'')+' sur 7 jours (dernière : '+fmtDate(t.latestActivity)+').':'Aucune activité Garmin importée sur les 7 derniers jours ; cela ne signifie pas que tu n’as pas été active ou actif.'}</p>
+ <p class="help">Repères pour faire le point sur l’alimentation et la récupération : les cibles et portions ne changent jamais automatiquement selon ces données.</p></details>`
 }
 function renderNutrition(){
- const tab=state.foodTab||0;
- document.getElementById('v-nutrition').innerHTML=pageHead('Nutrition','Idées de repas et de collations')+`
- ${recomp||db.profile?.protein?`<section class="card refGoal"><b>${human(db.profile?.protein??(recomp?100:160))} g de protéines par jour</b><small>Repère modifiable dans ton profil. Les menus sont des idées à ajuster selon ta faim et ton activité.</small></section>`:''}
- <div class="seg foodtabs">${sections.map((s,i)=>`<button aria-pressed="${tab===i}" class="${i===tab?'on':''}" onclick="state.foodTab=${i};state.lean=false;renderNutrition()">${s}</button>`).join('')}</div>
+ const tab=state.foodTab||0,day=foodDay(),energy=nutritionEnergy(day);
+ document.getElementById('v-nutrition').innerHTML=pageHead('Nutrition',esc(displayName(activeSpace)))+`
+ <section class="card refGoal nutritionGoal"><div class="row between"><div><div class="eyebrow">Mon objectif</div><b>${recomp?'Recomposition · force et endurance':'Prise de masse musculaire'}</b></div><button class="chip" onclick="nutritionSettings()">Modifier</button></div>
+ <div class="duoMetrics"><span><strong>${human(nutritionProtein())} g</strong>de protéines / jour</span><span><strong>${energy==null?'—':nf(energy)+' kcal'}</strong>Énergie · ${foodDayLabel[day].toLowerCase()}</span></div>
+ <small>${db.profile?.aim?esc(db.profile.aim)+' · ':''}${recomp?'Repas variés et réguliers pour accompagner le renforcement et l’endurance.':'Repas réguliers et suffisamment nourrissants pour accompagner la progression.'} Repères modifiables, portions à ajuster selon tes besoins et ta faim.</small></section>
+ <div class="seg nutritionDay" role="group" aria-label="Type de journée">${foodDays.map(d=>`<button class="${day===d?'on':''}" aria-pressed="${day===d}" onclick="selectFoodDay('${d}')">${foodDayLabel[d]}</button>`).join('')}</div>
+ ${nutritionContext()}
+ <div class="seg foodtabs">${sections.map((s,i)=>`<button aria-pressed="${tab===i}" class="${i===tab?'on':''}" onclick="selectFoodTab(${i})">${s}</button>`).join('')}</div>
  ${tab===0?`<button class="chip ${state.lean?'on':''}" aria-pressed="${!!state.lean}" onclick="state.lean=!state.lean;renderNutrition()">≤ 5 g de lipides ${state.lean?'✓':''}</button>`:''}
- <p class="help">${['Touche une collation pour ajuster les portions.','Repas rapides, une cuisson maximum. Riz et poulet pesés cuits.','Cinq journées types. Ouvre un menu pour ajuster les portions.'][tab]}</p>
+ <p class="help">${['Idées de collations. Touche une recette pour mémoriser tes quantités.','Repas rapides, portions modifiables. Riz et poulet pesés cuits.','Cinq exemples de menus, pas des prescriptions. Ajuste ou complète les repas selon tes besoins ; les totaux se recalculent après enregistrement.','Mêmes plats et ingrédients pour cuisiner ensemble. Chacun retrouve ses propres portions sur son profil. Les réglages de l’autre ne sont pas consultables ici.'][tab]}</p>
  <div class="macros legend"><span><i></i>P · Protéines</span><span><i></i>G · Glucides</span><span><i></i>L · Lipides</span></div>
  <div class="${tab===2?'menuList':'dishGrid'}">${foodList()}</div>
  <p class="help">Valeurs nutritionnelles estimées pour les quantités indiquées.</p>`
 }
-function portionSheet(key){
- const [name,portions,tip]=RECIPES[key];
- state.foodEdit={key,name,fields:Object.keys(portions)};
- openSheet(`<h2>${name}</h2><p class="desc">${tip} Ajuste les quantités pour recalculer les valeurs de cette portion.</p>
+function portionSheet(key,menu=null){
+ if(!RECIPES[key])return;
+ const [name,,tip]=RECIPES[key],day=foodDay(),portions=mealPortions(key,day);
+ state.foodEdit={key,name,day,menu,fields:Object.keys(portions)};
+ openSheet(`<h2>${name}</h2><p class="desc">${esc(displayName(activeSpace))} · ${foodDayLabel[day]}. ${tip} Ajuste les quantités pour recalculer les valeurs de cette portion.</p>
  ${Object.entries(portions).map(([k,v],i)=>`<label class="quantity"><b>${FOODS[k][0]}</b><input type="number" min="0" step="any" inputmode="decimal" id="food${i}" value="${v}" oninput="refreshMeal()"><span>${FOODS[k][1]}</span></label>`).join('')}
- <div id="preview"></div><button class="btn" onclick="closeSheet()">Fermer</button>`);refreshMeal()
+ <div id="preview"></div><button class="btn" onclick="savePortions()">Mémoriser mes portions</button>
+ <button class="link" onclick="resetPortions()">Rétablir les portions proposées</button>
+ <button class="link" onclick="closeSheet()">Fermer sans enregistrer</button>`);refreshMeal()
 }
 function foodRecord(){
+ if(!state.foodEdit)return null;
  const {key,name,fields}=state.foodEdit;
  const nums=fields.map((_,i)=>pf('food'+i));
- if(nums.some(n=>n==null||!Number.isFinite(n)||n<0)||!nums.some(n=>n>0))return null;
  const portions=Object.fromEntries(fields.map((k,i)=>[k,nums[i]]));
- return {key,name,portions,values:values(portions)}
+ return validPortions(key,portions)?{key,name,portions,values:values(portions)}:null
 }
 function refreshMeal(){
  const r=foodRecord();
  document.getElementById('preview').innerHTML=r?`<b>${nf(r.values[0])} kcal</b>${macros(r.values)}`:'Indique les quantités (0 pour retirer un ingrédient).'
 }
+function storePortions(parts){
+ const edit=state.foodEdit;
+ if(!edit||!foodDays.includes(edit.day)||parts!==null&&!validPortions(edit.key,parts))return false;
+ const previous=db.nutrition,next=structuredClone(nutritionData());
+ next.portions??={};next.portions[edit.day]??={};
+ if(parts===null)delete next.portions[edit.day][edit.key];
+ else next.portions[edit.day][edit.key]=parts;
+ if(!validNutrition(next))return false;
+ db.nutrition=next;
+ try{save()}catch{if(previous===undefined)delete db.nutrition;else db.nutrition=previous;toast('Stockage insuffisant. Aucune modification enregistrée.');return false}
+ state.foodMenu=edit.menu;closeSheet();renderNutrition();return true
+}
+function savePortions(){const r=foodRecord();if(!r)return toast('Vérifie les quantités.');if(storePortions(r.portions))toast('Portions mémorisées pour ce profil et ce type de journée')}
+function resetPortions(){if(storePortions(null))toast('Portions proposées rétablies')}
 
 // Silhouette interactive. La droite du sujet se trouve à gauche de l’écran.
 function bodyMesh(zone='',hero=false){
@@ -1471,7 +1593,7 @@ function settingButtons(){return `<div class="actions">
  <button class="btn ghost" onclick="document.getElementById('chooseDB').click()">Importer une sauvegarde</button>
  <button class="btn ghost" onclick="closeSheet();checkAppUpdate(true)">Vérifier les mises à jour</button></div>`}
 function settings(){
- openSheet(`<h2>Réglages <small class="muted small">v18.2</small></h2>${profilePanel()}${cloudLink()}
+ openSheet(`<h2>Réglages <small class="muted small">v18.3</small></h2>${profilePanel()}${cloudLink()}
  <div class="eyebrow">Connexions</div>
  <div class="deviceGroup">${deviceSettings('Garmin')}${deviceSettings('Withings')}</div>
  <div class="row between"><b>Profils</b>${linked()?'':'<button class="link" onclick="nameProfiles()">Modifier les prénoms</button>'}</div>
@@ -2567,6 +2689,7 @@ function validBackup(d){
  const date=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x);
  return matchesSpace(d)
   &&(d.photo===undefined||validPhoto(d.photo))
+  &&(d.nutrition===undefined||validNutrition(d.nutrition))
   &&(d.profile===undefined||d.profile&&typeof d.profile.name==='string'&&typeof d.profile.aim==='string'&&[d.profile.age,d.profile.weight,d.profile.protein].every(num))
   &&(d.garmin===undefined||validGarmin(d.garmin))
   &&Array.isArray(d.sessions)&&Array.isArray(d.templates)&&Array.isArray(d.body?.entries)
