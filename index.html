@@ -626,22 +626,43 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 /* ============================================================
    STATS, STATS — suivi musculation (stockage 100% local)
    ============================================================ */
-// Un espace par navigateur. La première installation du programme complémentaire
-// utilise son propre journal, ses brouillons et ses préférences de synchronisation.
+// Le choix précède le chargement du journal, la reprise et toute synchronisation.
 const spaceKey='statsstats.space.v1';
 const initialRoute=window.location.hash||'';
-const guestRoute=['#recomposition','#withings-enable-recomp'].includes(initialRoute);
-function occupied(){
- const raw=localStorage.getItem('statsstats.db.v1');
- if(!raw)return false;
- try{
-  const d=JSON.parse(raw);
-  return !!(d.sessions?.length||d.body?.entries?.length||d.body?.heightCm||d.profile||d.templates?.some(t=>!/^mass-[1-4]$/.test(t.id))||JSON.parse(localStorage.getItem('statsstats.guided.v1'))||JSON.parse(localStorage.getItem('statsstats.withings.v1'))?.enabled)
- }catch{return true}
+const guestHash=h=>['#recomposition','#withings-enable-recomp'].includes(h);
+const guestRoute=guestHash(initialRoute)||/(?:^|[?&])profil=recomposition(?:&|$)/.test(window.location.search||'');
+const selectedSpace=localStorage.getItem(spaceKey);
+const hasMain=!!localStorage.getItem('statsstats.db.v1');
+const hasRecomp=!!localStorage.getItem('statsstats.db.v1.recomp');
+const guestBlocked=guestRoute&&selectedSpace!=='recomp'&&(hasMain||selectedSpace==='mass');
+const firstVisit=!selectedSpace&&!guestRoute&&!hasMain&&!hasRecomp&&!/^#(withings|garmin)-/.test(initialRoute);
+const awaitingChoice=guestBlocked||firstVisit;
+const recomp=guestRoute||selectedSpace==='recomp'||(!selectedSpace&&!hasMain&&hasRecomp);
+const activeSpace=recomp?'recomp':'mass';
+const guestURL='./index.html?profil=recomposition';
+function chooseSpace(space){
+ if(state.session)return toast('Termine ta séance avant de changer de programme.');
+ const enable=space==='recomp'&&window.location.hash==='#withings-enable-recomp';
+ try{localStorage.setItem(spaceKey,space)}
+ catch{return toast('Stockage indisponible. Réessaie dans Chrome.')}
+ window.location.replace(space==='recomp'?guestURL+(enable?'#withings-enable-recomp':''):'./index.html')
 }
-const guestBlocked=guestRoute&&localStorage.getItem(spaceKey)!=='recomp'&&occupied();
-if(guestRoute&&!guestBlocked)localStorage.setItem(spaceKey,'recomp');
-const recomp=localStorage.getItem(spaceKey)==='recomp';
+function showSpaceChoice(){
+ document.getElementById('tabs').style.display='none';
+ document.getElementById('v-seance').innerHTML=`<div class="card" style="max-width:480px;margin:24px auto">
+ <div class="eyebrow">Stats Stats · Bienvenue</div>
+ <h2>${guestBlocked?'Activer Recomposition sur ce téléphone ?':'Choisis ton programme'}</h2>
+ <p class="help">${guestBlocked?'Le journal Prise de masse reste enregistré séparément. Aucune séance, charge ou mesure ne sera copiée.':'Tu pourras changer de programme dans Réglages. Chaque programme garde son propre journal sur cet appareil.'}</p>
+ <button class="btn" onclick="chooseSpace('recomp')">Activer Recomposition</button>
+ <p class="help">Haut · Bas · Complet · Cardio en option</p>
+ ${guestBlocked?'':`<button class="btn ghost" onclick="chooseSpace('mass')">Activer Prise de masse</button>
+ <p class="help">Haut A · Bas A · Haut B · Bas B</p>`}</div>`;
+}
+function changeSpace(){
+ if(state.session)return toast('Termine ta séance avant de changer de programme.');
+ const next=recomp?'Prise de masse':'Recomposition';
+ if(confirm('Activer '+next+' sur ce téléphone ? Les deux journaux restent séparés. Tes données actuelles seront conservées.'))chooseSpace(recomp?'mass':'recomp')
+}
 const localScope=recomp?'.recomp':'';
 const DB_KEY='statsstats.db.v1'+localScope;
 const goalTitle=()=>recomp?'Recomposition':'Prise de masse';
@@ -940,6 +961,7 @@ function settingButtons(){return `<div class="actions">
  <button class="btn ghost" onclick="closeSheet();checkAppUpdate(true)">Vérifier les mises à jour</button></div>`}
 function settings(){
  openSheet(`<h2>Réglages</h2>${profilePanel()}
+ <button class="btn ghost" onclick="changeSpace()">Activer ${recomp?'Prise de masse':'Recomposition'}</button>
  <button class="btn" onclick="cycleSettings()">Cycle · Semaine ${cycleWeek()} sur 11</button>
  ${recomp?'':`<label class="recToggle">Questions de récupération et RIR<input type="checkbox" ${db.recQuestions===false?'':'checked'} onchange="db.recQuestions=this.checked;save();render()"></label>`}
  <div class="eyebrow">Connexions</div>
@@ -1024,7 +1046,7 @@ function renderSeance(){
  </article>
  <div class="pickers">${list.map(t=>`<button aria-pressed="${t===chosen}" onclick="state.pick='${t.id}';renderSeance()"><small>${t.optional?'Option':esc(planDay(t).slice(0,3))} ${log.some(s=>s.templateId===t.id)?'✓':''}</small>${esc(t.name)}</button>`).join('')}</div>`:'';
  el.innerHTML=`<div class="row between homehead"><div class="ttl">Entraînement</div>${weekBadge()}</div>
- <div class="board"><div>${recomp||db.profile?profilePanel():''}${hero}
+ <div class="board"><div>${profilePanel()}${hero}
  <div class="row between caption"><h2>Au programme</h2><button class="link" onclick="go('prog')">Modifier ${icon('more',15)}</button></div>
  ${chosen?`<div class="panel">${exerciseRows(chosen)}</div>`:''}
  ${others.map(t=>`<button class="recent" onclick="startSession('${escAttr(t.id)}')"><div><b>${esc(t.name)}</b><small>${esc(templateSummary(t))}</small></div>${icon('play',16)}</button>`).join('')}
@@ -1076,13 +1098,18 @@ function seedProgram(){
   db.programVersions.push(PROGRAM_VERSION);
   db.seeded=true;save();
 }
-let db=load();
-seedProgram();
+let db=awaitingChoice?structuredClone(DEFAULT_DB):load();
+if(!awaitingChoice){
+ seedProgram();
+ if(selectedSpace!==activeSpace)localStorage.setItem(spaceKey,activeSpace)
+}
 let state={tab:'seance',session:null,statsEx:'Développé couché barre',statsMetric:'1rm',corpsMetric:'weight'};
 
 function load(){
   try{const raw=localStorage.getItem(DB_KEY);if(!raw)return structuredClone(DEFAULT_DB);
-    const d=JSON.parse(raw);return Object.assign(structuredClone(DEFAULT_DB),d);}
+    const d=JSON.parse(raw);
+    if(!matchesSpace(d))throw Error('Journal incompatible avec le programme choisi');
+    return Object.assign(structuredClone(DEFAULT_DB),d);}
   catch(e){document.getElementById('v-seance').textContent='Stockage inaccessible. Réouvre cette page sur ton navigateur habituel sans effacer tes données.';throw e;}
 }
 function save(){localStorage.setItem(DB_KEY,JSON.stringify(db));}
@@ -2007,11 +2034,16 @@ function exportData(){
   a.download=(recomp?'stats-stats-recomposition-':'stats-stats-sauvegarde-')+todayISO()+'.json';a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Sauvegarde exportée');
 }
+function matchesSpace(d){
+ if(!recomp)return d.mode===undefined||d.mode==='mass';
+ return d.mode==='recomp'&&!d.garmin&&Array.isArray(d.templates)&&Array.isArray(d.sessions)
+  &&!d.templates.some(t=>/^mass-/.test(t.id))&&!d.sessions.some(s=>/^mass-/.test(s.templateId))
+}
 function validBackup(d){
  const num=x=>x==null||Number.isFinite(x);
  const id=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]+$/.test(x);
  const date=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x);
- return (recomp?d.mode==='recomp':d.mode===undefined||d.mode==='mass')
+ return matchesSpace(d)
   &&(d.profile===undefined||d.profile&&typeof d.profile.name==='string'&&typeof d.profile.aim==='string'&&[d.profile.age,d.profile.weight,d.profile.protein].every(num))
   &&(d.garmin===undefined||!recomp&&validGarmin(d.garmin))
   &&Array.isArray(d.sessions)&&Array.isArray(d.templates)&&Array.isArray(d.body?.entries)
@@ -2189,15 +2221,17 @@ async function initScale(){
  let pending;
  try{pending=JSON.parse(localStorage.getItem(SCALE_PENDING))}catch{}
  if(pending&&pending.until<Date.now()){localStorage.removeItem(SCALE_PENDING);pending=null}
- if(!recomp&&['recomposition','withings-enable-recomp'].includes(hash)&&!occupied()&&!guestBlocked&&!state.session&&!hasPendingAppChanges()){
+ if(!recomp&&guestHash(loc.hash)){
+  if(state.session||hasPendingAppChanges())return toast('Termine ta saisie puis ouvre à nouveau le lien Recomposition.');
   window.location.reload();return
  }
- if(hash==='recomposition'||hash==='withings-enable-recomp'&&!recomp||hash==='withings-enable'&&recomp){
+ if(hash==='recomposition'||hash==='withings-enable'&&recomp){
   window.history.replaceState(null,'',loc.pathname+loc.search);
-  if(!recomp||hash!=='recomposition')return toast('Ce navigateur utilise un autre profil. Ouvre le lien sur ton téléphone personnel.');
+  if(hash!=='recomposition')return toast('Ce lien Withings correspond à un autre programme.');
   if(!db.profile&&!state.session)profileSheet();
   return
  }
+ if(!hash&&guestRoute&&!db.profile&&!state.session){profileSheet();return}
  if(!hash.startsWith('withings-')){
   const p=scalePrefs();
   if(p.enabled&&!p.zonesV8&&!p.error&&p.morning&&!p.attempt)scaleUpdate({morning:null,tried:0});
@@ -2237,7 +2271,7 @@ function wireScale(){
  window.addEventListener('hashchange',start);
  window.addEventListener('online',syncDevices);
  document.addEventListener('visibilitychange',()=>{
-  if(document.hidden)return
+  if(document.hidden||spaceChanged())return
   if(!recomp&&state.tab==='stats'&&!hasPendingAppChanges())renderStats()
   syncDevices()
  })
@@ -2801,7 +2835,22 @@ function gDetail(s){
 
 
 if(recomp)document.getElementById('v-seance').classList.add('recomp');
-resume();render();wireScale();
+// Un onglet Chrome et l’icône installée peuvent être ouverts en même temps.
+function spaceChanged(){
+ const next=localStorage.getItem(spaceKey);
+ if(!next||(!awaitingChoice&&next===activeSpace)||(awaitingChoice&&next===selectedSpace))return false;
+ if(hasPendingAppChanges()){toast('Programme modifié. Termine ta saisie puis rouvre l’application.');return true}
+ window.location.replace(next==='recomp'?guestURL:'./index.html');
+ return true
+}
+window.addEventListener('storage',e=>{if(e.key===spaceKey)spaceChanged()});
+window.addEventListener('pageshow',()=>spaceChanged());
+if(awaitingChoice){
+ showSpaceChoice();
+ window.addEventListener('hashchange',()=>window.location.reload())
+}else{
+ resume();render();wireScale()
+}
 
 /* PWA : mise à jour explicite, sans rechargement pendant une saisie. */
 let appRegistrationPromise=null,updateReloadRequested=false;

@@ -75,6 +75,7 @@ test('navigation : version réseau prioritaire puis même copie hors ligne',asyn
   sw.fetchWith(async()=>{throw new Error('offline');});
   assert.equal(await (await sw.dispatch('fetch',{request:request('./')})).text(),'updated app');
   assert.equal(await (await sw.dispatch('fetch',{request:request('index.html')})).text(),'updated app');
+  assert.equal(await (await sw.dispatch('fetch',{request:request('index.html?profil=recomposition')})).text(),'updated app');
 });
 
 test('outil d’import : sa navigation ne remplace pas la copie hors ligne de l’app',async()=>{

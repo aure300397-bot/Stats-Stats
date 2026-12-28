@@ -10,12 +10,13 @@ const key = 'statsstats.db.v1';
 
 function boot(initial, options={}) {
   const storage = new Map(options.saved || (initial ? [[key, JSON.stringify(initial)]] : []));
+  if(!initial&&!options.saved&&!options.fresh&&!options.hash&&!options.search)storage.set('statsstats.space.v1','mass');
   const elements = new Map();
   const element = id => {
     if (!elements.has(id)) {
       const classes=new Set();
       elements.set(id, {
-        innerHTML: '', textContent: '', className: '', value: '', hidden:true,
+        innerHTML: '', style:{}, textContent: '', className: '', value: '', hidden:true,
         classList: {add: x=>classes.add(x),remove: x=>classes.delete(x),contains: x=>classes.has(x)},
       });
     }
@@ -25,7 +26,7 @@ function boot(initial, options={}) {
     structuredClone, btoa, atob, TextDecoder,
     localStorage: {getItem: k => storage.get(k) || null, setItem: (k, v) => storage.set(k, v), removeItem:k=>storage.delete(k)},
     document: {getElementById: element, querySelectorAll: () => [],addEventListener() {}},
-    window: {crypto:require('node:crypto').webcrypto,history:{replaceState(){}},scrollTo() {},addEventListener() {},location:{hash:options.hash||"",reload:options.reload||(()=>{})}},
+    window: {crypto:require('node:crypto').webcrypto,history:{replaceState(){}},scrollTo() {},addEventListener() {},location:{hostname:options.hostname||"",hash:options.hash||"",search:options.search||"",replace:options.replace||(()=>{}),reload:options.reload||(()=>{})}},
     navigator: options.navigator||{},
     setInterval: () => 1, clearInterval() {}, setTimeout: () => 1, clearTimeout() {}, requestAnimationFrame: f => f(),
     confirm: () => true, console,
@@ -550,10 +551,14 @@ test('Body Scan complète les deux cartes et leurs courbes, sans écraser une sa
 });
 
 test('deux téléphones : le programme complémentaire ne remplace jamais un journal existant',()=>{
- const a=boot(historical,{hash:'#recomposition'});
- assert.equal(a.run('recomp'),false);
- assert.deepEqual(a.stored().sessions,historical.sessions);
- assert.equal(a.run('guestBlocked'),true);
+ const blocked=boot(historical,{hash:'#recomposition'});
+ assert.equal(blocked.run('guestBlocked'),true);
+ assert.deepEqual(blocked.stored(),historical);
+ assert.match(blocked.element('v-seance').innerHTML,/Activer Recomposition/);
+ assert.doesNotMatch(blocked.element('v-seance').innerHTML,/Upper A personnalisé|Historique/);
+ assert.equal(blocked.run('db.sessions.length'),0);
+ assert.equal(blocked.run('localStorage.getItem(DB_KEY)'),null);
+ const a=boot(historical);
  const b=boot(null,{hash:'#recomposition'});
  assert.equal(b.run('recomp'),true);
  assert.equal(b.run('localStorage.getItem("statsstats.db.v1")'),null);
@@ -880,3 +885,83 @@ test('Récupération • carte, 12 groupes, détail des mesures et validation de
  assert.equal(a.run('validBackup(db)'),false)
 })
 
+
+test('fiche remplie dans le mauvais programme : confirmation puis réouverture depuis l’icône',()=>{
+ const original=boot();
+ original.run('db.profile={name:"Test",aim:"Endurance"};db.body.heightCm=171;save()');
+ const before=original.stored();
+ let link;
+ const gate=boot(null,{saved:original.dump(),search:'?profil=recomposition',replace:u=>link=u});
+ assert.equal(gate.run('awaitingChoice'),true);
+ assert.doesNotMatch(gate.element('v-seance').innerHTML,/Haut A|Test|Historique/);
+ gate.run("chooseSpace('recomp')");
+ assert.equal(link,'./index.html?profil=recomposition');
+ const app=boot(null,{saved:gate.dump(),search:'?profil=recomposition'});
+ assert.equal(app.run('db.profile'),undefined);
+ assert.equal(app.run('db.body.heightCm'),null);
+ assert.deepEqual(app.stored(),before);
+ const icon=boot(null,{saved:app.dump()});
+ assert.equal(icon.run('recomp'),true);
+ assert.equal(icon.run('db.sessions.length'),0);
+ assert.deepEqual(icon.value('db.templates.map(t=>t.name)'),['Haut','Bas','Complet','Cardio']);
+ assert.ok(icon.run('db.templates.every(t=>t.exercises.every(e=>!e.load))'));
+ assert.deepEqual(icon.stored(),before);
+ assert.equal(icon.run('validBackup({...db,templates:[{id:"mass-1",exercises:[]}]})'),false);
+ assert.equal(icon.run('validBackup({...db,sessions:[{templateId:"mass-1",entries:[]}]})'),false);
+});
+test('première installation sans lien : choix avant la création du journal',()=>{
+ for(const space of ['mass','recomp']){
+  const a=boot(null,{fresh:true});
+  assert.equal(a.run('firstVisit'),true);
+  assert.deepEqual(a.dump(),[]);
+  assert.match(a.element('v-seance').innerHTML,/Choisis ton programme/);
+  a.run('chooseSpace("'+space+'")');
+  const icon=boot(null,{saved:a.dump()});
+  assert.equal(icon.run('activeSpace'),space);
+  assert.equal(icon.run('db.templates.length'),4);
+ }
+});
+test('réglages et retours Withings conservent les deux espaces',()=>{
+ let dest;
+ const a=boot(historical,{replace:u=>dest=u});
+ a.run('settings()');
+ assert.match(a.element('sheet').innerHTML,/Activer Recomposition/);
+ a.run('changeSpace()');
+ assert.equal(dest,'./index.html?profil=recomposition');
+ const b=boot(null,{saved:a.dump(),replace:u=>dest=u});
+ b.run('db.profile={name:"Test",aim:"Objectif"};save();changeSpace()');
+ assert.equal(dest,'./index.html');
+ const c=boot(null,{saved:b.dump()});
+ assert.deepEqual(c.stored().sessions,historical.sessions);
+ const gate=boot(null,{saved:c.dump(),hash:'#withings-enable-recomp',replace:u=>dest=u});
+ gate.run('chooseSpace("recomp")');
+ assert.equal(dest,'./index.html?profil=recomposition#withings-enable-recomp');
+ const again=boot(null,{saved:gate.dump()});
+ assert.equal(again.run('db.profile.name'),'Test');
+ assert.equal(again.run('db.sessions.length'),0);
+});
+test('l’ancien outil public ne contient plus de données ni de code d’import',()=>{
+ const retired=fs.readFileSync(path.join(__dirname,'../add-sessions.html'),'utf8');
+ assert.doesNotMatch(retired,/<script|localStorage|20\d\d-\d\d-\d\d/);
+});
+test('ouverture en ligne puis icône sans paramètre : la nouvelle fiche reste en Recomposition',()=>{
+ const original=boot();
+ original.run('db.profile={name:"Ancienne fiche",aim:"Endurance"};save();localStorage.removeItem(spaceKey)');
+ const web={hostname:'example.test',search:'?profil=recomposition'};
+ const gate=boot(null,{...web,saved:original.dump()});
+ assert.equal(gate.run('guestBlocked'),true);
+ gate.run("chooseSpace('recomp')");
+ const form=boot(null,{...web,saved:gate.dump()});
+ assert.equal(form.run('hasPendingAppChanges()'),true);
+ assert.match(form.element('sheet').innerHTML,/Recomposition/);
+ assert.doesNotMatch(form.element('sheet').innerHTML,/Ancienne fiche/);
+ form.element('profile-name').value='Nouvelle fiche';
+ form.run('saveProfile()');
+ const icon=boot(null,{hostname:web.hostname,saved:form.dump()});
+ assert.match(icon.element('v-seance').innerHTML,/Nouvelle fiche · Recomposition/);
+ assert.doesNotMatch(icon.element('v-seance').innerHTML,/Haut A|Ancienne fiche/);
+ icon.run('go("prog")');
+ assert.match(icon.element('v-prog').innerHTML,/Complet/);
+ assert.doesNotMatch(icon.element('v-prog').innerHTML,/Haut A|Bas B/);
+ assert.deepEqual(icon.stored(),original.stored());
+});

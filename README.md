@@ -4,7 +4,9 @@ Application mobile autonome de musculation et nutrition. [Ouvrir la version GitH
 
 ## Deux programmes, chacun sur son téléphone
 
-Le lien habituel conserve le cycle de prise de masse. Sur un autre téléphone, ouvre [Recomposition](https://aure300397-bot.github.io/Stats-Stats/#recomposition) dans Chrome puis ajoute l’application à l’écran d’accueil. Le profil actif reste mémorisé. La fiche de réglages contient le prénom, l’objectif et les repères personnels. Les données restent locales, sauvegardes comprises. Évite les navigateurs partagés. Ce choix de programme ne donne aucun droit sur le relais privé.
+Au premier lancement, sélectionne ton programme. Sur le téléphone destiné à la [Recomposition](https://aure300397-bot.github.io/Stats-Stats/index.html?profil=recomposition), ouvre ce lien dans Chrome. Si un journal existe déjà, touche **Activer Recomposition**. L’ancien lien fonctionne aussi. L’icône retrouve le choix enregistré dans le même navigateur. Pour corriger une erreur, ouvre **Réglages** et active l’autre programme. Le texte de l’objectif personnel ne change pas le programme.
+
+Chaque programme conserve sa fiche, ses séances, ses charges et ses connexions localement. Aucune donnée n’est copiée au changement. Utilise un téléphone ou un profil de navigateur personnel par personne. Quiconque a accès au même navigateur peut basculer entre ses journaux. Le choix du programme ne donne aucun droit sur le relais privé.
 
 La recomposition propose trois séances de musculation (haut, bas, corps entier) espacées d’un jour et une quatrième séance cardio facultative. Le vélo et la marche inclinée se suivent en minutes. Le cardio facultatif ne modifie ni la rotation ni le nombre de séances de musculation validées. Le jour d’activation sert de départ modifiable. Au premier entraînement, choisis tes propres charges et saisis les séries réellement effectuées. Les propositions suivantes partent de ces résultats. Les cinq exemples de menus associent trois repas et une collation. Les réglages du profil permettent d’adapter le repère protéique.
 
