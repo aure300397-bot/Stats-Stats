@@ -18,7 +18,32 @@ alter table stats_private.journals enable row level security;
 revoke all on stats_private.journals from public, anon, authenticated;
 
 -- Pas d'argument identifiant un autre utilisateur. Aucun droit direct sur les tables.
-create or replace function public.stats_v18(
+create table if not exists stats_private.profiles (
+  slot text primary key check (slot in ('mass','recomp')),
+  account_email text unique not null,
+  first_name text not null,
+  activation_hash bytea
+);
+alter table stats_private.profiles enable row level security;
+revoke all on stats_private.profiles from public,anon,authenticated;
+
+-- Seule la création administrative d'un compte réservé est acceptée.
+create or replace function stats_private.attach_profile()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare selected_slot text;
+begin
+  select slot into selected_slot from stats_private.profiles
+    where account_email=lower(new.email) and activation_hash is not null
+      and slot=(select raw_app_meta_data->>'stats_slot' from auth.users where id=new.id) for update;
+  if selected_slot is null then raise exception 'registration closed'; end if;
+  insert into stats_private.journals (owner_id,slot) values (new.id,selected_slot);
+  update stats_private.profiles set activation_hash=null where slot=selected_slot;
+  return new;
+end $$;
+revoke all on function stats_private.attach_profile() from public,anon,authenticated;
+create constraint trigger stats_account after insert on auth.users deferrable initially deferred for each row execute function stats_private.attach_profile();
+
+create or replace function stats_private.sync_journal(
   action text, profile_slot text, expected bigint default null,
   payload text default null, summary jsonb default null, consent boolean default null
 ) returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -62,10 +87,20 @@ begin
       into partner from stats_private.journals
       where owner_id <> auth.uid() and share_with = auth.uid() and preview is not null;
   end if;
-  return jsonb_build_object('slot',mine.slot,'rev',mine.rev,'sharing',mine.share_with is not null,
+  return jsonb_build_object('first_name',(select first_name from stats_private.profiles where slot=mine.slot),
+    'slot',mine.slot,'rev',mine.rev,'sharing',mine.share_with is not null,
     'changed',mine.changed,'partner',partner,
     'journal',case when action = 'read' then mine.journal end);
 end $$;
+revoke all on function stats_private.sync_journal(text,text,bigint,text,jsonb,boolean) from public,anon,authenticated;
+grant usage on schema stats_private to authenticated;
+grant execute on function stats_private.sync_journal(text,text,bigint,text,jsonb,boolean) to authenticated;
+create or replace function public.stats_v18(
+  action text, profile_slot text, expected bigint default null,
+  payload text default null, summary jsonb default null, consent boolean default null
+) returns jsonb language sql security invoker set search_path='' as $$
+  select stats_private.sync_journal(action,profile_slot,expected,payload,summary,consent);
+$$;
 revoke all on function public.stats_v18(text,text,bigint,text,jsonb,boolean) from public,anon,authenticated;
 grant execute on function public.stats_v18(text,text,bigint,text,jsonb,boolean) to authenticated;
 commit;

@@ -679,7 +679,7 @@ const initialRoute=window.location.hash||'';
 const openConnections=!initialRoute&&/(?:^|[?&])vue=connexions(?:&|$)/.test(window.location.search||'');
 const peopleKey='statsstats.people.v1';
 const slots=['mass','recomp'];
-const labels={mass:'Prise de masse',recomp:'Recomposition'};
+const labels={mass:'Profil 1',recomp:'Profil 2'};
 const journalKey=id=>'statsstats.db.v1'+(id==='recomp'?'.recomp':'');
 function readLocal(key){try{return JSON.parse(localStorage.getItem(key))}catch{return null}}
 const selectedSpace=localStorage.getItem(spaceKey);
@@ -720,7 +720,7 @@ function chooseSpace(space){
    if(space==='recomp'&&transferable()&&!localStorage.getItem(journalKey('recomp'))){
     const src=readLocal(journalKey('mass'));
     const n=src.profile.name;
-    if((!names.recomp||names.recomp===n)&&confirm('Rattacher la fiche de '+n+' à Recomposition ? Seuls le prénom, l’âge, la taille et le poids initial seront déplacés. Les objectifs seront adaptés.')){
+    if((!names.recomp||names.recomp===n)&&confirm('Rattacher la fiche de '+n+' au deuxième profil ? Seuls le prénom, l’âge, la taille et le poids initial seront déplacés. Les objectifs seront adaptés.')){
      const {age,weight}=src.profile;
      const target={mode:'recomp',body:{heightCm:src.body?.heightCm??null,entries:[]},templates:[],sessions:[],
       profile:{name:n,age,weight,protein:100,aim:'Progresser en force et en endurance'}};
@@ -743,7 +743,7 @@ function showSpaceChoice(){
  <div class="eyebrow">Stats Stats · Profils</div><h2>Qui s’entraîne ?</h2>
  <p class="help">Indique vos prénoms sur ce téléphone puis touche ton profil. Tu pourras changer de profil depuis l’accueil.</p>
  ${slots.map((id,i)=>`<div class="personBox ${id}">
- <label for="person-${id}">Profil ${i+1} · ${labels[id]}</label>
+ <label for="person-${id}">${labels[id]}</label>
  <input id="person-${id}" autocomplete="off" placeholder="Prénom" maxlength="32" value="${esc(names[id])}">
  <button class="profileLine" onclick="chooseSpace('${id}')"><span class="profileTag">${i+1}</span><span><b>Ouvrir le profil ${i+1}</b><small>${i?'Haut · Bas · Complet · Cardio':'Haut A · Bas A · Haut B · Bas B'}</small></span>${icon('more',18)}</button></div>`).join('')}
  <p class="help">Chaque profil garde son journal et ses connexions. Les deux journaux sont accessibles sur ce téléphone.</p></div>`;
@@ -751,7 +751,7 @@ function showSpaceChoice(){
 function nameProfiles(){
  openSheet(`${deviceBack()}<h2>Prénoms des profils</h2>
  <p class="desc">Ces prénoms restent sur ce téléphone. Modifier un prénom ne déplace aucune séance et ne change pas le compte connecté.</p>
- ${slots.map((id,i)=>`<label class="fld"><span>Profil ${i+1} · ${labels[id]}</span><input id="label-${id}" type="text" maxlength="32" autocomplete="off" placeholder="Prénom" value="${esc(names[id])}"></label>`).join('')}
+ ${slots.map((id,i)=>`<label class="fld"><span>${labels[id]}</span><input id="label-${id}" type="text" maxlength="32" autocomplete="off" placeholder="Prénom" value="${esc(names[id])}"></label>`).join('')}
  <button class="btn" onclick="saveNames()">Enregistrer les prénoms</button>`)
 }
 function saveNames(){
@@ -770,12 +770,12 @@ function profileSelector(){
   const current=id===activeSpace,remote=linked()&&!current
   const name=remote?String(cloud.peer?.name||'Partenaire'):displayName(id)
   const photo=current?db.photo:remote?cloud.peer?.photo:readLocal(journalKey(id))?.photo
-  return `<button class="person ${id}" aria-pressed="${current}" aria-label="${current?'Modifier':'Ouvrir'} ${esc(name)} · ${labels[id]}" onclick="chooseSpace('${id}')">${avatar(photo,remote||names[id]?Array.from(name)[0]?.toUpperCase():i+1)}<span><b>${esc(name)}</b><small>${linked()?(current?'Mon profil':'Consultation'):labels[id]}</small></span></button>`
+  return `<button class="person ${id}" aria-pressed="${current}" aria-label="${current?'Modifier':'Ouvrir'} ${esc(name)}" onclick="chooseSpace('${id}')">${avatar(photo,remote||names[id]?Array.from(name)[0]?.toUpperCase():i+1)}<span><b>${esc(name)}</b><small>${linked()?(current?'Mon profil':'Consultation'):(current?'Mon profil':'Ouvrir')}</small></span></button>`
  }).join('')}</div>`
 }
 const localScope=recomp?'.recomp':'';
 const DB_KEY=journalKey(activeSpace);
-const goalTitle=()=>recomp?'Recomposition':'Prise de masse';
+
 
 // Photos recadrées et réencodées sur le téléphone. Aucun fichier original conservé.
 function validPhoto(s){
@@ -833,7 +833,7 @@ function savePortrait(){
 
 
 // Configuration publique uniquement. Une configuration vide ne génère aucun appel réseau.
-const CLOUD={ref:'',key:''}
+const CLOUD={ref:'ouhmdxwyxjvegrqcbszn',key:'sb_publishable_9SY-nRQHVOC0a-j-IjJi8w_P9-zfi-t'}
 const cloudReady=/^[a-z0-9]{20}$/.test(CLOUD.ref)&&/^sb_publishable_[\w-]+$/.test(CLOUD.key)
 const authKey='statsstats.cloud.auth.'+CLOUD.ref
 const syncKey='statsstats.cloud.base.'+CLOUD.ref+localScope
@@ -880,7 +880,7 @@ async function currentSession(){
  return next
 }
 function cloudFailure(e){
- return ({account:'Compte non autorisé pour ce profil. Vérifie le programme sélectionné.',
+ return ({account:'Compte différent. Ouvre ton propre profil avant de te connecter.',
   auth:'Connexion à renouveler. Vérifie ton adresse et ton mot de passe.',
   size:'Journal trop volumineux ou incompatible. Exporte une sauvegarde.',
   conflict:'Nouvelle version en ligne. Relance la synchronisation.',
@@ -898,9 +898,18 @@ async function signCloud(){
  try{
   const user=cloudSession(await cloudRequest('auth/v1/token?grant_type=password',{email,password}))
   const info=await rpc(user,'status')
-  if(info.slot!==activeSpace||cloudBase()?.id&&cloudBase().id!==user.id||localStorage.getItem(spaceKey)!==activeSpace)throw Error('account')
-  if(!confirm(`Rattacher « ${displayName(activeSpace)} » (${goalTitle()}, ${db.sessions.length} séances, ${db.body.entries.length} mesures) à ${email} ? Le journal, la photo et les données de santé seront synchronisés dans ton espace privé. Les connexions Garmin et Withings restent séparées. Partage actuel : ${info.sharing?'activé':'désactivé'}.`))return
+  if(info.slot!==activeSpace||state.session||scaleBusy||cloudBase()?.id&&cloudBase().id!==user.id||localStorage.getItem(spaceKey)!==activeSpace)throw Error('account')
+  if(!confirm(`Rattacher le journal local « ${displayName(activeSpace)} » (${db.sessions.length} séances, ${db.body.entries.length} mesures) au compte de ${info.first_name||email} (${email}) ? Le journal, la photo et les données de santé seront synchronisés dans ton espace privé. Les connexions Garmin et Withings restent séparées. Partage actuel : ${info.sharing?'activé':'désactivé'}.`))return
+  if(info.rev===0&&typeof info.first_name==='string'&&info.first_name.trim()){
+   const firstName=info.first_name.trim().slice(0,32)
+   journalRaw()
+   db.profile={aim:'',...db.profile,name:firstName}
+   names[activeSpace]=firstName
+   save()
+   localStorage.setItem(peopleKey,JSON.stringify(names))
+  }
   localStorage.setItem(authKey,JSON.stringify(user))
+  render()
   cloud.error='';cloud.sharing=info.sharing
  }catch(e){cloud.error=cloudFailure(e);cloudPanel();return}
  finally{cloud.busy=false}
@@ -1055,7 +1064,7 @@ function cloudPanel(){
  const diff=cloud.conflict
  const auth=linked(),ready=!!cloudBase()
  let view=`<p class="desc">La base privée doit encore être configurée. Les photos et les journaux restent sur cet appareil.</p>`
- if(cloudReady&&!auth)view=`<p class="desc">Ouvre d’abord ton propre profil. Seuls les deux comptes autorisés peuvent se connecter.</p>`
+ if(cloudReady&&!auth)view=`<a class="btn ghost" style="text-decoration:none" href="${SCALE_ORIGIN}/cloud?profil=${activeSpace}">Première connexion · Créer mon mot de passe</a><p class="desc">Seuls les deux comptes privés peuvent se connecter. À la première utilisation, choisis ton mot de passe sur le relais privé de Stats Stats.</p>`
  if(auth)view=`<div class="actions">
  ${diff?`<section class="card"><h2>Choisir la copie à garder</h2>
  <p class="help">Téléphone · ${db.sessions.length} séances, ${db.body.entries.length} mesures<br>
@@ -1075,7 +1084,7 @@ function cloudPanel(){
  <label class="fld"><span>Mot de passe</span><input id="cloudPass" type="password" autocomplete="current-password" required></label>
  <button class="btn" type="submit">Me connecter</button></form>`
  openSheet(`<div id="cloudPanel">${deviceBack()}<h2>Compte et synchronisation</h2>
- <div class="kicker">${esc(displayName(activeSpace))} · ${goalTitle()}</div>
+ <div class="kicker">${esc(displayName(activeSpace))}</div>
  <p class="help" role="status">${esc(cloud.error||cloudStatus())}</p>${view}
  <p class="help">Sur ce téléphone, les journaux locaux restent consultables après déconnexion. Utilise le verrouillage de l’appareil.</p></div>`)
 }
@@ -1106,7 +1115,7 @@ function peerView(peer){
  const workload=e=>e.sets.map(v=>(v.weight?human(v.weight)+' kg × ':'')+human(v.reps)+(e.unit==='minutes'?' min':e.unit==='seconds'?' s':'')).join(' · ')
  const name=String(d.name||'Partenaire')
  return `<section id="peerView"><div class="portrait">${avatar(d.photo,name[0])}<div>
- <div class="kicker">Consultation · ${esc(labels[peer.slot])}</div><h2>${esc(name)}</h2></div></div>
+ <div class="kicker">Consultation · Lecture seule</div><h2>${esc(name)}</h2></div></div>
  <p class="help">Données et estimations au ${cloudTime(peer.changed)}</p>
  <div class="card"><h2>Forme générale · ${score(d.score)??'—'}/100</h2>
  ${recFigures(rows)}
@@ -1166,7 +1175,7 @@ function wireCloud(){
 function profileSheet(){
  const p=db.profile||{};
  const field=(k,label,v,type='number')=>`<label class="fld"><span>${label}</span><input id="profile-${k}" type="${type}" ${type==='text'?'maxlength="32"':'step="any" min="0" inputmode="decimal"'} value="${esc(String(v??''))}"></label>`;
- openSheet(`<h2>Mon profil</h2><p class="desc">${goalTitle()} · ${recomp?'3 séances et 1 cardio facultatif':'4 séances par semaine'}. ${linked()?'Ce profil est relié à ton compte.':'Ces réglages restent dans ton navigateur et dans tes sauvegardes.'}</p>
+ openSheet(`<h2>Mon profil</h2><p class="desc">${esc(displayName(activeSpace))} · ${recomp?'3 séances et 1 cardio facultatif':'4 séances par semaine'}. ${linked()?'Ce profil est relié à ton compte.':'Ces réglages restent dans ton navigateur et dans tes sauvegardes.'}</p>
  ${photoEditor()}
  ${field('name','Prénom',names[activeSpace]||p.name,'text')}
  <div class="bodyFields">${field('age','Âge',p.age)}${field('height','Taille en cm',db.body.heightCm)}${field('weight','Poids initial en kg',p.weight)}${field('protein','Protéines en g / jour',p.protein??(recomp?100:160))}</div>
@@ -1191,7 +1200,7 @@ function profilePanel(){
  const p=db.profile||{};
  const name=displayName(activeSpace);
  const hint=p.aim||(recomp?'Force et endurance · 3 séances + 1 en option':'4 séances par semaine');
- return `<button class="profileLine" onclick="profileSheet()">${avatar(db.photo,(names[activeSpace]||'S').slice(0,1).toUpperCase())}<span><b>${esc(name)} · ${goalTitle()}</b><small>${esc(hint)}</small></span>${icon('more',18)}</button>`
+ return `<button class="profileLine" onclick="profileSheet()">${avatar(db.photo,(names[activeSpace]||'S').slice(0,1).toUpperCase())}<span><b>${esc(name)}</b><small>${esc(hint)}</small></span>${icon('more',18)}</button>`
 }
 function recompOverview(log){
  const minutes=log.flatMap(s=>s.entries).filter(e=>entryUnit(e)==='minutes').reduce((n,e)=>n+e.sets.reduce((x,v)=>x+(v.reps||0),0),0);
@@ -1462,7 +1471,7 @@ function settingButtons(){return `<div class="actions">
  <button class="btn ghost" onclick="document.getElementById('chooseDB').click()">Importer une sauvegarde</button>
  <button class="btn ghost" onclick="closeSheet();checkAppUpdate(true)">Vérifier les mises à jour</button></div>`}
 function settings(){
- openSheet(`<h2>Réglages <small class="muted small">v18</small></h2>${profilePanel()}${cloudLink()}
+ openSheet(`<h2>Réglages <small class="muted small">v18.1</small></h2>${profilePanel()}${cloudLink()}
  <div class="eyebrow">Connexions</div>
  <div class="deviceGroup">${deviceSettings('Garmin')}${deviceSettings('Withings')}</div>
  <div class="row between"><b>Profils</b>${linked()?'':'<button class="link" onclick="nameProfiles()">Modifier les prénoms</button>'}</div>
@@ -1570,7 +1579,7 @@ function templateCard(t){
 function renderProg(){
  const active=db.templates.filter(t=>!t.archived), archived=db.templates.filter(t=>t.archived);
  const w=cycleWeek(),volume=active.filter(onPlan).reduce((n,t)=>n+stageCount(t),0);
- document.getElementById('v-prog').innerHTML=pageHead('Programme',recomp?'Recomposition · Musculation et cardio':'Prise de masse · Haut / bas')+
+ document.getElementById('v-prog').innerHTML=pageHead('Programme',esc(displayName(activeSpace))+(recomp?' · Musculation et cardio':' · Haut / bas'))+
  `<div class="board"><div><div class="card cycle"><div class="row between"><h2>Cycle de 11 semaines</h2>${weekBadge()}</div>
  <div class="bars">${Array.from({length:11},(_,i)=>`<i class="${i<w?'hit':''}"></i>`).join('')}</div>
  <b>${recomp?'3 séances + 1 option':volume+' séries'} · ${w<3?'Mise en route':w<5?'Montée en volume':'Volume complet'}</b>
@@ -2540,7 +2549,7 @@ function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt
 function escAttr(s){return esc(JSON.stringify(String(s??'')).slice(1,-1).replace(/'/g,"\\'"))}
 
 /* export / import */
-function exportData(){downloadJournal(JSON.stringify(db,null,2),recomp?'recomposition':'sauvegarde')}
+function exportData(){downloadJournal(JSON.stringify(db,null,2),recomp?'profil-2':'sauvegarde')}
 function downloadJournal(raw,label){
   const blob=new Blob([raw],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);

@@ -2,11 +2,13 @@
 
 Application mobile autonome de musculation et nutrition. [Ouvrir la version GitHub Pages](https://aure300397-bot.github.io/Stats-Stats/).
 
-## v18 · Photos et synchronisation privée facultative
+## v18.1 · Photos et synchronisation privée facultative
 
 Touche ta carte de profil ou ouvre **Réglages → Mon profil**. Choisis une image, ajuste le zoom et la position puis touche **Enregistrer mon profil**. La photo peut aussi être retirée. Le recadrage se fait sur ton téléphone.
 
-**Réglages → Compte et synchronisation** indique si le cloud est disponible. Tant que la [configuration Supabase](supabase/README.md) est vide, aucun journal ne quitte le téléphone pour ce service. Une fois la base prête, chacun ouvre son propre profil, exporte sa sauvegarde et se connecte avec son compte. Vérifie le prénom, le programme et le nombre de séances avant de confirmer le rattachement.
+Ouvre ton profil habituel sur le téléphone contenant ton journal, puis exporte une sauvegarde dans **Réglages**. Dans **Compte et synchronisation**, touche **Première connexion** pour choisir ton mot de passe personnel sur le relais privé. Reviens dans Stats Stats et connecte-toi avec l’adresse réservée à ton profil. Vérifie le prénom et le nombre de séances et de mesures avant de confirmer l’envoi.
+
+La première connexion associe le prénom enregistré en privé à ton journal. Aucun nom ni adresse des membres ne figure dans le code public. Voir les [contrôles d’accès et limites](supabase/README.md).
 
 Une fois connecté, la seconde carte donne accès à la consultation en ligne du partenaire. Chacun active ou retire le partage de son côté. Les séances, charges, mesures, estimations et indicateurs Garmin partagés sont datés de la dernière mise à jour des données du propriétaire. La consultation n’utilise jamais les connexions de l’autre compte. La photo et les données de santé ne sont pas publiques. Le propriétaire de la base dispose d’un accès administrateur.
 

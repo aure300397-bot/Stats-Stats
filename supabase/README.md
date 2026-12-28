@@ -1,20 +1,12 @@
-# Activer le cloud privé de Stats Stats
+# Cloud privé de Stats Stats
 
-La configuration publique est vide par défaut. Les deux journaux et la photo fonctionnent alors en local. L’activation nécessite un projet Supabase dédié. Le propriétaire du projet dispose d’un accès administrateur aux données. Le stockage ne comporte pas de chiffrement de bout en bout.
+Le déploiement utilise deux comptes individuels réservés sur un projet Supabase dédié. Les prénoms et les adresses sont enregistrés dans le schéma privé. Le projet web contient uniquement la référence du projet et sa clé publiable. Le propriétaire du projet dispose d’un accès administrateur. Le stockage ne comporte pas de chiffrement de bout en bout.
 
-1. Créer un projet gratuit dans la région Paris si elle est disponible. Dans Authentication, désactiver les inscriptions publiques et les connexions anonymes. Conserver la connexion par adresse et mot de passe.
-2. Dans Authentication → Users, créer les deux utilisateurs avec leur accord et une adresse distincte par personne. Chacun doit disposer de son propre mot de passe privé. Relever les deux UID. Garder les adresses, les UID et les secrets hors du dépôt.
-3. Dans SQL Editor, exécuter [v18.sql](v18.sql). La table privée est vide. Dans un nouvel éditeur privé, remplacer les deux valeurs ci-dessous par les UID correspondants et exécuter une seule fois.
+## Contrôles d’accès
 
-```sql
-insert into stats_private.journals (owner_id, slot) values
-  ('UID_DU_COMPTE_PRISE_DE_MASSE'::uuid, 'mass'),
-  ('UID_DU_COMPTE_RECOMPOSITION'::uuid, 'recomp');
-```
+Le [schéma](v18.sql) réserve deux emplacements correspondant aux journaux locaux existants. Un déclencheur contrôle la création administrative des comptes réservés. La configuration des utilisateurs et les secrets d’activation restent en dehors du dépôt. Les inscriptions supplémentaires sont refusées. Le relais privé permet à chaque membre de remplacer son accès initial par un mot de passe personnel. Cette opération ne réinitialise pas un mot de passe déjà choisi.
 
-4. Sur les comptes vierges, exécuter [check.sql](check.sql) dans SQL Editor. Les opérations du test sont annulées par ROLLBACK. Vérifier l’absence d’erreur avant toute mise en service. Ce test contrôle les droits anonymes, le refus d’un tiers, l’écriture croisée, les versions concurrentes et le retrait du partage.
-5. Pour le déploiement, renseigner dans la constante CLOUD de index.html le champ ref avec la référence du projet et key avec la **clé publiable** commençant par sb_publishable_. Aucun secret, mot de passe ou accès administrateur dans le code. Incrémenter le cache de sw.js et relancer les tests Node.
-6. Sur chaque téléphone, exporter son journal, sélectionner son profil et se connecter dans Réglages → Compte et synchronisation. Vérifier le nombre de séances et de mesures avant de confirmer. Vérifier ensuite que les accès sont fermés par défaut et tester la consultation puis son retrait.
+La fonction publique utilise les droits de l’appelant et délègue à une fonction du schéma privé. Celle-ci vérifie l’identité de session et le profil, refuse les écritures concurrentes et limite la consultation du partenaire aux données partagées. Le [test transactionnel](check.sql) exige deux comptes vierges. Il contrôle les droits anonymes, le refus d’un tiers, l’écriture croisée, les versions concurrentes et le retrait du partage.
 
 ## Limites
 

@@ -600,7 +600,7 @@ test('profil et menus propres à chaque appareil, le poids de départ ne crée p
  assert.equal(a.run('validBackup(db)'),true);
  const b=boot(null,{saved:a.dump()});
  assert.equal(b.run('db.profile.name'),'Sam');
- assert.match(b.element('v-seance').innerHTML,/Sam · Recomposition/);assert.equal(b.run('db.profile.aim'),'Endurance');
+ assert.match(b.element('v-seance').innerHTML,/Sam<\/b>/);assert.equal(b.run('db.profile.aim'),'Endurance');
 });
 test('Withings : une autre personne ou un autre compte ne peut pas alimenter le journal',()=>{
  const a=boot(null,{hash:'#recomposition'});
@@ -960,7 +960,7 @@ test('fiche sans activité : reprise explicite sur le deuxième profil uniquemen
  assert.equal(icon.run('db.profile.protein'),100);
  assert.equal(icon.stored().profile,undefined);
  assert.equal(icon.stored().body.heightCm,null);
- assert.match(icon.element('v-seance').innerHTML,/Essai · Recomposition/);
+ assert.match(icon.element('v-seance').innerHTML,/Essai<\/b>/);
  icon.run('go("prog")');
  assert.match(icon.element('v-prog').innerHTML,/Complet/);
  assert.doesNotMatch(icon.element('v-prog').innerHTML,/Haut A|Bas B/);
@@ -972,8 +972,8 @@ test('deux prénoms sur le même téléphone et deux journaux indépendants',()=
  setup.element('person-recomp').value='Bêta';
  setup.run("chooseSpace('mass')");
  const a=boot(null,{saved:setup.dump()});
- assert.match(a.element('v-seance').innerHTML,/Alpha · Prise de masse/);
- assert.match(a.element('v-seance').innerHTML,/Bêta · Recomposition/);
+ assert.match(a.element('v-seance').innerHTML,/Alpha<\/b>/);
+ assert.match(a.element('v-seance').innerHTML,/Bêta<\/b>/);
  assert.doesNotMatch(a.element('v-seance').innerHTML,/Activer Recomposition/);
  a.run('db.body.entries.push({date:"2026-12-01",weight:79});save();scaleUpdate({binding:"wa"});gUpdate({binding:"ga"});chooseSpace("recomp")');
  const b=boot(null,{saved:a.dump()});
@@ -1032,8 +1032,8 @@ test('édition locale des deux prénoms sur une installation existante',()=>{
  a.element('label-mass').value='Jules';
  a.element('label-recomp').value='Léa';
  a.run('saveNames()');
- assert.match(a.element('v-seance').innerHTML,/Jules · Prise de masse/);
- assert.match(a.element('v-seance').innerHTML,/Léa · Recomposition/);
+ assert.match(a.element('v-seance').innerHTML,/Jules<\/b>/);
+ assert.match(a.element('v-seance').innerHTML,/Léa<\/b>/);
  assert.equal(a.run('JSON.stringify(db).includes("Léa")'),false);
  a.run('chooseSpace("recomp")');
  const b=boot(null,{saved:a.dump()});
@@ -1048,7 +1048,7 @@ test('Réglages v18 • Garmin au premier plan sur les deux profils, avant et ap
   const a=boot(null,{saved:[['statsstats.space.v1',id]],search:'?vue=connexions&v=16',hostname:'example.test'});
   const panel=a.element('sheet');
   assert.ok(panel.classList.contains('show'));
-  assert.match(panel.innerHTML,/v18/);
+  assert.match(panel.innerHTML,/v18\.1/);
   assert.match(panel.innerHTML,/Connecter Garmin/);
   assert.match(panel.innerHTML,/Connecter Withings/);
   assert.ok(panel.innerHTML.indexOf('Connecter Garmin')<panel.innerHTML.indexOf('Modifier les prénoms'));
@@ -1260,7 +1260,7 @@ test('v18 • un mauvais compte ne peut pas amorcer la synchronisation',async()=
  const a=connected(historical)
  await a.run('server.slot="recomp";syncCloud()')
  assert.deepEqual(a.value('calls'),['status'])
- assert.match(a.run('cloud.error'),/non autorisé/)
+ assert.match(a.run('cloud.error'),/Compte différent/)
  assert.deepEqual(a.stored().sessions,historical.sessions)
 })
 test('v18 • sauvegarde hors ligne, reprise, lecture distante et révocation',async()=>{
@@ -1310,7 +1310,7 @@ test('v18 • consultation séparée, rendu échappé et aucun secret dans le r�
  const before=a.dump()
  await a.run(`server.partner={slot:"recomp",details:server.summary};viewPartner()`)
  const view=a.element('sheet').innerHTML
- assert.match(view,/Consultation · Recomposition/)
+ assert.match(view,/Consultation · Lecture seule/)
  assert.match(view,/&lt;Nom&gt;/)
  assert.match(view,/80 kg × 6/)
  assert.doesNotMatch(view,/startSession|openSession|manageGarmin|saveProfile|<Nom>/)
@@ -1326,4 +1326,29 @@ test('v18 • une copie distante attend la fin de la saisie',async()=>{
  assert.match(a.run('cloud.error'),/Termine/)
  await a.run('state.session=null;syncCloud()')
  assert.equal(a.run('db.manualWeek'),4)
+})
+
+test('v18.1 • le nom privé validé remplace le libellé sans déplacer les historiques',async()=>{
+ for(const slot of ['mass','recomp']){
+  const a=boot(null,{saved:[['statsstats.space.v1',slot]]})
+  assert.equal(a.run('cloudReady'),true)
+  a.run('cloudPanel()')
+  assert.ok(a.element('sheet').innerHTML.includes('/cloud?profil='+slot))
+  const before=a.value('db.templates')
+  a.element('cloudEmail').value='example@example.test'
+  a.element('cloudPass').value='fixture'
+  await a.run(`cloudRequest=async()=>({user:{id:"testing"},access_token:"dummy",refresh_token:"dummy",expires_in:3600})
+    rpc=async (u,action,p)=>({slot:activeSpace,first_name:"Élodie",rev:action==="save"?1:0,sharing:false})
+    signCloud()`)
+  assert.equal(a.run('cloud.error'),'')
+  assert.equal(a.run('db.profile.name'),'Élodie')
+  assert.deepEqual(a.value('db.templates'),before)
+  assert.equal(a.run('cloudBase().rev'),1)
+  a.run('renderProg();settings()')
+  for(const s of ['sheet','v-seance','v-prog']){
+   assert.match(a.element(s).innerHTML,/Élodie/)
+   assert.doesNotMatch(a.element(s).innerHTML,/Prise de masse|Recomposition/)
+  }
+  assert.equal(a.element('cloudPass').value,'')
+ }
 })
