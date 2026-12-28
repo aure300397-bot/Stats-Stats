@@ -52,13 +52,15 @@ La carte Garmin affiche les données du jour disponibles pour le sommeil, la VFC
 
 ## Récupération musculaire · version expérimentale
 
-Sur le profil principal, **Stats → Récupération** affiche deux silhouettes et les trois indices les plus bas. Touche la carte puis un groupe pour voir le détail de ses séries, son indice local, la correction Garmin et la confiance du modèle. Une zone grise indique l’absence de série reconnue dans les 168 dernières heures. Le score reste indicatif. Il ne valide pas une reprise et ne change ni les charges ni la rotation du programme.
+Sur chacun des deux profils, **Stats → Récupération** affiche deux silhouettes et les trois indices les plus bas. Touche la carte puis un groupe pour voir le détail de ses séries, son indice local, la correction Garmin et la confiance du modèle. Une zone grise indique l’absence de série reconnue dans les 168 dernières heures. Le score reste indicatif. Il ne valide pas une reprise et ne change ni les charges ni la rotation du programme.
+
+Les indices, les rythmes de récupération appris, les réponses, la référence de VFC et les réglages sont propres au profil actif. Les séances de musculation déjà enregistrées sont prises en compte. Les minutes de cardio ne comptent pas comme des séries. Les indices restent disponibles sans Garmin.
 
 ### Pendant la séance
 
 Au démarrage d’une séance type reconnue, réponds pour les muscles affichés, choisis **Tout va bien** ou passe le questionnaire. Une ligne vide reste sans réponse. **Ressenti de début de séance** permet de revoir ou de corriger les choix, même depuis l’historique en enregistrant la modification. Les séries d’une séance libre participent au calcul si les exercices sont reconnus.
 
-Sur la dernière série du développé couché barre, du squat libre profond, des tractions, du soulevé roumain et du développé incliné aux haltères, tu peux préciser les répétitions en réserve (RIR) avant de valider la série. Sélectionne Échec, 1 rep, 2 reps ou 3 et +. Laisser le champ vide n’équivaut pas à l’échec. La fréquence des demandes diminue avec le temps. **Réglages → Questions de récupération et RIR** permet de désactiver les demandes automatiques pour les prochaines séances.
+Pour le profil 1, sur la dernière série du développé couché barre, du squat libre profond, des tractions, du soulevé roumain et du développé incliné aux haltères, tu peux préciser les répétitions en réserve (RIR) avant de valider la série. Pour le profil 2, ce suivi concerne le développé assis machine, le rowing assis à la poulie, la presse à cuisses et le soulevé roumain haltères. Sélectionne Échec, 1 rep, 2 reps ou 3 et +. Laisser le champ vide n’équivaut pas à l’échec. La fréquence des demandes diminue avec le temps. **Réglages → Questions de récupération et RIR** permet de désactiver les demandes automatiques pour les prochaines séances.
 
 ### Personnalisation
 

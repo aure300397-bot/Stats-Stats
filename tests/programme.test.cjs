@@ -869,9 +869,10 @@ test('Récupération • phases, contrôle espacé et absence de mélange entre 
  assert.equal(a.run('recLearning(observations,now+17*recHour*24).checkDue'),true)
  const b=boot(null,{hash:'#recomposition'})
  b.run('startSession(db.templates[0].id);go("stats");settings()')
- assert.equal(b.run('state.session.recovery'),undefined)
- assert.doesNotMatch(b.element('v-stats').innerHTML,/recCard/)
- assert.doesNotMatch(b.element('sheet').innerHTML,/Questions de récupération/)
+ assert.ok(b.run('state.session.recovery.ask.includes("pec")'))
+ assert.match(b.element('v-stats').innerHTML,/recCard/)
+ assert.match(b.element('sheet').innerHTML,/Questions de récupération/)
+ assert.equal(b.run('recRecovery(db).learn.phase'),0)
 })
 test('Récupération • carte, 12 groupes, détail des mesures et validation des sauvegardes',()=>{
  const a=boot()
@@ -1040,4 +1041,89 @@ test('édition locale des deux prénoms sur une installation existante',()=>{
  assert.deepEqual(b.stored().sessions,historical.sessions);
  assert.equal(b.run('JSON.stringify(db).includes("Jules")'),false);
  assert.equal(b.run('validBackup(db)'),true);
+});
+
+test('Réglages v16 • Garmin au premier plan sur les deux profils, avant et après connexion',()=>{
+ for(const id of ['mass','recomp']){
+  const a=boot(null,{saved:[['statsstats.space.v1',id]],search:'?vue=connexions&v=16',hostname:'example.test'});
+  const panel=a.element('sheet');
+  assert.ok(panel.classList.contains('show'));
+  assert.match(panel.innerHTML,/v16/);
+  assert.match(panel.innerHTML,/Connecter Garmin/);
+  assert.match(panel.innerHTML,/Connecter Withings/);
+  assert.ok(panel.innerHTML.indexOf('Connecter Garmin')<panel.innerHTML.indexOf('Modifier les prénoms'));
+  a.run('window.location.assign=u=>window.hit=u;manageGarmin()');
+  assert.equal(a.run('window.hit'),a.run('SCALE_ORIGIN')+'/garmin?profil='+id);
+  a.run('gUpdate({enabled:true});settings()');
+  assert.match(panel.innerHTML,/Actualiser Garmin/);
+  a.run('closeSheet();go("stats");recOpen()');
+  assert.match(panel.innerHTML,/Indice expérimental sur 100/);
+  assert.equal((panel.innerHTML.match(/<details><summary/g)||[]).length,12);
+  assert.equal(a.run('Object.keys(recRecovery(db).rows).length'),0);
+ }
+});
+test('Recomposition • exercices reconnus, gainage, ressenti et répétitions en réserve',()=>{
+ const a=boot(null,{hash:'#recomposition'});
+ assert.ok(a.run('db.templates.flatMap(t=>t.exercises).filter(e=>entryUnit(e)!=="minutes").every(e=>recMap(e.name))'));
+ assert.deepEqual(a.value('recMap("Développé assis machine")'),{pec:1,tri:.5,front:.5});
+ a.run('startSession("rc-upper")');
+ assert.match(a.element('sheet').innerHTML,/Pectoraux/);
+ assert.match(a.element('sheet').innerHTML,/Tout va bien/);
+ a.run('recAnswer("pec",1);closeSheet();switchMove(0,2)');
+ assert.match(a.element('v-seance').innerHTML,/Répétitions en réserve/);
+ a.run('changeAmount("weight",12);changeAmount("reps",10);recSetRir(1);validateSet();reviewWorkout()');
+ assert.match(a.element('sheet').innerHTML,/Effort global/);
+ a.run('closeSheet();saveSession()');
+ assert.equal(a.run('db.sessions[0].recovery.answers.pec'),1);
+ assert.equal(a.run('recRecovery(db).rows.pec.log[0].details[0].rir'),1);
+ assert.ok(a.run('validBackup(db)'));
+ const b=boot(null,{saved:a.dump()});
+ assert.equal(b.run('recRecovery(db).rows.pec.score'),89);
+ b.run('startSession("rc-lower")');
+ assert.match(b.element('sheet').innerHTML,/Quadriceps/);
+ assert.match(b.element('sheet').innerHTML,/Abdos/);
+ const c=boot(null,{hash:'#recomposition'});
+ c.run('startSession("rc-cardio");for(let i=0;i<3;i++)validateSet();closeSheet();saveSession()');
+ assert.equal(c.run('db.sessions[0].recovery'),undefined);
+ assert.deepEqual(c.value('recRecovery(db).unmapped'),[]);
+ assert.deepEqual(c.value('recRecovery(db).rows'),{});
+ c.run('db.recQuestions=false;startSession("rc-full")');
+ assert.deepEqual(c.value('state.session.recovery.ask'),[]);
+ assert.deepEqual(c.value('state.session.recovery.rir'),[]);
+});
+test('Deux profils • scores, VFC, séances et calibration indépendants après un aller-retour',()=>{
+ const a=boot();
+ const now=Date.parse('2026-12-28T12:00:00Z');
+ const seed=(app,answer,hrv,score,sets)=>{
+  app.run(`const now=${now};
+   const stamp=i=>recDay(now-i*recHour*24);
+   for(let i=21;i>=0;i--)applyGarmin({mode:activeSpace,binding:"test-"+activeSpace,activities:[],health:{day:stamp(i),hrv:${hrv},score:${score}}});
+   db.sessions=Array.from({length:5},(_,i)=>({id:"s"+i,date:stamp(i),endedAt:now-i*recHour*24,templateId:recomp?"rc-upper":"mass-1",
+    entries:i?[]:[{name:recomp?"Développé assis machine":"Développé couché barre",sets:Array.from({length:${sets}},()=>({weight:22,reps:9}))}],
+    recovery:{groups:["pec"],phase:0,ask:["pec"],answers:{pec:${answer}},forecast:{pec:[90,90]},interval:16,rir:[]}}));
+   save()`);
+  assert.ok(app.run('validBackup(db)'));
+ };
+ seed(a,2,70,44,3);
+ a.run('db.recQuestions=false;save();chooseSpace("recomp")');
+ const b=boot(null,{saved:a.dump()});
+ assert.equal(b.run('db.recQuestions'),undefined);
+ assert.equal(b.run('recRecovery(db).learn.count'),0);
+ seed(b,0,45,91,1);
+ const report=b.value('recRecovery(db,now)');
+ assert.equal(report.garmin.baseline,45);
+ assert.equal(report.garmin.penalty,0);
+ assert.equal(report.learn.stats.pec.half,24);
+ assert.equal(report.rows.pec.score,90);
+ b.run('chooseSpace("mass")');
+ const c=boot(null,{saved:b.dump()});
+ assert.equal(c.run('db.recQuestions'),false);
+ const first=c.value('recRecovery(db,'+now+')');
+ assert.equal(first.garmin.baseline,70);
+ assert.equal(first.garmin.penalty,8);
+ assert.ok(first.learn.stats.pec.half>24);
+ assert.equal(first.rows.pec.score,62);
+ assert.deepEqual(first,a.value('recRecovery(db,now)'));
+ c.run('chooseSpace("recomp")');
+ assert.deepEqual(boot(null,{saved:c.dump()}).value('recRecovery(db,'+now+')'),report);
 });

@@ -647,6 +647,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 // Le choix précède le chargement du journal, la reprise et toute synchronisation.
 const spaceKey='statsstats.space.v1';
 const initialRoute=window.location.hash||'';
+const openConnections=!initialRoute&&/(?:^|[?&])vue=connexions(?:&|$)/.test(window.location.search||'');
 const peopleKey='statsstats.people.v1';
 const slots=['mass','recomp'];
 const labels={mass:'Prise de masse',recomp:'Recomposition'};
@@ -704,7 +705,7 @@ function chooseSpace(space){
   localStorage.setItem(peopleKey,JSON.stringify(names));
   localStorage.setItem(spaceKey,space)
  }catch{return toast('Stockage indisponible. Réessaie dans Chrome.')}
- window.location.replace('./index.html')
+ window.location.replace(openConnections?'./index.html?vue=connexions&v=16':'./index.html')
 }
 function showSpaceChoice(){
  document.getElementById('tabs').style.display='none';
@@ -1037,13 +1038,13 @@ function settingButtons(){return `<div class="actions">
  <button class="btn ghost" onclick="document.getElementById('chooseDB').click()">Importer une sauvegarde</button>
  <button class="btn ghost" onclick="closeSheet();checkAppUpdate(true)">Vérifier les mises à jour</button></div>`}
 function settings(){
- openSheet(`<h2>Réglages</h2>${profilePanel()}
+ openSheet(`<h2>Réglages <small class="muted small">v16</small></h2>${profilePanel()}
+ <div class="eyebrow">Connexions</div>
+ <div class="deviceGroup">${deviceSettings('Garmin')}${deviceSettings('Withings')}</div>
  <div class="row between"><b>Profils</b><button class="link" onclick="nameProfiles()">Modifier les prénoms</button></div>
  ${profileSelector()}
  <button class="btn" onclick="cycleSettings()">Cycle · Semaine ${cycleWeek()} sur 11</button>
- ${recomp?'':`<label class="recToggle">Questions de récupération et RIR<input type="checkbox" ${db.recQuestions===false?'':'checked'} onchange="db.recQuestions=this.checked;save();render()"></label>`}
- <div class="eyebrow">Connexions</div>
- <div class="deviceGroup">${deviceSettings('Garmin')}${deviceSettings('Withings')}</div>
+ <label class="recToggle">Questions de récupération et RIR<input type="checkbox" ${db.recQuestions===false?'':'checked'} onchange="db.recQuestions=this.checked;save();render()"></label>
  <div class="eyebrow">Application et données</div>
  <p class="desc">Tes données restent sur cet appareil. Exporte une copie avant de changer de téléphone.</p>
  ${settingButtons()}`)
@@ -1334,8 +1335,8 @@ function reviewWorkout(){
  if(!n)return toast('Valide d’abord une série');
  openSheet(`<h2>Bilan · ${esc(s.name)}</h2><p class="desc">${n} séries validées. Seules les séries cochées seront enregistrées.</p>
  ${s.entries.map((e,i)=>!e.sets.some(x=>x.reps)?'':`<div class="summaryset"><b>${esc(e.label||e.name)}</b><small>${e.sets.filter(v=>v.reps>0).map(v=>setText(e,v)).join('  ·  ')}</small>${recGrade(e.sets.at(-1)?.rir)?`<small>RIR · ${e.sets.at(-1).rir===3?'3+':e.sets.at(-1).rir}</small>`:''}${reviewNext(e,i)}</div>`).join('')}
- ${recomp?'':`<label class="gReview">Effort global de la séance · facultatif
- <select onchange="state.session.effort=Number(this.value)||null;remember()"><option value="">Choisir un ressenti</option>${Array.from({length:10},(_,i)=>`<option value="${i+1}" ${s.effort===i+1?'selected':''}>${i+1}/10 ${({1:'· Très facile',5:'· Modéré',8:'· Difficile',10:'· Maximal'})[i+1]||''}</option>`).join('')}</select></label>`}
+ <label class="gReview">Effort global de la séance · facultatif
+ <select onchange="state.session.effort=Number(this.value)||null;remember()"><option value="">Choisir un ressenti</option>${Array.from({length:10},(_,i)=>`<option value="${i+1}" ${s.effort===i+1?'selected':''}>${i+1}/10 ${({1:'· Très facile',5:'· Modéré',8:'· Difficile',10:'· Maximal'})[i+1]||''}</option>`).join('')}</select></label>
  <button class="btn" onclick="closeSheet();saveSession()">${icon('check')} Enregistrer la séance</button>
  <button class="btn ghost free" onclick="closeSheet()">Revenir à la séance</button>`)
 }
@@ -1513,7 +1514,7 @@ function startSession(templateId){
     name:t?t.name:'Séance libre',saved:false,notes:t?.notes||'',
     entries:(t?t.exercises:[]).map(x=>plannedEntry(x,t))
   };
-  if(!recomp&&t){
+  if(t){
    const plan=recPlan(state.session)
    if(plan){
     if(db.recQuestions===false){plan.ask=[];plan.rir=[]}
@@ -1738,7 +1739,7 @@ function renderStats(){
   const el=document.getElementById('v-stats');
   const names=allExerciseNames().filter(n=>exerciseHistory(n).length);
   let html=`<div class="seshead"><div><div class="ttl">Progression</div>
-    <div class="dt">${db.sessions.length} séance${db.sessions.length>1?'s':''}</div></div></div>`;
+    <div class="dt">${esc(displayName(activeSpace))} · ${db.sessions.length} séance${db.sessions.length>1?'s':''}</div></div></div>`;
 
   html+=gCard()+recCard();
   if(!names.length){
@@ -2515,7 +2516,7 @@ const recRules=[
  [/pec fly|pec deck|ecarte/,{pec:1}],
  [/dips/,{pec:1,tri:.75,front:.25}],
  [/developpe incline|incline press/,{pec:1,tri:.5,front:.75}],
- [/developpe couche|bench press|pompes|chest press/,{pec:1,tri:.5,front:.5}],
+ [/developpe couche|^developpe assis machine$|bench press|pompes|chest press/,{pec:1,tri:.5,front:.5}],
  [/tirage horizontal|rowing|seated row/,{back:1,bi:.5,rear:.5}],
  [/tirage vertical|traction|lat pulldown|pull up/,{back:1,bi:.5}],
  [/triceps|barre au front/,{tri:1}],
@@ -2544,6 +2545,8 @@ function recRecovery(data,now=Date.now()){
   const factor=effort==null?1:recBound(1+(effort-7)*.07,.75,1.21)
   const sessionLoad={}
   for(const e of s.entries){
+   // Les minutes de cardio ne représentent pas des séries musculaires.
+   if(entryUnit(e)==='minutes')continue
    const sets=e.sets.filter(v=>v.reps>0)
    if(!sets.length)continue
    const weights=recMap(e.name)
@@ -2608,7 +2611,9 @@ function recNights(prev,h){
 // On garde la prédiction faite avant la réponse afin de pouvoir mesurer son erreur.
 const recLabels=['Frais','Fatigue légère','Courbatures','Très fatigué']
 const recPhases=['Apprentissage','Calibration','Autonomie']
-const recAnchors=/^(developpe couche barre|developpe incline halteres|tractions|squat libre profond|rdl \(souleve roumain\))$/
+const recAnchors=recomp
+ ?/^(developpe assis machine|rowing assis a la poulie|presse a cuisses|souleve roumain halteres)$/
+ :/^(developpe couche barre|developpe incline halteres|tractions|squat libre profond|rdl \(souleve roumain\))$/
 const recLevel=n=>n>=82?0:n>=60?1:n>=40?2:3
 const recGrade=n=>Number.isInteger(n)&&n>=0&&n<=3
 function validRec(s){
@@ -2616,7 +2621,7 @@ function validRec(s){
  if(r==null)return true
  const ids=x=>Array.isArray(x)&&x.length<=12&&new Set(x).size===x.length&&x.every(k=>typeof k==='string'&&Object.hasOwn(recNames,k))
  const entries=x=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).every(k=>r.groups.includes(k))
- return !recomp&&Number.isInteger(r.phase)&&r.phase>=0&&r.phase<=2&&ids(r.groups)&&ids(r.ask)&&r.ask.every(k=>r.groups.includes(k))&&
+ return Number.isInteger(r.phase)&&r.phase>=0&&r.phase<=2&&ids(r.groups)&&ids(r.ask)&&r.ask.every(k=>r.groups.includes(k))&&
   entries(r.answers)&&Object.values(r.answers).every(recGrade)&&entries(r.forecast)&&
   Object.values(r.forecast).every(v=>Array.isArray(v)&&v.length===2&&v.every(n=>Number.isInteger(n)&&n>=0&&n<=100))&&
   Array.isArray(r.rir)&&r.rir.length<=5&&r.rir.every(n=>typeof n==='string'&&recAnchors.test(n))&&
@@ -2658,7 +2663,8 @@ function recLearning(sessions,now){
 }
 function recPlan(s,data=db){
  const now=s.startedAt,report=recRecovery(data,now),{stats,phase,events,checkDue}=report.learn
- const groups=[...new Set(s.entries.flatMap(e=>Object.keys(recMap(e.name)||{})))]
+ const strengthEntries=s.entries.filter(e=>entryUnit(e)!=='minutes')
+ const groups=[...new Set(strengthEntries.flatMap(e=>Object.keys(recMap(e.name)||{})))]
  if(!groups.length)return
  const forecast={},alerts=new Set()
  const recent=data.sessions.filter(t=>t.date<=s.date).sort((a,b)=>b.date.localeCompare(a.date))
@@ -2668,7 +2674,7 @@ function recPlan(s,data=db){
   if(row)forecast[id]=[row.base,row.score]
   if(row?.log[0]?.load>=7||row?.log[0]?.effort>=9)alerts.add(id)
  }
- for(const e of s.entries){
+ for(const e of strengthEntries){
   const prev=recent.filter(t=>t.templateId===s.templateId).flatMap(t=>t.entries.filter(v=>v.name===e.name&&v.sets.some(x=>x.reps>0))).slice(0,2)
   const strength=v=>Math.max(0,...v.sets.filter(x=>x.reps>0).map(x=>(x.weight||0)*(1+x.reps/30)))
   const total=v=>v.sets.filter(x=>x.reps>0).length
@@ -2687,7 +2693,7 @@ function recPlan(s,data=db){
   return phase===1?q.asked>=3&&(q.confidence<2||q.miss||q.seen>=10):q.asked>=7&&(q.miss||q.confidence===0&&q.seen>=14)
  }).slice(0,phase===1?2:1)
  const rir=[]
- for(const e of s.entries){
+ for(const e of strengthEntries){
   const name=recKey(e.name)
   if(!recAnchors.test(name)||rir.includes(name))continue
   const previous=events.filter(t=>t.entries.some(v=>recKey(v.name)===name))
@@ -2699,7 +2705,7 @@ function recPlan(s,data=db){
 }
 function recSurvey(all=false){
  const s=state.session,r=s?.recovery
- if(recomp||!r)return
+ if(!r)return
  const ids=all?r.groups:r.ask
  if(!ids.length)return
  state.recAsked=ids
@@ -2731,7 +2737,7 @@ function recFresh(){
  remember();closeSheet()
 }
 function recRir(e,j,s){
- if(recomp||!s.recovery||j!==e.sets.length-1||!s.recovery.rir.includes(recKey(e.name)))return ''
+ if(!s.recovery||j!==e.sets.length-1||!s.recovery.rir.includes(recKey(e.name)))return ''
  return `<fieldset class="recQuestion recRir"><legend>Répétitions en réserve · facultatif</legend>
  <div class="recAnswers">${['Échec','1 rep','2 reps','3 et +'].map((label,i)=>`<button aria-pressed="${state.input.rir===i}" onclick="recSetRir(${i},this)">${label}</button>`).join('')}</div>
  <small>Combien en restait-il après cette série ?</small></fieldset>`
@@ -2774,19 +2780,17 @@ function recFigures(rows){
 const recList=report=>Object.values(report.rows).sort((a,b)=>a.score-b.score)
 const recFmt=x=>Number(x.toFixed(2)).toLocaleString('fr-FR')
 function recCard(){
- if(recomp)return ''
  const report=recRecovery(db),{rows,learn}=report,top=recList(report).slice(0,3)
  return `<button type="button" class="recCard" onclick="recOpen()">
  <span class="recTop"><strong>Récupération</strong><span>${recPhases[learn.phase]} ${icon('more',16)}</span></span>
  <span class="recBoard">${recFigures(rows)}<span class="recBrief">
- ${top.length?top.map(r=>`<span class="recLine" style="--ink:${recColor(r.score)}"><span>${recNames[r.id]}</span><b>${r.score}</b><i style="--value:${r.score}%"></i></span>`).join(''):'<span>Aucun exercice reconnu sur les 7 derniers jours.</span>'}
+ ${top.length?top.map(r=>`<span class="recLine" style="--ink:${recColor(r.score)}"><span>${recNames[r.id]}</span><b>${r.score}</b><i style="--value:${r.score}%"></i></span>`).join(''):'<span>Enregistre une séance de musculation pour afficher tes indices sur les 7 derniers jours.</span>'}
  </span></span><span class="recFoot">Indice expérimental sur 100 · Voir les 12 groupes</span></button>`
 }
 function recOpen(){
- if(recomp)return
  const report=recRecovery(db),{rows,learn,garmin}=report
  const ids=[...recList(report).map(r=>r.id),...Object.keys(recNames).filter(id=>!rows[id])]
- openSheet(`<div class="kicker">${recPhases[learn.phase]} · ${learn.count} séance${learn.count>1?'s':''} suivie${learn.count>1?'s':''}</div>
+ openSheet(`<div class="kicker">${esc(displayName(activeSpace))} · ${recPhases[learn.phase]} · ${learn.count} séance${learn.count>1?'s':''} suivie${learn.count>1?'s':''}</div>
  <h2>Récupération musculaire</h2>
  <p class="desc">Indice expérimental sur 100. Plus il est haut, moins le modèle estime de fatigue résiduelle. Ton ressenti reste prioritaire.</p>
  ${recFigures(rows)}
@@ -2807,7 +2811,7 @@ function recOpen(){
  }).join('')}</div>
  ${report.unmapped.length?`<p class="help">Exercices non classés · ${report.unmapped.map(esc).join(', ')}</p>`:''}
  <details class="gWork"><summary>Comment lire cet indice ?</summary>
- <p class="help">Une série directe vaut 10 points de fatigue avant pondération. Le calcul tient compte du travail indirect, des charges et répétitions habituelles, du RIR ou de l’effort ressenti. La fatigue décroît à partir de la fin de la séance. Sans horaire, midi sert de repère.</p>
+ <p class="help">Seules les séries de musculation de ce profil sont prises en compte. Les minutes de cardio sont exclues. Une série directe vaut 10 points de fatigue avant pondération. Le calcul tient compte du travail indirect, des charges et répétitions habituelles, du RIR ou de l’effort ressenti. La fatigue décroît à partir de la fin de la séance. Sans horaire, midi sert de repère.</p>
  <p class="help">Trois comparaisons permettent de commencer à ajuster le rythme de chaque groupe. La confiance dépend du nombre de réponses et de leur accord avec les prédictions. Elle ne mesure pas une certitude médicale.</p>
  <p class="help">Le sommeil, la Body Battery et, après 21 nuits, la VFC apportent au plus 8 points de pénalité au total. Seule la plus forte correction du jour est retenue. Sans capteur, le calcul local continue.</p>
  <p class="help">Cet indice ne modifie ni le programme ni les charges. Il ne valide pas une reprise en cas de douleur.</p></details>`)
@@ -2936,7 +2940,12 @@ if(awaitingChoice){
  showSpaceChoice();
  window.addEventListener('hashchange',()=>window.location.reload())
 }else{
- resume();render();wireScale()
+ resume();render();
+ if(openConnections){
+  window.history.replaceState(null,'',window.location.pathname);
+  settings()
+ }
+ wireScale()
 }
 
 /* PWA : mise à jour explicite, sans rechargement pendant une saisie. */
