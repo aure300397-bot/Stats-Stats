@@ -1048,7 +1048,7 @@ test('Réglages v18 • Garmin au premier plan sur les deux profils, avant et ap
   const a=boot(null,{saved:[['statsstats.space.v1',id]],search:'?vue=connexions&v=16',hostname:'example.test'});
   const panel=a.element('sheet');
   assert.ok(panel.classList.contains('show'));
-  assert.match(panel.innerHTML,/v18\.3/);
+  assert.match(panel.innerHTML,/v2\.0 · Studio/);
   assert.match(panel.innerHTML,/Connecter Garmin/);
   assert.match(panel.innerHTML,/Connecter Withings/);
   assert.ok(panel.innerHTML.indexOf('Connecter Garmin')<panel.innerHTML.indexOf('Modifier les prénoms'));
@@ -1468,3 +1468,204 @@ test('nutrition v18.3 : tendances datées, échantillons suffisants, pas de mél
  a.run('db.body.entries=db.body.entries.slice(1)');
  assert.equal(a.run("nutritionTrend(db,'2026-12-28').weight"),null);
 });
+
+test('Studio • sept dates calendaires, doublons, unités et valeurs manquantes',()=>{
+ const a=boot()
+ a.run(`const input=[
+ {date:'2026-12-21',weight:500,muscle:99},
+ {date:'2026-12-22',weight:76,fat:18,muscle:79,muscleUnit:'%',regions:{armL:3},fatRegions:{armL:0.8}},
+ {date:'2026-12-28',weight:80,muscle:61,muscleUnit:'kg',water:45,regions:{armL:4,armR:3.3}},
+ {date:'2026-12-28',weight:84,muscle:63,muscleUnit:'kg',fat:16},
+ {date:'2026-12-29',weight:400,fat:10,muscle:70}]
+ const avg=bodyWeek(input,'2026-12-28')`)
+ assert.deepEqual(a.value('[avg.weight,avg.fat,avg.muscle,avg.muscleUnit,avg.water,avg.bone]'),[79,17,62,'kg',45,null])
+ assert.deepEqual(a.value('[avg.counts.weight,avg.counts.muscle,avg.regions.armL,avg.regions.armR,avg.fatRegions.armL,avg.fatRegions.torso]'),[2,1,3.5,3.3,.8,null])
+ assert.equal(a.run("bodyWeek(input,'2027-01-08').weight"),null)
+ assert.equal(a.run("bodyWeek([{date:'2026-12-31',fat:0}],'2027-01-01').fat"),0)
+})
+test('Studio • courbe 90 j stable, clic, sélection régionale et retour à la moyenne',()=>{
+ const a=boot()
+ a.run(`const d=i=>new Date((dayIndex(todayISO())-i)*86400000).toISOString().slice(0,10)
+ db.body.heightCm=180
+ db.body.entries=Array.from({length:105},(_,i)=>({date:d(104-i),weight:60+i/10,regions:{armL:2+i/100},fatRegions:{armL:1}}))
+ go('corps')`)
+ const screen=()=>a.element('v-corps').innerHTML
+ assert.match(screen(),/Moyenne sur 7 jours/)
+ assert.match(screen(),/70,1<em>kg/)
+ assert.match(screen(),/value="90" selected/)
+ assert.equal((screen().match(/data-measure=/g)||[]).length,90)
+ assert.equal((screen().split('<details class="past"')[0].match(/class="editEntry"/g)||[]).length,7)
+ assert.equal((screen().match(/class="editEntry"/g)||[]).length,105)
+ assert.match(screen(),/Voir plus · 98/)
+ a.run(`inspectBodyPoint({clientX:89},{getBoundingClientRect:()=>({left:11,width:640}),querySelectorAll:()=>[39,312].map((x,i)=>({getAttribute:()=>x,dataset:{measure:d(i?0:89)}}))})`)
+ assert.equal(a.run('state.bodyDate===d(89)'),true)
+ assert.match(screen(),/61,5<em>kg/)
+ assert.match(screen(),/dot chosen/)
+ assert.equal((screen().match(/data-measure=/g)||[]).length,90)
+ a.run("selectBody('armL')")
+ assert.match(screen(),/2,15<em>kg/)
+ a.run("showBodyDate(null)")
+ assert.match(screen(),/3,01<em>kg/)
+ a.run("switchRegions(true)")
+ assert.match(screen(),/1<em>kg/)
+ a.run("state.bodyRange=0;showBodyDate(d(8));go('stats');go('corps')")
+ assert.equal(a.run('state.bodyDate'),null)
+ assert.equal(a.run('state.bodyRange'),90)
+ assert.equal(a.run('db.body.entries.length'),105)
+})
+test('Studio • observateur limité même avec une ancienne version du résumé',()=>{
+ const a=boot()
+ a.run(`const sample={sessions:[1,6,5,4,3,7,2].map(n=>({name:'Jour '+n,date:'2026-11-0'+n,entries:[],note:'privé'})),body:{entries:[{date:todayISO(),weight:71,fat:17,muscle:54,muscleUnit:'kg',water:39,bone:2,regions:{armR:3}}]},garmin:{health:{battery:33}}}
+ const projection=partnerSummary(sample)
+ const legacy={...sample,measures:sample.body.entries,score:99,health:{day:todayISO(),battery:90}}`)
+ assert.deepEqual(a.value('projection.sessions.map(s=>s.name)'),['Jour 7','Jour 6','Jour 5','Jour 4','Jour 3'])
+ assert.doesNotMatch(a.run('JSON.stringify(projection)'),/armR|battery|privé|Jour 2|garmin|health|score/)
+ for(const type of ['projection','legacy']){
+  const view=a.run('peerView({details:'+type+'})')
+  assert.match(view,/71 kg/);assert.match(view,/54 kg/);assert.match(view,/17 %/)
+  assert.match(view,/39 kg/);assert.match(view,/2 kg/)
+  assert.doesNotMatch(view,/Garmin|Forme générale|Jour 2|Modifier|Récupération|Historique/)
+  assert.equal((view.match(/<details>/g)||[]).length,5)
+ }
+})
+test('Studio • les tendances suivent Garmin même sans séance',()=>{
+ const a=boot()
+ a.run("go('nutrition');go('stats')")
+ const s=a.element('v-stats').innerHTML
+ assert.ok(s.includes('Garmin')&&s.indexOf('Garmin')<s.indexOf('Mes tendances et mon activité'))
+ assert.doesNotMatch(a.element('v-nutrition').innerHTML,/Mes tendances et mon activité/)
+})
+test('Studio • mode nuit local, propre au profil et hors journal',()=>{
+ const a=boot(),before=a.stored()
+ a.run('applyStudio(true);settings()')
+ assert.match(a.element('sheet').innerHTML,/role="switch" checked/)
+ assert.deepEqual(a.stored(),before)
+ const b=boot(null,{saved:a.dump()})
+ assert.equal(b.run('studioNight'),true)
+ const c=boot(null,{saved:[...a.dump(),['statsstats.space.v1','recomp']]})
+ assert.equal(c.run('studioNight'),false)
+})
+test('Studio • résumé partagé rafraîchi une seule fois après changement de jour',async()=>{
+ const a=connected(historical)
+ await a.run('syncCloud()')
+ await a.run('shareCloud(true)')
+ await a.run("localStorage.setItem(syncKey,JSON.stringify({...cloudBase(),studioTrendDay:'2020-01-01'}));syncCloud()")
+ assert.equal(a.run('server.rev'),2)
+ assert.equal(a.run('server.summary.week.asOf===todayISO()'),true)
+ await a.run('syncCloud()')
+ assert.equal(a.run('server.rev'),2)
+ assert.deepEqual(a.value('server.summary.measures'),[])
+})
+
+test('Studio • tendances visibles sans dépliage et gestion du zéro',()=>{
+ const a=boot()
+ a.run("go('stats')")
+ const s=a.element('v-stats').innerHTML
+ const block=s.match(/<section class="card nutritionContext">[\s\S]*?<\/section>/)[0]
+ assert.doesNotMatch(block,/<summary|<details|hidden|onclick/)
+ assert.match(block,/trendCells/)
+ assert.match(block,/3 jours/)
+ assert.doesNotMatch(a.run("nutritionContext({weight:-0,fat:0,muscle:null,activities:0},true)"),/-0 kg|NaN|undefined/)
+})
+
+test('Studio • tendances du profil consulté, agrégées et jamais empruntées à l’observateur',()=>{
+ const a=boot()
+ a.run(`const day=n=>new Date((dayIndex(todayISO())-n)*86400000).toISOString().slice(0,10)
+ const partner={sessions:[],body:{entries:[1,2,3,15,16,17].map(n=>({date:day(n),weight:n<14?60:62,fat:n<14?23:24,muscle:n<14?44:43,muscleUnit:'kg'}))},
+ garmin:{activities:[1,1,6,7].map(n=>({date:day(n),id:'perso'+n,points:[[15,88]]}))}}
+ db.garmin={activities:[{date:day(1),id:'local'}]}
+ const shared=partnerSummary(partner)
+ const view=peerView({details:shared})`)
+ assert.deepEqual(a.value('shared.trends'),{weight:-2,fat:-1,muscle:1,activities:2})
+ assert.doesNotMatch(a.run('JSON.stringify(shared)'),/perso|points|latest|garmin|local/)
+ const view=a.run('view')
+ assert.ok(view.indexOf('Moyennes sur 7 jours')<view.indexOf('Tendances et activité')&&view.indexOf('Tendances et activité')<view.indexOf('Dernières séances'))
+ assert.match(view,/-2 kg/);assert.match(view,/2 activités importées/)
+ const old=a.run("peerView({details:{sessions:[],measures:[]}})")
+ assert.match(old,/En attente du prochain bilan/)
+ assert.doesNotMatch(old,/activité importée|2 activités/)
+})
+
+test('Studio • courbes cubiques bornées et points sélectionnables',()=>{
+ const a=boot()
+ const p=[[0,10],[3,80],[4,80],[60,5],[64,6],[89,10]]
+ const path=a.run('smoothPath('+JSON.stringify(p)+')')
+ const parts=path.split(' C')
+ assert.equal(parts.length,p.length)
+ for(let i=1;i<parts.length;i++){
+  const [x0,y0]=p[i-1],[x1,y1]=p[i]
+  const coords=parts[i].split(' ').map(v=>v.split(',').map(Number))
+  assert.deepEqual(coords.at(-1),p[i])
+  for(const [x,y] of coords)assert.ok(x>=x0&&x<=x1&&y>=Math.min(y0,y1)&&y<=Math.max(y0,y1))
+ }
+ assert.doesNotMatch(a.run("smoothPath([[0,1],[0,2],[3,3]])"),/NaN|Infinity/)
+ for(const tab of ['corps','stats']){
+  const svg=a.run("state.tab='"+tab+"';chartSVG([{date:'2026-09-10',v:61},{date:'2026-09-11',v:63},{date:'2026-09-15',v:60}])")
+  assert.match(svg,/class="line" d="M[^"]+ C/)
+  assert.equal((svg.match(/data-measure/g)||[]).length,tab==='corps'?3:0)
+ }
+})
+
+test('Studio • les dessins distinguent côtés, séances et douze groupes de récupération',()=>{
+ const a=boot()
+ const figures=a.run('recFigures({pec:{score:90},tri:{score:31}})')
+ assert.match(figures,/data-view="back"/)
+ assert.match(figures,/data-muscle="pec"[^>]+var\(--good\)/)
+ assert.match(figures,/data-muscle="tri"[^>]+var\(--low\)/)
+ assert.deepEqual([...new Set([...figures.matchAll(/data-muscle="(\w+)"/g)].map(m=>m[1]))].sort(),a.value('Object.keys(recNames).sort()'))
+ assert.notEqual(a.run("studioFigure('armR')"),a.run("studioFigure('armL')"))
+ assert.notEqual(a.run("artwork({id:'mass-1'})"),a.run("artwork({id:'mass-2'})"))
+})
+
+test('Studio • la courbe cardiaque laisse les interruptions visibles',()=>{
+ const a=boot()
+ const graph=a.run("gPlot({entries:[]},{points:[[0,100],[10,122],[20,110],[280,120],[289,115]],elapsed:300})")
+ const path=graph.match(/stroke-linecap="round" d="([^"]+)"/)[1]
+ assert.equal((path.match(/M/g)||[]).length,2)
+ assert.equal((path.match(/C/g)||[]).length,3)
+})
+
+test('Studio • toucher la courbe ramène la vraie mesure dans le tableau',()=>{
+ const a=boot()
+ a.run(`const day=n=>new Date((dayIndex(todayISO())-n)*86400000).toISOString().slice(0,10)
+ db.body.entries=[{date:day(4),weight:60},{date:day(3),weight:66},{date:day(0),weight:63}]
+ go('corps')`)
+ const screen=()=>a.element('v-corps').innerHTML
+ const dots=[...screen().matchAll(/data-measure="([0-9-]+)" cx="([.0-9]+)"/g)].map(([,measure,x])=>({measure,x}))
+ assert.equal(dots.length,3)
+ a.run(`const dots=${JSON.stringify(dots)}
+ inspectBodyPoint({clientX:5+Number(dots[1].x)*2},{getBoundingClientRect:()=>({left:5,width:640}),querySelectorAll:()=>dots.map(d=>({dataset:d,getAttribute:()=>d.x}))})`)
+ assert.equal(a.run('state.bodyDate'),dots[1].measure)
+ assert.match(screen(),/66<em>kg/)
+ a.run("showBodyDate(null)")
+ assert.match(screen(),/63<em>kg/)
+})
+
+test('Studio • silhouettes liées au profil actif dans Corps, Séance et Stats, indépendamment du prénom',()=>{
+ for(const [id,kind] of [['mass','masculine'],['recomp','feminine']]){
+  const a=boot(null,{saved:[['statsstats.space.v1',id]]})
+  a.run("names[activeSpace]='Test'")
+  const before=a.run("studioFigure()")
+  a.run("names[activeSpace]='Autre prénom';applyStudio(true)")
+  assert.equal(a.run("studioFigure()"),before)
+  assert.ok(before.includes('data-silhouette="'+kind+'"'))
+  for(const tab of ['corps','seance','stats']){
+   a.run("go('"+tab+"')")
+   const body=a.element('v-'+tab).innerHTML
+   const figures=[...body.matchAll(/data-silhouette="([^"]+)"/g)].map(m=>m[1])
+   assert.deepEqual(figures,tab==='stats'?[kind,kind]:[kind])
+  }
+ }
+})
+test('Studio • zones et couleurs de récupération pour les deux silhouettes',()=>{
+ for(const id of ['mass','recomp']){
+  const a=boot(null,{saved:[['statsstats.space.v1',id]]})
+  const drawings=a.value("['',...regionKeys,'upper','lower','all'].map(z=>studioFigure(z))")
+  assert.equal(new Set(drawings).size,9)
+  const figures=a.run('recFigures({pec:{score:82},back:{score:55}})')
+  assert.match(figures,/data-muscle="pec"[^>]+var\(--good\)/)
+  assert.match(figures,/data-muscle="back"[^>]+var\(--low\)/)
+  assert.equal(new Set([...figures.matchAll(/data-muscle="(\w+)"/g)].map(m=>m[1])).size,12)
+  assert.doesNotMatch(figures,/undefined|NaN/)
+ }
+})

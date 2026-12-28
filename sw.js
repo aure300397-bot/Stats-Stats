@@ -1,13 +1,13 @@
 /* Stats Stats — cache hors ligne et mise à jour choisie par l’utilisateur. */
-const CACHE = 'stats-stats-v18-3-nutrition';
+const CACHE = 'stats-stats-v2.0-studio';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './stats-scan-192.png',
-  './stats-scan-512.png',
-  './stats-scan-android.png',
-  './apple-touch-icon.png?v=8'
+  './studio-192.png',
+  './studio-512.png',
+  './studio-android.png',
+  './studio-touch.png'
 ];
 
 self.addEventListener('install', e => {

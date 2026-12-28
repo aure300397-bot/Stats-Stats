@@ -3,15 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#030914">
+<meta name="theme-color" content="#fff9f9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Stats Stats">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="stats-scan-192.png">
-<link rel="icon" sizes="512x512" type="image/png" href="stats-scan-512.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=8">
+<link rel="icon" type="image/png" sizes="192x192" href="studio-192.png">
+<link rel="icon" sizes="512x512" type="image/png" href="studio-512.png">
+<link rel="apple-touch-icon" href="studio-touch.png">
 <title>Stats Stats — Suivi musculation</title>
 <style>
   :root{
@@ -294,9 +294,8 @@ details[open]>summary svg{transform:rotate(90deg)}
 .menuList{max-width:620px;margin:auto}.menuList .eyebrow{margin-top:16px}
 #v-nutrition .dish strong{color:var(--up)}
 .nutritionGoal{margin-bottom:14px}.nutritionGoal .row{align-items:flex-start;gap:12px}.nutritionGoal .chip{flex-shrink:0;margin:0}.nutritionGoal .eyebrow{margin-bottom:5px}
-.nutritionGoal .duoMetrics{padding-bottom:2px}.nutritionGoal .duoMetrics strong,.nutTrend strong{color:inherit}
+.nutritionGoal .duoMetrics{padding-bottom:2px}.nutritionGoal .duoMetrics strong{color:inherit}
 .nutritionDay{margin:0 0 12px}.nutritionDay button{min-height:44px}
-.nutritionContext{margin:0 0 15px}.nutritionContext summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;gap:8px}.nutritionContext summary::-webkit-details-marker{display:none}.nutTrend{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.nutTrend strong{font-size:21px}
 .foodtabs button{padding-inline:6px;min-width:0}
 
 .deviceGroup{border:1px solid #26476b;border-radius:16px;background:linear-gradient(115deg,#10264a,#08192e);margin:10px 0 16px}
@@ -413,7 +412,6 @@ nav.tabs button{font-size:clamp(10px,2.7vw,12px)}
 .bodyTabs{margin-bottom:11px}.bodyTabs button{font-size:13px}
 .scanner{isolation:isolate;position:relative;overflow:hidden;container-type:inline-size;aspect-ratio:360/264;border-radius:16px;border:1px solid #2164c4;background:var(--grid),radial-gradient(ellipse at 50% 36%,#05205077,transparent 62%),#030b16;background-size:5.5% 7.5%,5.5% 7.5%,auto,auto}
 .scanner .mesh{position:absolute;inset:2% 0;width:100%;height:96%;z-index:-1;filter:drop-shadow(0 0 5px #076cff77)}
-.scanLines{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
 .readout{position:absolute;left:4%;top:26%;translate:0 -50%;width:26%;text-align:left;padding:2px;min-height:44px}
 .readout span{display:block;color:#c3d1e6;font-size:clamp(11px,3.55cqw,17px);font-weight:600;white-space:nowrap}
 .readout strong{display:block;width:fit-content;font:clamp(22px,8cqw,42px)/1.07 Drive,sans-serif;letter-spacing:.1px;font-variant-numeric:tabular-nums;margin-top:2px}
@@ -550,6 +548,114 @@ nav.tabs button{font-size:clamp(10px,2.7vw,12px)}
 #peerView .card{padding:16px}
 #peerView h2{margin-top:20px}
 @media(max-width:365px){.person .profileTag:has(img){display:grid;width:26px;height:26px}}
+
+/* Studio · jetons du thème et composants communs */
+:root {
+ color-scheme:light;--bg:#fff9f9;--surface:#fff;--surface-2:#f8edf1;--border:#ecdde3;
+ --text:#3d2533;--muted:#715a69;--faint:#806375;--accent:#963e66;--accent-dim:#f6dfea;
+ --up:#226958;--down:#ac3449;--blue:#47293a;--button:#fff7fb;--paper:#47293a;
+ --berry:#ad5578;--lilac:#795586;--lavender:#f0e9f5;--cardShadow:0 3px 12px #54244006;
+ --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;--mono:var(--sans);
+ --r:18px;--r-sm:13px;--good:#23735f;--medium:#965310;--low:#b43657;--unknown:#96838f;
+}
+:root[data-studio=night]{
+ color-scheme:dark;--bg:#1b121b;--surface:#2a1e29;--surface-2:#362632;--border:#4d3445;
+ --text:#fff3f7;--muted:#d6bbcb;--faint:#c2a6b6;--accent:#ffb4d2;--accent-dim:#542e44;
+ --up:#8bdac1;--down:#ffa2ae;--blue:#f8b5d1;--button:#361c2d;--paper:#47293a;
+ --berry:#f7a8c9;--lilac:#d3b4eb;--lavender:#41314c;--cardShadow:none;
+ --good:#8bdac1;--medium:#efbd81;--low:#ff96a7;--unknown:#866e81;
+}
+body{background:var(--bg);padding-bottom:calc(92px + var(--safe-b));font-variant-numeric:tabular-nums}
+header{background:var(--bg);border-color:transparent;padding-bottom:6px}
+.brand,.brand span,.ttl,.seshead .ttl,h1,h2,.sheet h2,.tile .v,.readout strong,.watch,.recTop strong,.duoMetrics strong,.ord,.formGauge strong,.adjuster input,.profileTag{font-family:var(--sans);transform:none;text-transform:none;font-weight:720;letter-spacing:-.04em}
+.brand{font-size:21px;letter-spacing:-1.1px;gap:8px}.brand span{font-weight:810;letter-spacing:-1.2px}
+.brand img{width:35px;height:35px;border:0;border-radius:11px}
+.h-date{font-size:12px}.tool{color:var(--text);background:var(--surface);border-color:var(--border);padding:10px}
+.ttl,.seshead .ttl{font-size:clamp(25px,7vw,34px);line-height:1.12;letter-spacing:-.05em}
+h2,.sheet h2,.recTop strong,.cycle h2,.gCard h2,.trend h2{font-size:18px;line-height:1.2;letter-spacing:-.035em}
+.sheet h2{font-size:22px}.sheet h2 small{display:inline;letter-spacing:0}
+main{padding-top:13px}.homehead,.seshead{margin-bottom:15px}.seshead .dt{margin-top:5px}
+.card,.tile,.panel,.recent,.dish,.litem,.recCard,.deviceGroup,.control,.fuel,.profileLine,.person,.personBox,.personBox .profileLine,.gCard,.trend{background:var(--surface);border-color:var(--border);box-shadow:var(--cardShadow);color:var(--text)}
+.profileLine small,.person small,.refGoal small,.recToggle,.gCard small,.gHealth dt,.gHealth dd span,.gHealth .missing,.gCard .gStatus,.cropLine,.recDetails,.recDetails div,.recLegend,.recTable summary small,.macros,.deviceGroup p,.deviceTop small,.scaleState,.zoneNote,.adjuster label,.week span,.exhead .sub,.duoMetrics span,.ord,.eyebrow,.kicker,.recBrief,.recFoot,.formInfo,.formEmpty,.formInfo small,.formGauge small{color:var(--muted)}
+.gGraph text{fill:var(--muted)}.gGraph path[stroke="#28425e"]{stroke:var(--border)}.gGraph path[stroke="#38efc8"]{stroke:var(--accent)}
+.gGraph circle{fill:var(--lilac)}.personBox input,#cloudPanel input,.adjuster>div,.exhead,.seriesbar button,.gHealth>div,.formChoices button,.recAnswers button,#preview,.scanDate,.trend select,.zoneChoice button,.btn.ghost,.adjuster button{color:var(--text);background:var(--surface-2);border-color:var(--border)}
+.btn:not(.ghost):not(.danger),.seg button.on,.seriesbar .selected,.recAnswers button[aria-pressed=true]{color:var(--button);background:var(--blue);border-color:var(--blue)}
+.btn.confirmSet{color:var(--button)!important;background:var(--blue)!important}
+.week,.chip.on,.symbol,.plus,.profileTag,.zoneChoice button[aria-pressed=true],.person[aria-pressed=true],.pickers [aria-pressed=true],.recomp .pickers [aria-pressed=true]{background:var(--accent-dim);border-color:var(--border);color:var(--accent);box-shadow:none}
+.person,.personBox{--tone:var(--accent);--base:var(--accent-dim);--edge:var(--border)}
+.person.recomp,.personBox.recomp{--tone:var(--lilac);--base:var(--lavender);--edge:var(--border)}
+.person[aria-pressed=true]{background:var(--base);border-color:var(--tone)}
+.person .profileTag,.personBox .profileTag{font-size:16px;background:var(--surface)}
+.person .profileTag{border:0}.person b{font-size:14px}.person small{font-size:11px}
+.person:focus-visible,.personBox button:focus-visible{outline-color:var(--accent)}
+.week{padding:9px 10px}.week span{color:inherit}.move strong,.fuel>svg:first-child,.dish strong,.duoMetrics strong,.exblock .chip,#remaining,.deviceTop .enabled,.mineral button[aria-pressed=true]{color:var(--accent)}
+.mineral button[aria-pressed=true],.lineup.current,.formChoices button[aria-pressed=true]{border-color:var(--accent)}
+.tile .v{color:var(--text);font-size:31px}.duoMetrics strong{font-size:22px}.ord{font-size:13px}
+.bars i,.meter{background:var(--border)}.bars .hit,.meter i,.progressbar i{background:var(--berry)}
+.cycle .bars i.hit:last-of-type,.bars i.hit:has(+ i:not(.hit)){box-shadow:none}
+.recToggle input,.cropLine input,.restOptions input{accent-color:var(--accent)}
+.gHealth>div{background:var(--bg)}.gHealth dt svg,.gLabel{color:var(--accent)}.gHealth>div:nth-child(even) svg{color:var(--lilac)}
+.deviceGroup section+section,.muscleTitle,.recExtra,.gWork,.duoMetrics{border-color:var(--border)}
+.seriesbar .completed,#restStrip{color:var(--up);background:var(--surface-2)}
+#restStrip button{background:var(--surface)}.adjuster input{color:var(--text)}
+.macros span:first-child i{background:var(--berry)}.macros span:nth-child(2) i{background:var(--lilac)}.macros span:last-child i{background:#c78d4d}
+.formGauge{background:conic-gradient(var(--ink) var(--fill),var(--border) 0)}.formGauge>span{background:var(--surface)}
+.formGauge strong{font-size:32px}.recLine i{background:linear-gradient(90deg,var(--ink) var(--value),var(--border) var(--value))}
+.recLegend span:first-child:before{background:var(--low)}.recLegend span:nth-child(2):before{background:var(--medium)}.recLegend span:nth-child(3):before{background:var(--good)}.recLegend span:last-child:before{background:var(--unknown)}
+/* Les surfaces prune gardent leur contraste en mode clair et en mode nuit. */
+.hero,.recomp .hero,.cycle,.moveTop,.nutritionGoal,.scanner,.peerWeek,.trend{
+ --text:#fff6fa;--muted:#e7cedb;--faint:#e4c4d4;--accent:#ffc0da;--up:#ffc0da;--border:#ffffff26;--surface:#563449;--surface-2:#603d50;
+ color:var(--text);background:var(--paper);border-color:transparent;box-shadow:none
+}
+.hero,.recomp .hero,.scanner{background:radial-gradient(ellipse at 70% 44%,#663851,transparent 65%),var(--paper)}
+.hero .launch,.nutritionGoal .chip,.cycle .week{background:#ffdfec;color:#4b2439;border:none}
+.story h1{font-size:clamp(32px,10vw,54px);line-height:1.08;letter-spacing:-.05em;margin-left:0}
+.facts,.focus,.guide,.moveTop .kicker,.hero .kicker,.cycle p.help,.nutritionGoal .eyebrow,.nutritionGoal small,.peerWeek small{color:var(--muted)}
+.facts{background:none}.hero .kicker i,.cycle .bars .hit{background:#f4accd}.cycle .row{flex-wrap:wrap}
+.nutritionGoal .duoMetrics strong{color:var(--text)}.nutritionGoal .row b{font-size:18px;letter-spacing:-.5px}
+.readout,.readout em{color:var(--text)}.readout span{font-size:clamp(10px,3.2cqw,16px);color:var(--muted)}
+.readout strong{font-size:clamp(16px,5.6cqw,32px);white-space:nowrap;line-height:1.16}
+.readout[aria-pressed=true] strong,.readout[aria-pressed=true] em{color:#ffb9d8}
+.readout .coverage{color:#dfbbce;font-size:clamp(10px,2.9cqw,13px);margin-top:2px}
+.regional .r-armR,.regional .r-armL{top:22%}.regional .r-torso{top:50%}.regional .r-legR,.regional .r-legL{top:78%}
+.mineral .coverage{margin:0;color:var(--muted);font-size:11px}.mineral button small:first-of-type{font-size:19px;color:inherit;font-weight:700}
+.mineral button{font-size:12px;font-weight:580}.weekStatus,.past summary{display:flex;align-items:center;justify-content:space-between;font-size:13px;gap:6px;flex-wrap:wrap}
+.weekStatus{margin:12px 0}.weekStatus span{color:var(--muted)}.weekStatus .link{min-height:32px}
+.past summary{padding:14px;border:1px solid var(--border);background:var(--surface);color:var(--accent);font-weight:650;border-radius:14px;margin-bottom:12px}
+.trend select{background:#603d50;color:#fff4f8;border-color:#805a71;color-scheme:dark}
+.chart{--accent:var(--berry)}.trend .chart{--accent:#f4adcf;cursor:crosshair;touch-action:pan-y}
+.trendInfo small,.inspectHint{color:var(--muted)}.inspectHint{font-size:12px;margin:6px 0 4px;line-height:1.45}
+.chart .lbl{font-size:11px}.nightToggle{padding:13px 15px;border-radius:15px;background:var(--surface-2);margin:14px 0;font-weight:650;color:var(--text)}
+.nightToggle input{appearance:none;position:relative;width:45px;height:26px;border-radius:19px;background:var(--faint);margin:0;padding:0;border:none;cursor:pointer}
+.nightToggle input:before{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:white}
+.nightToggle input:checked{background:var(--accent)}.nightToggle input:checked:before{left:22px;background:var(--bg)}
+nav.tabs{max-width:720px;margin:auto;left:10px;right:10px;bottom:calc(10px + var(--safe-b));padding:6px 4px;gap:0;border:1px solid var(--border);border-radius:24px;background:var(--surface);box-shadow:0 5px 25px #5927401c}
+nav.tabs button{color:var(--muted);font-size:clamp(10px,2.8vw,12px);letter-spacing:-.2px;gap:3px;flex:1;min-width:0;padding:2px 0 4px}
+nav.tabs button:nth-child(2){flex:1.24}
+nav.tabs button.on{color:var(--text);font-weight:750}nav.tabs button.on:before{display:none}
+nav.tabs button svg{width:44px;height:30px;padding:5px 11px;border-radius:16px}
+nav.tabs button.on svg{color:var(--button);background:var(--blue)}
+@media(min-width:870px){nav.tabs button{font-size:14px;gap:5px}}
+@media(max-width:380px){main{padding-inline:12px}.homehead .ttl{font-size:23px}.homehead .week{padding:7px;font-size:11px;gap:3px}.foodtabs button{font-size:11px;padding-inline:4px}.trend h2{font-size:16px}.brand{font-size:18px}.tool{padding:8px}.row.between.caption{flex-wrap:wrap}.readout strong{font-size:5.5cqw}}
+.weekStatus{min-height:32px}.trendInfo{min-height:18px}.trend .chart .grid{stroke:#ffffff30}
+#v-corps .scanDate{max-width:62%}.readout .coverage{line-height:1.15}
+#peerView .peerWeek h2{margin-top:0}.nightToggle input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#v-stats .recFoot{color:var(--muted)}
+#v-stats .formGauge>span{padding-top:21px}
+#v-stats .formGauge small{margin:0}
+#syncWarning{color:var(--medium)}
+@media(max-width:355px){.weekStatus{font-size:12px}.weekStatus .link{font-size:12px}.foodtabs button{padding-inline:3px}.gCard .gHealth dt{font-size:11px}.nutritionGoal .duoMetrics strong{font-size:19px}}
+.card.nutritionContext{display:block;padding:14px 15px 11px;margin:0 0 15px;line-height:1.3}
+.nutritionContext>strong{font-size:16px;letter-spacing:-.4px}
+.nutritionContext>small{display:block;margin:3px 0;color:var(--muted);font-size:12px}
+.trendCells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:11px 0 9px;color:var(--muted);font-size:clamp(11px,3vw,13px);text-align:center}
+.trendCells div+div{border-left:1px solid var(--border)}
+.trendCells b{display:block;margin-top:2px;color:var(--accent);font-size:clamp(15px,4.2vw,20px);letter-spacing:-.45px;font-variant-numeric:tabular-nums}
+.trendActivity{border-top:1px solid var(--border);padding-top:9px;font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px}
+.trendActivity b{color:var(--text);font-weight:620}
+.recFigures{background:none;gap:1%}.recFigures svg{width:49%}.recBoard{grid-template-columns:43% 1fr}
+.scanner .mesh,.sessionScan .mesh{filter:none}
+.trend .chart .line{stroke-width:2}.trend .chart .dot{stroke:none}.trend .chart .chosen{fill:white;stroke:#c65187;stroke-width:2}
 </style>
 <!--
 Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
@@ -649,7 +755,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </head>
 <body>
 <header>
-  <div class="brand"><img alt="" src="stats-scan-192.png" width="42" height="42"><span>Stats Stats</span></div>
+  <div class="brand"><img alt="" src="studio-192.png" width="42" height="42"><span>stats stats</span></div>
   <div class="h-date" id="hdate"></div>
 <div id="tools"></div></header>
 
@@ -940,9 +1046,9 @@ async function fingerprint(raw){
  const bytes=await window.crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))
  return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')
 }
-function markCloud(user,rev,hash){
+function markCloud(user,rev,hash,studioTrendDay=null){
  checkAccount(user)
- localStorage.setItem(syncKey,JSON.stringify({id:user.id,rev,hash,at:Date.now()}))
+ localStorage.setItem(syncKey,JSON.stringify({id:user.id,rev,hash,at:Date.now(),studioTrendDay}))
  cloud.conflict=null
 }
 function journalRaw(){
@@ -1004,6 +1110,7 @@ async function cloudExchange(user,manual,resolve){
  }
  checkAccount(user)
  if(raw!==journalRaw())throw Error('changed')
+ if(action==='ok'&&base?.studioTrendDay!==todayISO()&&status.sharing===true)action='save'
  if(action==='read'){
   const remote=await rpc(user,'read')
   const digest=await fingerprint(remote.journal)
@@ -1017,10 +1124,11 @@ async function cloudExchange(user,manual,resolve){
   markCloud(user,remote.rev,digest)
  }else if(action==='save'){
   const d=checkedJournal(raw)
-  const res=await rpc(user,'save',{expected:status.rev,payload:raw,summary:partnerSummary(d)})
-  markCloud(user,res.rev,hash)
+  const summary=partnerSummary(d)
+  const res=await rpc(user,'save',{expected:status.rev,payload:raw,summary})
+  markCloud(user,res.rev,hash,summary.week.asOf)
   if(raw!==localStorage.getItem(DB_KEY))cloud.again=true
- }else markCloud(user,status.rev,hash)
+ }else markCloud(user,status.rev,hash,base?.studioTrendDay)
 }
 async function syncCloud(manual=false,resolve=null){
  if(!linked())return
@@ -1042,10 +1150,20 @@ async function syncCloud(manual=false,resolve=null){
 }
 async function shareCloud(enable){
  if(cloud.busy)return toast('Synchronisation en cours.')
- if(enable&&!confirm('Autoriser l’autre compte à consulter ton prénom, ta photo, tes séances et charges, tes mesures corporelles, tes indicateurs Garmin et ta récupération ?'))return
+ if(enable&&!confirm('Autoriser l’autre compte à consulter ton prénom, ta photo, tes cinq dernières séances avec leurs charges, tes moyennes corporelles sur sept jours, tes tendances corporelles et le nombre d’activités importées sur sept jours ?'))return
  cloud.busy=true
  try{
-  const u=await currentSession(),result=await rpc(u,'share',{consent:enable})
+  const u=await currentSession()
+  if(enable&&cloudBase()?.studioTrendDay!==todayISO()){
+   // Ne pas réactiver le partage d’un ancien aperçu détaillé.
+   const base=cloudBase(),raw=journalRaw()
+   checkAccount(u)
+   if(!base||base.id!==u.id||await fingerprint(raw)!==base.hash||raw!==journalRaw())throw Error('changed')
+   const summary=partnerSummary(checkedJournal(raw))
+   const saved=await rpc(u,'save',{expected:base.rev,payload:raw,summary})
+   markCloud(u,saved.rev,base.hash,summary.week.asOf)
+  }
+  const result=await rpc(u,'share',{consent:enable})
   checkAccount(u);cloud.sharing=result.sharing;cloud.error=''
   toast(result.sharing?'Partage activé':'Partage retiré')
  }catch(e){cloud.error='Modification non confirmée. '+cloudFailure(e);toast(cloud.error)}
@@ -1081,7 +1199,7 @@ function cloudPanel(){
  <button class="btn ghost" onclick="syncCloud(true,\'save\')">Garder ce téléphone</button></section>`:''}
  <button class="btn" onclick="syncCloud(true)">Synchroniser maintenant</button>
  <div class="eyebrow">Partage du profil</div>
- <p class="desc">L’autre compte peut consulter le prénom, la photo, les séances et charges, les mesures corporelles, la récupération et les indicateurs Garmin si tu autorises le partage. Tu peux retirer cet accès à tout moment. Une copie déjà consultée peut avoir été conservée.</p>
+ <p class="desc">L’autre compte peut consulter le prénom, la photo, les cinq dernières séances avec leurs charges, les moyennes corporelles sur sept jours, les tendances corporelles et le nombre d’activités importées sur sept jours si tu autorises le partage. Tu peux retirer cet accès à tout moment. Une copie déjà consultée peut avoir été conservée.</p>
  ${cloud.sharing===true?'<button class="btn ghost" onclick="shareCloud(false)">Retirer l’accès à mon profil</button>':
  ready&&cloud.sharing===false?'<button class="btn ghost" onclick="shareCloud(true)">Autoriser la consultation</button>':'<p class="help">Synchronise ton journal pour gérer le partage.</p>'}
  <button class="link" onclick="logoutCloud()">Se déconnecter de ce téléphone</button></div>`
@@ -1094,46 +1212,73 @@ function cloudPanel(){
  <p class="help" role="status">${esc(cloud.error||cloudStatus())}</p>${view}
  <p class="help">Sur ce téléphone, les journaux locaux restent consultables après déconnexion. Utilise le verrouillage de l’appareil.</p></div>`)
 }
+function recentBodyDay(date,asOf=todayISO()){
+ const age=dayIndex(asOf)-dayIndex(date)
+ return age>=0&&age<7
+}
+function bodyWeek(entries,asOf=todayISO()){
+ const days=new Map()
+ for(const e of entries){
+  if(!recentBodyDay(e.date,asOf))continue
+  if(!days.has(e.date))days.set(e.date,[])
+  days.get(e.date).push(e)
+ }
+ const mean=values=>values.length?values.reduce((a,b)=>a+b,0)/values.length:null
+ const byDay=read=>Array.from(days.values(),rows=>mean(rows.map(read).filter(Number.isFinite))).filter(Number.isFinite)
+ const latest=[...days.keys()].sort().reverse().flatMap(date=>days.get(date).slice().reverse()).find(e=>Number.isFinite(e.muscle))
+ const muscleUnit=bodyUnit(latest,'muscle')
+ const avg={asOf,muscleUnit,counts:{}}
+ for(const k of ['weight','fat','water','bone','muscle']){
+  const values=byDay(e=>k==='muscle'&&bodyUnit(e,k)!==muscleUnit?null:e[k])
+  avg[k]=mean(values);avg.counts[k]=values.length
+ }
+ for(const part of ['regions','fatRegions']){
+  avg[part]={};avg.counts[part]={}
+  for(const k of regionKeys){
+   const values=byDay(e=>e[part]?.[k])
+   avg[part][k]=mean(values);avg.counts[part][k]=values.length
+  }
+ }
+ return avg
+}
+function lastFive(sessions){
+ return sessions.slice().reverse().sort((a,b)=>String(b.date).localeCompare(String(a.date))||
+  (Number(b.startedAt)||0)-(Number(a.startedAt)||0)).slice(0,5)
+}
 function partnerSummary(data){
- // Liste explicite des informations consultables. Aucun jeton, brouillon, commentaire ou réglage.
- const r=recRecovery(data),h=data.garmin?.health
- const activities=new Map((data.garmin?.activities||[]).map(a=>[a.id,a]))
- return {
-  name:data.profile?.name||'',photo:validPhoto(data.photo)?data.photo:null,
-  score:r.form.score,muscles:Object.fromEntries(recList(r).map(v=>[v.id,v.score])),
-  health:h&&{day:h.day,sleep:h.sleep,score:h.score,hrv:h.hrv,battery:h.battery},
-  measures:data.body.entries.map(({date,weight,fat,muscle,muscleUnit,water,bone})=>({date,weight,fat,muscle,muscleUnit,water,bone})),
-  sessions:data.sessions.map(s=>{
-   const a=activities.get(s.garminId)
-   return {date:s.date,name:s.name,activity:a&&{duration:a.duration,avg:a.avg,peak:a.peak,kcal:a.kcal},
-    entries:s.entries.map(e=>({name:e.name,unit:entryUnit(e),sets:e.sets.map(({weight,reps})=>({weight,reps}))}))}
-  })
+ // Tendances agrégées du seul journal partagé, sans identifiant ni date d’activité.
+ const t=nutritionTrend(data)
+ const {asOf,weight,fat,water,bone,muscle,muscleUnit,counts}=bodyWeek(data.body.entries)
+ return {name:data.profile?.name||'',photo:validPhoto(data.photo)?data.photo:null,
+  measures:[], // Versions antérieures à Studio : aucune mesure individuelle.
+  trends:{weight:t.weight,fat:t.fat,muscle:t.muscle,activities:t.activities},
+  week:{asOf,weight,fat,water,bone,muscle,muscleUnit,days:counts.weight},
+  sessions:lastFive(data.sessions).map(s=>({date:s.date,name:s.name,
+   entries:s.entries.map(e=>({name:e.name,unit:entryUnit(e),sets:e.sets.map(({weight,reps})=>({weight,reps}))}))}))
  }
 }
 function peerView(peer){
  const d=peer.details
- const score=n=>Number.isFinite(n)&&n>=0&&n<=100?Math.round(n):null
- const rows=Object.fromEntries(Object.keys(recNames).map(id=>[id,{score:score(d.muscles?.[id])}]))
  const day=s=>/^\d{4}-\d\d-\d\d$/.test(String(s))?fmtDate(String(s)):'—'
- const recent=items=>items.slice().reverse().sort((a,b)=>String(b.date).localeCompare(String(a.date)))
- const sessions=recent(d.sessions),measures=recent(d.measures)
- const health=d.health&&typeof d.health.day==='string'&&/^\d{4}-\d\d-\d\d$/.test(d.health.day)?d.health:null
+ // Compatibilité avec les résumés déjà en ligne au moment de la mise à jour.
+ const sessions=d.week?d.sessions.slice(0,5):lastFive(d.sessions)
+ const w=d.week||bodyWeek(d.measures||[])
+ const fresh=w.asOf===todayISO()
+ const metrics=[['Poids','weight'],['Muscle','muscle'],['Masse grasse','fat'],['Masse hydrique','water'],['Masse osseuse','bone']]
+  .filter(([,k])=>Number.isFinite(w[k])).map(([label,k])=>[label,human(w[k])+' '+bodyUnit(w,k)])
  const workload=e=>e.sets.map(v=>(v.weight?human(v.weight)+' kg × ':'')+human(v.reps)+(e.unit==='minutes'?' min':e.unit==='seconds'?' s':'')).join(' · ')
  const name=String(d.name||'Partenaire')
  return `<section id="peerView"><div class="portrait">${avatar(d.photo,name[0])}<div>
  <div class="kicker">Consultation · Lecture seule</div><h2>${esc(name)}</h2></div></div>
- <p class="help">Données et estimations au ${cloudTime(peer.changed)}</p>
- <div class="card"><h2>Forme générale · ${score(d.score)??'—'}/100</h2>
- ${recFigures(rows)}
- <div class="peerMuscles">${Object.entries(rows).map(([id,r])=>`<div class="recLine" style="--ink:${recColor(r.score)}"><span>${recNames[id]}</span><b>${r.score??'—'}</b><i style="--value:${r.score??0}%"></i></div>`).join('')}</div></div>
- ${health?`<h2>Garmin</h2>${gHealth(health,{})}`:''}
- <h2>Séances · ${sessions.length}</h2><div class="recTable">
+ <p class="help">Dernière synchronisation · ${cloudTime(peer.changed)}</p>
+ <div class="card peerWeek"><h2>Moyennes sur 7 jours</h2>
+ ${!fresh?'<small>Bilan au '+day(w.asOf)+' · En attente de synchronisation</small>':''}
+ ${Number.isInteger(w.days)&&w.days>0?'<small>Poids · '+w.days+' j / 7</small>':''}
+ ${metrics.length?gMetrics(metrics):'<p>Aucune mesure sur cette période.</p>'}</div>
+ ${nutritionContext(d.trends??null,true)}
+ <h2>Dernières séances · ${sessions.length}</h2><div class="recTable">
  ${sessions.map(s=>`<details><summary><span>${esc(s.name||'Séance')}<small>${day(s.date)}</small></span><b>${s.entries.length} ex.</b>${icon('more',16)}</summary>
- ${s.activity?gMetrics([['Durée',gDuration(s.activity.duration)],['Moyenne',s.activity.avg],['Pic',s.activity.peak],['kcal',s.activity.kcal]]):''}
  ${s.entries.map(e=>`<p class="recDetails"><b>${esc(e.name)}</b><br>${workload(e)}</p>`).join('')}</details>`).join('')}</div>
- <h2>Mesures · ${measures.length}</h2><div class="recTable">
- ${measures.map(m=>`<details><summary><span>${day(m.date)}</span><b>${human(m.weight)} kg</b>${icon('more',16)}</summary>
- ${gMetrics([['Graisse',human(m.fat)+' %'],['Muscle',human(m.muscle)+(m.muscleUnit==='kg'?' kg':' %')],['Eau',human(m.water)+' kg'],['Os',human(m.bone)+' kg']])}</details>`).join('')}</div>
  <button class="btn ghost" onclick="closeSheet()">Revenir à mon profil</button></section>`
 }
 function refreshCards(){
@@ -1439,14 +1584,20 @@ function nutritionTrend(data=db,today=todayISO()){
  return {weight:metric(r=>r.weight),fat:metric(r=>r.fat),muscle:metric(r=>r.muscleUnit==='kg'?r.muscle:null),activities:new Set(activities.map(a=>a.id)).size,
   latestActivity:activities.map(a=>a.date).sort().at(-1)||null,latestMeasure:rows.filter(r=>[r.weight,r.fat,r.muscle].some(Number.isFinite)).map(r=>r.date).sort().at(-1)||null}
 }
-function nutritionContext(){
- const t=nutritionTrend(),delta=(n,u)=>n==null?'—':(n>0?'+':'')+human(n)+' '+u;
- return `<details class="card nutritionContext"><summary><b>Mes tendances et mon activité</b> ${icon('more',18)}</summary>
- <p class="help">Mesures corporelles (Withings ou saisies) · moyenne des 14 derniers jours comparée aux 14 jours précédents.</p>
- <div class="duoMetrics nutTrend"><span><strong>${delta(t.weight,'kg')}</strong>Poids</span><span><strong>${delta(t.fat,'pts')}</strong>Masse grasse (%)</span><span><strong>${delta(t.muscle,'kg')}</strong>Muscle (kg)</span></div>
- <p class="help">${t.latestMeasure?'Dernière mesure récente : '+fmtDate(t.latestMeasure)+'. ':''}${[t.weight,t.fat,t.muscle].every(n=>n==null)?'Pas encore assez de mesures comparables (3 dates par période et par indicateur).':'Les mesures de composition peuvent fluctuer d’un jour à l’autre.'}</p>
- <p class="help">${t.activities?'Garmin · '+t.activities+' activité'+(t.activities>1?'s':'')+' importée'+(t.activities>1?'s':'')+' sur 7 jours (dernière : '+fmtDate(t.latestActivity)+').':'Aucune activité Garmin importée sur les 7 derniers jours ; cela ne signifie pas que tu n’as pas été active ou actif.'}</p>
- <p class="help">Repères pour faire le point sur l’alimentation et la récupération : les cibles et portions ne changent jamais automatiquement selon ces données.</p></details>`
+function nutritionContext(t,peer=false){
+ if(!peer)t=nutritionTrend()
+ const title=peer?'Tendances et activité':'Mes tendances et mon activité'
+ const head='<section class="card nutritionContext"><strong>'+title+'</strong>'
+ if(!t)return head+'<small>En attente du prochain bilan partagé.</small></section>'
+ const delta=(n,u)=>!Number.isFinite(n)?'—':(n>0?'+':'')+human(n||0)+' '+u
+ const items=[['Poids',t.weight,'kg'],['Masse grasse',t.fat,Number.isFinite(t.fat)&&Math.abs(t.fat)>1?'pts':'pt'],['Muscle',t.muscle,'kg']]
+ const n=Number.isSafeInteger(t.activities)&&t.activities>=0?t.activities:null
+ const activity=n==null?'—':n+' activité'+(n>1?'s':'')+' importée'+(n>1?'s':'')
+ const latest=!peer&&t.latestActivity?' · '+fmtShort(t.latestActivity):''
+ return head+`<small>14 derniers jours comparés aux 14 précédents</small>
+ <div class="trendCells">${items.map(([label,value,u])=>`<div>${label}<b>${delta(value,u)}</b></div>`).join('')}</div>
+ ${items.some(([,v])=>!Number.isFinite(v))?'<small>— Il faut 3 jours de mesure par période pour comparer.</small>':''}
+ <div class="trendActivity"><span>${peer?'Activité':'Garmin'} · 7 j</span><b>${activity}${latest}</b></div></section>`
 }
 function renderNutrition(){
  const tab=state.foodTab||0,day=foodDay(),energy=nutritionEnergy(day);
@@ -1455,7 +1606,7 @@ function renderNutrition(){
  <div class="duoMetrics"><span><strong>${human(nutritionProtein())} g</strong>de protéines / jour</span><span><strong>${energy==null?'—':nf(energy)+' kcal'}</strong>Énergie · ${foodDayLabel[day].toLowerCase()}</span></div>
  <small>${db.profile?.aim?esc(db.profile.aim)+' · ':''}${recomp?'Repas variés et réguliers pour accompagner le renforcement et l’endurance.':'Repas réguliers et suffisamment nourrissants pour accompagner la progression.'} Repères modifiables, portions à ajuster selon tes besoins et ta faim.</small></section>
  <div class="seg nutritionDay" role="group" aria-label="Type de journée">${foodDays.map(d=>`<button class="${day===d?'on':''}" aria-pressed="${day===d}" onclick="selectFoodDay('${d}')">${foodDayLabel[d]}</button>`).join('')}</div>
- ${nutritionContext()}
+
  <div class="seg foodtabs">${sections.map((s,i)=>`<button aria-pressed="${tab===i}" class="${i===tab?'on':''}" onclick="selectFoodTab(${i})">${s}</button>`).join('')}</div>
  ${tab===0?`<button class="chip ${state.lean?'on':''}" aria-pressed="${!!state.lean}" onclick="state.lean=!state.lean;renderNutrition()">≤ 5 g de lipides ${state.lean?'✓':''}</button>`:''}
  <p class="help">${['Idées de collations. Touche une recette pour mémoriser tes quantités.','Repas rapides, portions modifiables. Riz et poulet pesés cuits.','Cinq exemples de menus, pas des prescriptions. Ajuste ou complète les repas selon tes besoins ; les totaux se recalculent après enregistrement.','Mêmes plats et ingrédients pour cuisiner ensemble. Chacun retrouve ses propres portions sur son profil. Les réglages de l’autre ne sont pas consultables ici.'][tab]}</p>
@@ -1500,28 +1651,95 @@ function savePortions(){const r=foodRecord();if(!r)return toast('Vérifie les qu
 function resetPortions(){if(storePortions(null))toast('Portions proposées rétablies')}
 
 // Silhouette interactive. La droite du sujet se trouve à gauche de l’écran.
-function bodyMesh(zone='',hero=false){
- const pieces=[
- ['head','M0 5L10 8L15 17 14 27 10 34 4 39H0','M0 5V38L14 27 0 17 10 8 14 27M0 17H15M0 28L10 34M0 28L14 27',[[0,5],[14,17],[0,38]]],
- ['torso','M10 34L12 43 33 51 35 73 26 94 24 113 29 134 0 153V39H4Z','M0 54L12 43 16 67 33 51 0 54 35 73 16 67 0 77 26 94 16 67M0 77L35 73M0 94H26L0 111 24 113 0 94M0 111L29 134 0 131 24 113M0 131L14 143M0 54L16 67M0 54L10 34',[[0,54],[33,51],[0,77],[26,94],[0,111],[24,113],[0,131]]],
- ['arm','M33 51Q48 52 49 75L53 98 60 112 65 134 70 146 69 155 63 163 60 161 63 153 60 145 58 154 55 152 56 136 46 118 42 100 35 85 35 73Z','M33 51L46 59 35 73 49 75 42 100 53 98 35 73M42 100L60 112 46 118 65 134 56 136 60 112M56 136L70 146 60 145 65 134M69 155L60 145M69 155L63 153M49 75L46 59',[[46,59],[35,73],[53,98],[65,134],[60,161]]],
- ['leg','M0 153L29 134 34 158 32 182 27 204 29 217 33 232 26 260 27 272 33 281 43 290 43 294H22L15 290 16 279 17 266 11 240 11 228 15 213 11 196 6 172Z','M0 153L18 163 29 134M34 158L18 163 6 172 32 182 18 163 11 196 32 182M11 196L27 204 15 213 29 217 11 228 33 232 15 213M11 228L26 260 33 232 17 266 26 260M17 266L27 272 16 279 33 281 22 294M27 272L22 294M16 279L22 294 43 290',[[29,134],[18,163],[32,182],[27,204],[15,213],[33,232],[17,266],[27,272],[43,290]]]
- ];
- const parts=[1,-1].map(side=>pieces.map(([part,edge,mesh,nodes])=>{
-  const id=part==='arm'||part==='leg'?part+(side===1?'L':'R'):part;
-  const lit=zone==='all'||zone===id||zone==='upper'&&['arm','torso'].includes(part)||zone==='lower'&&part==='leg';
-  const ink=lit?'#3effcf':'#2982ff';
-  return `<g transform="scale(${side} 1)" stroke="${ink}" stroke-linejoin="round">
-    <path d="${edge}" fill="${lit?'#093e49':'#052672'}" fill-opacity="${lit?.91:.58}" stroke-width="1.25"/>
-    <path d="${mesh}" fill="none" stroke-width=".76" opacity=".94"/>
-    ${nodes.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${lit?1.9:1.55}" fill="${lit?'#68ffde':'#eaf6ff'}" stroke-width=".5"/>`).join('')}</g>`
- }).join('')).join('');
- return `<svg class="mesh" aria-hidden="true" viewBox="-76 0 152 300">${parts}
-  <g fill="#36ffd3">${[[0,65],[44,74],[-44,74],[0,116],[21,209],[-21,209]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3"/>`).join('')}</g>
-  ${hero?'':`<path d="M-70 124H70" stroke="white" opacity=".88" stroke-width="1.2" style="filter:drop-shadow(0 0 3px #8deaff)"/>`}</svg>`;
+// Les silhouettes suivent le profil actif. Coordonnées communes aux zones de
+// Corps, au programme et aux douze indicateurs de récupération de face et de dos.
+function studioFigure(zone='',back=false,rows=null){
+ const female=activeSpace==='recomp',report=!!rows
+ const chalk=report?'var(--muted)':'#ffedde'
+ const pastel=report?'var(--faint)':'#ffc0d4'
+ const paper=report?'var(--surface-2)':'#efc1cf'
+ const stroke=(d,w=1,c=chalk,alpha=1)=>`<path d="${d}" stroke="${c}" stroke-width="${w}" opacity="${alpha}" fill="none"/>`
+ const tint=(d,c,alpha)=>`<path d="${d}" fill="${c}" opacity="${alpha}"/>`
+ // Bras et jambes sont dessinés séparément pour teinter une zone sans
+ // superposer de découpes au contour au repos.
+ const model=female?{
+  head:'M-7 39C-8 35 -13 31 -12 23C-12 15 -7 11 1 11C10 10 14 17 12 26C11 32 7 37 6 40',
+  shoulder:'M-7 39C-6 47 -10 48 -22 52Q-33 54 -33 65',
+  arm:'C-35 74 -33 84 -39 103C-44 112 -44 125 -49 138C-53 145 -55 151 -53 157Q-51 166 -49 160L-48 151Q-44 156 -44 151L-44 139C-41 130 -32 118 -31 107Q-26 93 -25 80',
+  waist:'C-20 89 -16 99 -20 111C-25 122 -33 137 -33 153',
+  leg:'C-33 172 -25 189 -23 205C-23 213 -28 221 -27 234C-26 248 -20 261 -20 275Q-21 282 -29 288Q-35 293 -30 294Q-24 295 -14 290Q-10 289 -12 282L-12 270C-11 249 -5 241 -8 223Q-10 214 -8 204C-5 187 -4 165 0 151',
+  crown:'M-8 13Q-14 3 -5 3C4 0 11 5 7 12Q-1 16 -8 13Z',
+  hair:'M-12 29Q-17 11 -2 12Q11 10 12 26M-13 23Q-6 20 1 14M-7 13Q-12 6 -4 3Q5 2 7 10M-5 9Q-14 1 -18 13M4 13Q15 11 15 23',
+  shadows:'M-31 63Q-33 81 -39 105L-34 96ZM-18 104Q-32 137 -32 155Q-26 136 -20 128ZM-30 151Q-33 168 -23 190L-27 169ZM-22 212Q-31 233 -19 257L-23 235Z',
+  studies:'M-10 47C-22 54 -34 48 -35 71M-31 59Q-40 95 -38 100M-30 82L-31 101Q-33 117 -46 137M-49 140L-54 157M-23 76Q-16 99 -21 113M-15 101C-20 119 -39 134 -33 166M-30 146Q-35 164 -22 202M-5 159Q-4 182 -10 210M-22 210Q-34 229 -20 266M-7 222Q-5 240 -13 273M-21 277L-32 292',
+  accent:'M-29 55Q-36 59 -34 76M-44 119L-49 136M-21 115Q-31 135 -33 149M-27 225Q-28 236 -23 251M-12 278L-12 288',
+  gesture:'M-39 97Q-52 146 -56 156M-16 108Q-43 146 -31 175M-25 185L-22 208M-23 205C-42 249 -12 253 -22 280M-37 297L-9 291',
+  front:{front:'M-19 54Q-30 53 -31 65Q-26 63 -23 70Z',side:'M-31 62Q-34 66 -32 78L-26 72L-27 65Z',pec:'M-1 63Q-13 59 -20 61L-24 76Q-14 82 -1 78Z',bi:'M-26 75Q-35 74 -36 101Q-27 98 -26 75Z',core:'M-1 83Q-12 83 -14 81Q-12 108 -1 124Z',quad:'M-29 141C-33 161 -25 186 -20 199Q-10 190 -5 156Q-18 155 -29 141Z'},
+  rear:{rear:'M-19 54Q-28 52 -31 63L-26 71L-18 64Z',side:'M-31 61Q-34 72 -32 78L-26 72L-27 65Z',back:'M-1 43Q-7 50 -18 54L-24 75C-14 96 -20 105 -17 118L-2 110Z',tri:'M-26 75Q-35 74 -36 101Q-27 98 -26 75Z',glute:'M-2 126Q-15 119 -25 127Q-31 136 -30 148Q-13 157 -3 149Z',ham:'M-6 155Q-18 160 -30 150Q-28 174 -20 200L-11 192Z',calf:'M-21 213Q-32 234 -17 255Q-7 233 -12 215Z'}
+ }:{
+  head:'M-9 37C-10 32 -14 28 -13 19Q-13 5 -1 6C11 4 15 11 13 22Q13 30 9 37',
+  shoulder:'M-9 37Q-8 43 -19 46L-33 50Q-43 51 -45 66',
+  arm:'C-46 77 -46 87 -51 101C-58 110 -57 124 -62 137C-68 146 -68 150 -65 158Q-62 166 -60 160L-59 150Q-54 155 -55 150L-56 138C-53 129 -43 119 -41 105Q-34 94 -33 78',
+  waist:'C-30 94 -21 102 -24 117Q-27 135 -32 151',
+  leg:'C-36 169 -30 184 -28 205C-27 214 -34 219 -32 236C-31 249 -25 262 -25 274Q-26 281 -37 289Q-42 293 -36 294Q-29 295 -17 290L-15 288L-16 272C-14 257 -8 239 -12 222Q-14 213 -11 197C-7 184 -6 166 0 151',
+  crown:'',
+  hair:'M-13 23L-14 13Q-11 6 -5 6L-7 4Q-1 6 3 4Q9 2 13 10L13 19M-10 16Q3 10 11 13M-16 18Q-12 4 1 7M-9 9L5 4',
+  shadows:'M-44 66Q-46 84 -51 103L-42 86ZM-33 78L-28 95L-24 111L-26 85ZM-30 148Q-38 169 -28 194L-28 168ZM-28 214Q-37 228 -26 254L-26 236Z',
+  studies:'M-15 45Q-32 52 -38 52Q-49 58 -46 79M-42 63Q-51 93 -49 99M-33 77L-40 104Q-46 126 -58 136M-63 136L-66 157M-30 81Q-18 111 -25 119M-24 110Q-28 142 -35 161M-29 149Q-38 169 -28 199M-4 162Q-4 174 -14 205M-28 209Q-41 229 -25 266M-12 220Q-6 240 -17 271M-26 277L-40 293',
+  accent:'M-29 49Q-44 49 -46 68M-55 111L-60 131M-30 145Q-36 158 -32 177M-31 222Q-34 234 -28 250M-16 276L-15 287',
+  gesture:'M-52 99Q-57 118 -65 152M-22 116Q-41 165 -30 180M-29 182L-26 206M-27 203C-44 236 -20 253 -25 282M-46 296L-13 292',
+  front:{front:'M-24 53Q-36 49 -40 62Q-34 62 -32 72Z',side:'M-40 59Q-46 67 -43 77L-35 73L-35 65Z',pec:'M-1 62Q-12 56 -24 59L-31 74Q-19 83 -1 78Z',bi:'M-35 76Q-44 71 -47 100Q-36 96 -35 76Z',core:'M-1 84Q-12 85 -18 82Q-16 113 -1 126Z',quad:'M-28 142Q-35 168 -23 199Q-10 197 -6 154Q-20 152 -28 142Z'},
+  rear:{rear:'M-23 53Q-38 48 -41 63L-34 74L-23 62Z',side:'M-41 60Q-46 66 -43 77L-35 73L-35 65Z',back:'M-1 40Q-11 50 -22 52L-31 75Q-21 94 -21 116L-2 107Z',tri:'M-35 76Q-44 72 -47 100Q-36 96 -35 76Z',glute:'M-2 126Q-16 118 -24 129L-29 147Q-14 154 -3 147Z',ham:'M-6 153Q-19 157 -29 151Q-31 170 -21 201L-14 193Z',calf:'M-26 214Q-37 235 -21 255Q-11 239 -15 215Z'}
+ }
+ const {head,shoulder,arm,waist,leg,crown,hair,shadows,studies,accent,gesture}=model
+ const split=female?39:37
+ const armRoot=female?'M-33 65':'M-45 66',hip=female?'M-33 153':'M-32 151'
+ const body=shoulder+arm+waist+leg
+ const pencil=female?[
+  'M-14 48Q-36 53 -35 67L-37 96M-34 74Q-34 85 -42 106M-30 98Q-30 117 -46 139M-22 87Q-14 98 -24 121M-24 124C-46 159 -22 192 -24 214M-26 174Q-24 182 -23 192M-6 164Q-6 198 -12 214M-11 207Q-4 223 -8 238M-23 228Q-30 250 -20 272M-15 287L-28 292',
+  'M-3 45C-14 54 -30 45 -33 65M-32 58C-38 78 -30 82 -42 112L-50 143M-33 86L-29 91M-25 79Q-16 96 -20 113M-15 109Q-39 141 -32 160M-33 153Q-32 182 -22 193M-11 194Q-6 233 -13 262M-26 219C-34 240 -15 270 -22 281L-31 291'
+ ]:[
+  'M-4 41C-18 50 -44 44 -47 69M-42 61Q-49 90 -53 98L-58 126M-39 94L-42 112M-29 90Q-19 99 -25 127M-27 123Q-41 159 -31 180M-29 158Q-36 170 -25 204M-10 184Q-9 199 -14 207M-26 208Q-40 237 -23 263M-12 222Q-8 246 -17 265M-25 278L-39 294',
+  'M-8 44Q-42 48 -46 62M-46 66C-45 87 -55 109 -59 115M-35 77Q-38 101 -50 120L-55 129M-20 100Q-26 119 -25 131M-30 136Q-38 155 -29 191M-6 174Q-14 191 -10 222M-27 202C-27 224 -46 209 -24 276M-13 247Q-19 269 -15 288L-29 293'
+ ]
+ const upper=shoulder+(female?'Q-25 66 -25 80':'Q-34 66 -33 78')+waist+'L0 151L0 '+split+'Z'
+ const isActive=(part,section)=>!report&&(zone===part||zone===section||zone==='all')
+ function side(left){
+  const suffix=left?'R':'L'
+  const lit=isActive('arm'+suffix,'upper'),base=isActive('torso','upper'),lower=isActive('leg'+suffix,'lower')
+  const parts=back?model.rear:model.front
+  const drape=report?'':[
+   base?tint(upper,'#ffaecb',.61):'',
+   lit?tint(armRoot+arm+(female?'Q-25 66 -33 65Z':'Q-34 66 -45 66Z'),'#ffaecb',.65):'',
+   lower?tint(hip+leg+'Z','#ffaecb',.68):''
+  ].join('')
+  const muscles=report?Object.entries(parts).map(([id,path])=>`<path data-muscle="${id}" d="${path}" fill="${recColor(rows[id]?.score)}" stroke="var(--surface)" stroke-width="1.25"/>`).join(''):''
+  return `<g transform="scale(${left?1:-1} 1)">
+   ${tint(body+'L0 '+split+'Z',paper,report?1:.06)}
+   ${drape}
+   ${!report?tint(shadows,pastel,left ? .24:.12):''}
+   ${muscles}
+   ${stroke(studies,report?1:.93,pastel,report ? .37:left ? .78:.63)}
+   ${!report?stroke(gesture,.78,chalk,left ? .53:.32)+stroke(pencil[left?0:1],.82,pastel,left ? .67:.68):''}
+   ${stroke(body,report?1.95:1.33,chalk,left ? .99:.86)}
+   ${stroke(accent,report?1:2.45,chalk,left ? .87:.6)}
+  </g>`
+ }
+ const nape=female?'M-7 39Q-2 45 4 39M-4 47L-2 52':'M-9 36Q-3 44 6 38M-7 43L-3 51'
+ const arc=female?'M-22 53Q-6 58 -2 57M2 57L17 54':'M-28 52Q-12 52 -3 56M1 56L21 52'
+ return `<svg class="${report?'anatomy':'mesh'}" data-silhouette="${female?'feminine':'masculine'}" data-view="${back?'back':'front'}" aria-hidden="true" viewBox="-76 0 152 300"><g stroke-linecap="round" stroke-linejoin="round">
+ ${side(true)}${side(false)}
+ <g transform="rotate(${back?0:female?5:-4} 0 39)">
+ ${tint(head+'Z',paper,report?1:.11)}
+ ${crown?tint(crown,pastel,.28)+stroke(crown,1.3):''}
+ ${stroke(head,1.55)}${stroke(hair,1.05,pastel,.73)}
+ ${back?tint(head+'Z',chalk,.36):stroke(nape,1.02,chalk,.8)}
+ </g>
+ ${!report?stroke(arc,.86,pastel,.72)+stroke('M-34 296Q-1 293 39 296M-43 298L18 296',.77,pastel,.41):''}
+ </g></svg>`
 }
 function artwork(t){
- return `<div class="sessionScan">${bodyMesh(t.id==='rc-full'||t.id==='rc-cardio'?'all':t.id==='rc-upper'||t.id==='mass-1'||t.id==='mass-3'?'upper':'lower',true)}</div>`
+ return `<div class="sessionScan">${studioFigure(t.id==='rc-full'||t.id==='rc-cardio'?'all':t.id==='rc-upper'||t.id==='mass-1'||t.id==='mass-3'?'upper':'lower')}</div>`
 }
 
 const PROGRAM_VERSION=recomp?'recomp-11-v1':'masse-11-v1';
@@ -1574,7 +1792,12 @@ function renderTabs(){
  document.getElementById('tools').innerHTML=`<button class="tool" aria-label="Minuteur de repos" onclick="timerSheet()">${icon('timer')}<span id="remaining"></span></button><button class="tool" aria-label="Réglages et sauvegarde" onclick="settings()">${icon('tune')}</button>`;
  tick();
 }
-function go(tab){state.tab=tab;render();window.scrollTo(0,0)}
+function go(tab){
+ if(state.tab==='corps'&&tab!=='corps'){
+  state.bodyDate=null;state.historyOpen=false;state.bodyRange=90
+ }
+ state.tab=tab;render();window.scrollTo(0,0)
+}
 function pageHead(a,b){return `<div class="seshead"><div><div class="ttl">${a}</div><div class="dt">${b}</div></div></div>`}
 function weekBadge(){return `<button class="week" onclick="cycleSettings()">Semaine ${cycleWeek()} <span>/ 11</span>${icon('more',14)}</button>`}
 function cycleSettings(){
@@ -1592,8 +1815,20 @@ function settingButtons(){return `<div class="actions">
  <button class="btn ghost" onclick="exportData()">Exporter une sauvegarde (.json)</button>
  <button class="btn ghost" onclick="document.getElementById('chooseDB').click()">Importer une sauvegarde</button>
  <button class="btn ghost" onclick="closeSheet();checkAppUpdate(true)">Vérifier les mises à jour</button></div>`}
+const themeKey='statsstats.studio.night'+localScope
+let studioNight=localStorage.getItem(themeKey)==='1'
+function applyStudio(night,persist=true){
+ studioNight=!!night
+ if(document.documentElement)document.documentElement.dataset.studio=studioNight?'night':'day'
+ const meta=document.querySelector?.('meta[name="theme-color"]')
+ if(meta)meta.content=studioNight?'#1b121b':'#fff9f9'
+ if(persist)try{localStorage.setItem(themeKey,studioNight?'1':'0')}catch{toast('Préférence non enregistrée')}
+}
+applyStudio(studioNight,false)
 function settings(){
- openSheet(`<h2>Réglages <small class="muted small">v18.3</small></h2>${profilePanel()}${cloudLink()}
+ openSheet(`<h2>Réglages <small class="muted small">v2.0 · Studio</small></h2>
+ <label class="recToggle nightToggle">Mode nuit<input type="checkbox" role="switch" ${studioNight?'checked':''} onchange="applyStudio(this.checked)"></label>
+ ${profilePanel()}${cloudLink()}
  <div class="eyebrow">Connexions</div>
  <div class="deviceGroup">${deviceSettings('Garmin')}${deviceSettings('Withings')}</div>
  <div class="row between"><b>Profils</b>${linked()?'':'<button class="link" onclick="nameProfiles()">Modifier les prénoms</button>'}</div>
@@ -1739,7 +1974,7 @@ if(!awaitingChoice){
  seedProgram();
  if(selectedSpace!==activeSpace)localStorage.setItem(spaceKey,activeSpace)
 }
-let state={tab:'seance',session:null,statsEx:'Développé couché barre',statsMetric:'1rm',corpsMetric:'weight'};
+let state={tab:'seance',session:null,statsEx:'Développé couché barre',statsMetric:'1rm',corpsMetric:'weight',bodyRange:90,bodyDate:null};
 
 function load(){
   try{const raw=localStorage.getItem(DB_KEY);if(!raw)return structuredClone(DEFAULT_DB);
@@ -2300,7 +2535,7 @@ function renderStats(){
   let html=`<div class="seshead"><div><div class="ttl">Progression</div>
     <div class="dt">${esc(displayName(activeSpace))} · ${db.sessions.length} séance${db.sessions.length>1?'s':''}</div></div></div>`;
 
-  html+=recCard()+gCard();
+  html+=recCard()+gCard()+nutritionContext();
   if(!names.length){
     html+=`<div class="card empty"><div class="big">${icon('stats',36)}</div><h3>Pas encore de données</h3>
       <p>Enregistre quelques séances et tes courbes de progression apparaîtront ici, exercice par exercice.</p></div>`;
@@ -2378,7 +2613,7 @@ function selectBody(key){
 }
 function bodyData(rows,key,parts='regions'){
  const data=rows.filter(e=>bodyValue(e,key,parts)!=null);
- const unit=bodyUnit(data.at(-1),key);
+ const unit=bodyUnit(data.find(e=>e.date===state.bodyDate)||data.at(-1),key);
  const period=Number(state.bodyRange)||0;
  const ref=dayIndex(rows.at(-1)?.date);
  const series=data.filter(e=>bodyUnit(e,key)===unit&&(!period||dayIndex(e.date)>ref-period)).map(e=>({date:e.date,v:bodyValue(e,key,parts)}));
@@ -2386,11 +2621,13 @@ function bodyData(rows,key,parts='regions'){
 }
 function bodyTrend(rows,key,parts='regions'){
  const {series,unit}=bodyData(rows,key,parts),end=series.at(-1),delta=series.length>1?end.v-series[0].v:null;
+ const picked=series.find(s=>s.date===state.bodyDate)
  const heading=titles[key]||bodyLabels[key]+(parts==='fatRegions'?' · graisse':' · muscle');
  return `<article class="card trend" aria-live="polite"><div class="row between"><h2>${heading}</h2>
-  <select aria-label="Période de la courbe" onchange="state.bodyRange=Number(this.value);renderCorps()">${[[7,'7 jours'],[30,'30 jours'],[90,'90 jours'],[0,'Tout']].map(([n,label])=>`<option value="${n}" ${n===(state.bodyRange||0)?'selected':''}>${label}</option>`).join('')}</select></div>
+  <select aria-label="Période de la courbe" onchange="state.bodyRange=Number(this.value);showBodyDate(null)">${[[7,'7 jours'],[30,'30 jours'],[90,'90 jours'],[0,'Tout']].map(([n,label])=>`<option value="${n}" ${n===(state.bodyRange||0)?'selected':''}>${label}</option>`).join('')}</select></div>
   ${series.length>1?`<div class="row between trendInfo"><small>${human(series[0].v)} → ${human(end.v)} ${unit}</small><b>${delta>0?'+':''}${human(delta)} ${unit==='%'?'pts':unit}</b></div>${chartSVG(series)}`:
-  `<p class="help">${end?human(end.v)+' '+unit+' le '+fmtDate(end.date)+'. Une deuxième mesure permettra de tracer la courbe.':'Aucune mesure sur cette période.'}</p>`}
+  `<p class="help">${end?`<button class="link" onclick="showBodyDate('${end.date}')">${human(end.v)} ${unit} le ${fmtDate(end.date)}</button> · Une seule mesure sur cette période.`:'Aucune mesure sur cette période.'}</p>`}
+  ${series.length>1?`<div class="inspectHint">${picked?fmtDate(picked.date)+' · '+human(picked.v)+' '+unit:state.bodyDate?'La mesure sélectionnée est absente de cette courbe.':'Touche un point pour afficher la mesure du jour.'}</div>`:''}
   ${key==='muscle'&&rows.some(e=>e.muscle!=null&&bodyUnit(e,key)!==unit)?`<small>Seules les mesures en ${unit} sont comparées.</small>`:''}</article>`
 }
 // Import local du CSV des pesées. Aucun envoi vers Withings ou GitHub.
@@ -2513,7 +2750,7 @@ function confirmWeighIns(){
  const plan=mergeWeighIns(db.body.entries,state.weighIns.entries),before=db.body.entries;
  db.body.entries=plan.entries;
  try{save()}catch{db.body.entries=before;return toast('Stockage insuffisant. Aucune mesure importée.')}
- state.bodyDate=null;state.corpsMetric='weight';state.bodyRange=0;
+ state.bodyDate=null;state.corpsMetric='weight';state.bodyRange=90;
  closeSheet();renderCorps();toast('Mesures importées')
 }
 function bodySummary(e){
@@ -2529,46 +2766,81 @@ function switchRegions(fat){
 function zoneNotice(rows,parts){
  const last=rows.at(-1);
  if(!last||regionKeys.some(k=>last[parts]?.[k]!=null))return '';
- const prev=rows.slice().reverse().find(e=>regionKeys.some(k=>e[parts]?.[k]!=null));
- return `<p class="zoneNote">Pas de mesure par zone pour cette pesée. ${prev?`<button class="link" onclick="state.bodyDate='${prev.date}';renderCorps()">Voir le ${fmtDate(prev.date)}</button>`:'Avec la Body Scan, utilise la poignée puis actualise Withings dans Réglages.'}</p>`
+ const prev=rows.slice().reverse().find(e=>e.date<=last.date&&regionKeys.some(k=>e[parts]?.[k]!=null));
+ return `<p class="zoneNote">Aucune donnée par zone pour cette sélection. ${prev?`<button class="link" onclick="state.bodyDate='${prev.date}';renderCorps()">Voir le ${fmtDate(prev.date)}</button>`:'Avec la Body Scan, utilise la poignée puis actualise Withings dans Réglages.'}</p>`
+}
+function showBodyDate(date){
+ state.bodyDate=date||null
+ renderCorps()
+}
+function inspectBodyPoint(event,svg){
+ const rect=svg.getBoundingClientRect()
+ if(!rect.width)return
+ const x=(event.clientX-rect.left)*320/rect.width
+ const points=Array.from(svg.querySelectorAll('[data-measure]'))
+ const distance=p=>Math.abs(Number(p.getAttribute('cx'))-x)
+ if(x<30||x>319)return
+ const nearest=points.reduce((best,p)=>!best||distance(p)<distance(best)?p:best,null)
+ if(nearest){
+  showBodyDate(nearest.dataset.measure)
+  const card=document.querySelector?.('#v-corps .weekStatus')
+  if(card&&card.getBoundingClientRect().top<64)card.scrollIntoView({block:'start'})
+ }
+}
+function bodyHistory(entries,today,key,parts){
+ const regional=regionKeys.includes(key)
+ const reading=e=>{
+  if(!regional)return e.weight!=null?' · '+human(e.weight)+' kg':''
+  const value=bodyValue(e,key,parts)
+  return ' · '+bodyLabels[key]+' · '+(value!=null?human(value)+' kg':'—')
+ }
+ const detail=e=>{
+  if(!regional)return bodySummary(e)
+  const zones=regionKeys.filter(k=>Number.isFinite(e[parts]?.[k])).map(k=>bodyLabels[k]+' '+human(e[parts][k])+' kg')
+  return zones.length?[(parts==='fatRegions'?'Graisse':'Muscle'),...zones].join(' · '):'Aucune mesure par zone ce jour-là.'
+ }
+
+ const recent=[],older=[]
+ for(const e of entries.slice().reverse())(recentBodyDay(e.date,today)?recent:older).push(e)
+ const row=e=>`<div class="litem"><button class="editEntry" onclick="openBodyEntry('${e.date}')"><b>${fmtDate(e.date)}${reading(e)}</b>
+ <small>${detail(e)||'Modifier'}</small></button>
+ <button class="delx" aria-label="Supprimer la mesure du ${fmtDate(e.date)}" onclick="deleteBody('${e.date}')">×</button></div>`
+ return entries.length?`<div class="eyebrow">Historique · 7 derniers jours</div>
+ ${recent.map(row).join('')||'<p class="help">Aucune mesure sur les 7 derniers jours.</p>'}
+ ${older.length?`<details class="past" ${state.historyOpen?'open':''} ontoggle="state.historyOpen=this.open"><summary>Voir plus · ${older.length} autre${older.length>1?'s':''} mesure${older.length>1?'s':''} ${icon('more',18)}</summary>${older.map(row).join('')}</details>`:''}`:''
 }
 function renderCorps(){
  const el=document.getElementById('v-corps'),b=db.body;
  const entries=b.entries.slice().sort((a,b)=>a.date.localeCompare(b.date));
- const last=entries.find(e=>e.date===state.bodyDate)||entries.at(-1);
- const rows=entries.filter(e=>e.date<=last.date);
+ const today=todayISO(),selected=entries.find(e=>e.date===state.bodyDate)
+ const last=selected||bodyWeek(entries,today)
+ const rows=entries
  const key=state.corpsMetric,regional=regionKeys.includes(key);
  const keys=regional?regionKeys:overviewKeys;
  const parts=regional&&state.fatByZone?'fatRegions':'regions';
  const height=`<label class="fld"><span>Taille en cm pour calculer l’IMC</span><input id="hcm" type="number" inputmode="numeric" placeholder="ex. 178"></label><button class="btn ghost" onclick="setHeight()">Valider la taille</button>`;
- const title=`<div class="row between homehead"><div class="ttl">Corps</div>${last?`<select aria-label="Date des mesures" class="scanDate" onchange="state.bodyDate=this.value;renderCorps()">${entries.slice().reverse().map(e=>`<option value="${e.date}" ${last===e?'selected':''}>${new Date(e.date+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'})}</option>`).join('')}</select>`:''}</div>`;
+ const title=`<div class="row between homehead"><div class="ttl">Corps</div>${entries.length?`<select aria-label="Date des mesures" class="scanDate" onchange="showBodyDate(this.value)"><option value="">Moyenne · 7 jours</option>${entries.slice().reverse().map(e=>`<option value="${e.date}" ${selected===e?'selected':''}>${fmtDate(e.date)}</option>`).join('')}</select>`:''}</div>`
+ const count=k=>regional?last.counts[parts][k]:last.counts[k==='imc'?'weight':k]
+ const coverage=k=>selected?'':`<small class="coverage">${count(k)} j / 7</small>`
  const readout=k=>{
   const value=bodyValue(last,k,parts);
-  return `<button type="button" class="readout r-${k}" aria-pressed="${key===k}" onclick="selectBody('${k}')"><span>${bodyLabels[k]}</span><strong>${human(value)}${value!=null?`<em>${bodyUnit(last,k)}</em>`:''}</strong></button>`
+  return `<button type="button" class="readout r-${k}" aria-pressed="${key===k}" onclick="selectBody('${k}')"><span>${bodyLabels[k]}</span><strong>${human(value)}${value!=null?`<em>${bodyUnit(last,k)}</em>`:''}</strong>${coverage(k)}</button>`
  };
- el.innerHTML=title+`<div class="seg bodyTabs"><button class="${regional?'':'on'}" onclick="selectBody('weight')">Vue globale</button><button class="${regional?'on':''}" onclick="switchRegions(!!state.fatByZone)">Par zone</button></div>
+ el.innerHTML=title+`<div class="seg bodyTabs" role="group" aria-label="Vue corporelle"><button class="${regional?'':'on'}" onclick="selectBody('weight')">Vue globale</button><button class="${regional?'on':''}" onclick="switchRegions(!!state.fatByZone)">Par zone</button></div>
  ${regional?`<div class="zoneChoice" role="group" aria-label="Composition par zone en kg"><button aria-pressed="${!state.fatByZone}" onclick="switchRegions(false)">Muscle</button><button aria-pressed="${!!state.fatByZone}" onclick="switchRegions(true)">Masse grasse</button></div>`:''}
+ <div class="weekStatus" aria-live="polite">${selected?`<b>Mesure du ${fmtDate(selected.date)}</b><button class="link" onclick="showBodyDate(null)">Moyenne 7 j ↩</button>`:`<b>Moyenne sur 7 jours</b><span>${fmtShort(new Date((dayIndex(today)-6)*86400000).toISOString().slice(0,10))} – ${fmtShort(today)}</span>`}</div>
  <div class="scanner ${regional?'regional':''}">
-  <svg class="scanLines" viewBox="0 0 360 264" preserveAspectRatio="none" aria-hidden="true">
-   <path d="M27 12H12V27M333 12H348V27M12 237V252H27M348 237V252H333" fill="none" stroke="#e5f3ff" stroke-width="2.5"/>
-   <path d="M98 68H119L143 74 M262 68H241L217 74 ${regional?'M98 195H134L162 180M262 195H226L198 180M99 130H116L180 95':'M98 155H116L158 133M262 155H244L202 133'}" stroke="#31f6cb" fill="none" stroke-width="1.1"/>
-   <g fill="#36ffd3">${[[98,68],[262,68],[98,regional?195:155],[262,regional?195:155],...(regional?[[99,130]]:[])].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.5"/>`).join('')}</g>
-  </svg>
-  ${bodyMesh(regional?key:'')}${regionKeys.map(k=>`<button class="bodyHit hit-${k}" aria-label="Suivre la zone · ${bodyLabels[k]}" onclick="selectBody('${k}')"></button>`).join('')}
+  ${studioFigure(regional?key:'')}${regionKeys.map(k=>`<button class="bodyHit hit-${k}" aria-label="Suivre la zone · ${bodyLabels[k]}" onclick="selectBody('${k}')"></button>`).join('')}
   ${keys.map(readout).join('')}
  </div>
- ${!regional&&rows.some(e=>e.water!=null||e.bone!=null)?`<div class="mineral">${['water','bone'].filter(k=>rows.some(e=>e[k]!=null)).map(k=>`<button aria-pressed="${key===k}" onclick="selectBody('${k}')">${titles[k]}<small>${last[k]!=null?human(last[k])+' kg':'—'}</small></button>`).join('')}</div>`:''}
- ${regional?zoneNotice(rows,parts):''}
- ${last?bodyTrend(rows,key,parts):'<p class="help">Ajoute ta première mesure pour suivre ton évolution.</p>'}
+ ${!regional&&rows.some(e=>e.water!=null||e.bone!=null)?`<div class="mineral">${['water','bone'].filter(k=>rows.some(e=>e[k]!=null)).map(k=>`<button aria-pressed="${key===k}" onclick="selectBody('${k}')">${titles[k]}<small>${last[k]!=null?human(last[k])+' kg':'—'}</small>${coverage(k)}</button>`).join('')}</div>`:''}
+ ${regional&&!regionKeys.some(k=>last[parts]?.[k]!=null)?zoneNotice(selected?entries.filter(e=>e.date<=selected.date):[...entries,{date:today}],parts):''}
+ ${entries.length?bodyTrend(rows,key,parts):'<p class="help">Ajoute ta première mesure pour suivre ton évolution.</p>'}
  <button class="btn measure" onclick="openBodyEntry()">${icon('plus',20)} Nouvelle mesure</button>
  ${scaleState()}
- ${last?`<button class="link editScan" onclick="openBodyEntry('${last.date}')">Compléter ou modifier le ${fmtDate(last.date)} ${icon('more',16)}</button>`:''}
+ ${selected?`<button class="link editScan" onclick="openBodyEntry('${last.date}')">Compléter ou modifier le ${fmtDate(last.date)} ${icon('more',16)}</button>`:''}
  ${!b.heightCm?`<div class="card">${height}</div>`:''}
- ${entries.length?'<div class="eyebrow">Historique</div>':''}
- ${entries.slice(-(state.bodyLimit||20)).reverse().map(e=>`<div class="litem"><button class="editEntry" onclick="openBodyEntry('${e.date}')"><b>${fmtDate(e.date)} ${e.weight!=null?' · '+human(e.weight)+' kg':''}</b>
- <small>${bodySummary(e)||'Modifier'}</small></button>
- <button class="delx" aria-label="Supprimer la mesure du ${fmtDate(e.date)}" onclick="deleteBody('${e.date}')">×</button></div>`).join('')}
- ${entries.length>(state.bodyLimit||20)?'<button class="btn ghost" onclick="state.bodyLimit=(state.bodyLimit||20)+30;renderCorps()">Afficher les mesures précédentes</button>':''}
+ ${bodyHistory(entries,today,key,parts)}
  ${b.heightCm?`<hr class="sep"><button class="btn ghost sm" onclick="changeHeight()">Modifier ma taille (${b.heightCm} cm)</button>`:''}`
 }
 function setHeight(){const v=Number(document.getElementById('hcm').value);
@@ -2603,7 +2875,7 @@ function saveBody(){
  delete entry.withingsStamp;
  if(Object.keys(regs).length)entry.regions={...prev?.regions,...regs};
  db.body.entries=db.body.entries.filter(e=>e.date!==date);
- db.body.entries.push(entry);state.bodyDate=date;state.bodyRange=0;
+ db.body.entries.push(entry);state.bodyDate=date;state.bodyRange=90;
  if(!prev&&w==null&&m==null&&f==null)state.corpsMetric=Object.keys(regs)[0];
  save();closeSheet();render();toast('Mesure enregistrée');
 }
@@ -2618,6 +2890,24 @@ function deleteBody(date){if(!confirm('Supprimer cette mesure ?'))return;
 /* ============================================================
    CHART SVG (autonome, hors-ligne)
    ============================================================ */
+// Courbe cubique monotone, sans modifier les points ni dépasser les extrema locaux.
+function smoothPath(points){
+ if(!points.length)return ''
+ const slopes=points.slice(1).map(([x,y],i)=>x>points[i][0]?(y-points[i][1])/(x-points[i][0]):0)
+ const tangent=points.map((_,i)=>{
+  if(i===0)return slopes[0]||0
+  if(i===slopes.length)return slopes[i-1]
+  const a=slopes[i-1],b=slopes[i]
+  return a*b>0?2*a*b/(a+b):0
+ })
+ const xy=(x,y)=>x.toFixed(1)+','+y.toFixed(1)
+ return points.map(([x,y],i)=>{
+  if(!i)return 'M'+xy(x,y)
+  const [u,v]=points[i-1],dx=(x-u)/3
+  if(dx<=0)return ' L'+xy(x,y)
+  return ' C'+xy(u+dx,v+dx*tangent[i-1])+' '+xy(x-dx,y-dx*tangent[i])+' '+xy(x,y)
+ }).join('')
+}
 function chartSVG(series){
   if(series.length<2)return`<p class="faint small" style="text-align:center;margin:30px 0">Au moins 2 points nécessaires pour la courbe.</p>`;
   const gid='chart-'+state.tab;
@@ -2629,9 +2919,8 @@ function chartSVG(series){
   let mn=Math.min(...vals),mx=Math.max(...vals);
   if(mn===mx){mn-=1;mx+=1;}const span=mx-mn;
   const ys=(v)=>padT+(1-(v-mn)/span)*(H-padT-padB);
-  let pts=series.map((s,i)=>`${xs(i).toFixed(1)},${ys(s.v).toFixed(1)}`);
-  const line=`M${pts.join(' L')}`;
-  const area=`M${xs(0).toFixed(1)},${(H-padB).toFixed(1)} L${pts.join(' L')} L${xs(series.length-1).toFixed(1)},${(H-padB).toFixed(1)} Z`;
+  const line=smoothPath(series.map((s,i)=>[xs(i),ys(s.v)]))
+  const area=line+' L'+xs(series.length-1).toFixed(1)+','+(H-padB)+' L'+xs(0).toFixed(1)+','+(H-padB)+' Z'
   // 3 gridlines
   let grid='';for(let g=0;g<3;g++){const y=padT+g*((H-padT-padB)/2);
     grid+=`<line class="grid" x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}"/>`;}
@@ -2639,8 +2928,9 @@ function chartSVG(series){
   const labIdx=series.length===2?[0,1]:[0,Math.floor((series.length-1)/2),series.length-1];
   let xlab='';[...new Set(labIdx)].forEach(i=>{if(i>0&&i<series.length-1&&(xs(i)<padL+56||xs(i)>W-padR-56))return;const anchor=i===0?'start':i===series.length-1?'end':'middle';
     xlab+=`<text class="lbl" x="${xs(i).toFixed(1)}" y="${H-6}" text-anchor="${anchor}">${fmtShort(series[i].date)}</text>`;});
-  const dots=series.map((s,i)=>`<circle class="dot" cx="${xs(i).toFixed(1)}" cy="${ys(s.v).toFixed(1)}" r="${i===series.length-1?4:2.5}"/>`).join('');
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+  const inspect=state.tab==='corps';
+  const dots=series.map((s,i)=>`<circle class="dot${inspect&&s.date===state.bodyDate?' chosen':''}" ${inspect?'data-measure="'+s.date+'"':''} cx="${xs(i).toFixed(1)}" cy="${ys(s.v).toFixed(1)}" r="${inspect&&s.date===state.bodyDate?5:i===series.length-1?3.3:inspect&&series.length>35?1.1:2.5}"><title>${fmtDate(s.date)} · ${human(s.v)}</title></circle>`).join('');
+  return `<svg class="chart" ${inspect?'onclick="inspectBodyPoint(event,this)" aria-label="Touchez un point ou choisissez la date des mesures"':''} viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
     <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="var(--accent)" stop-opacity=".35"/>
       <stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
@@ -3551,31 +3841,9 @@ function recSetRir(i,button){
 
 
 
-function recColor(n){return n==null?'#294363':n>=82?'#3cf2c5':n>=60?'#ffbf63':'#ff8585'}
+function recColor(n){return n==null?'var(--unknown)':n>=82?'var(--good)':n>=60?'var(--medium)':'var(--low)'}
 function recFigures(rows){
- const front={
-  front:'M26 50 Q36 45 42 57 L38 69 29 62Z',
-  side:'M42 57 Q48 61 49 75 L40 70 38 68Z',
-  pec:'M2 57 Q16 50 27 53 L34 68 27 78 Q14 83 2 76Z',
-  bi:'M36 72 L48 78 51 98 Q44 101 40 95 L35 82Z',
-  core:'M2 82 L19 82 16 107 11 126 2 132Z',
-  quad:'M3 154 L27 134 Q35 151 29 182 L25 204 15 199 9 180Z'
- }
- const rear={
-  rear:'M28 52Q40 48 46 63L45 73 35 69Z',
-  side:'M46 63L49 75 45 73Z',
-  back:'M2 40 L12 44 26 51 33 71 24 97 20 119 8 116 2 96Z',
-  tri:'M36 73 L48 78 51 99 44 101 36 87Z',
-  glute:'M2 124 Q15 118 26 129 L31 151 Q23 164 5 156L2 148Z',
-  ham:'M6 160 Q20 167 31 156 L28 187 23 203 15 197Z',
-  calf:'M17 214 L27 210 Q37 231 25 256L18 247 13 230Z'
- }
- function body(parts){
-  const edge='M0 5L10 8L15 17 14 27 10 34 12 43 33 51Q48 52 49 75L53 98 60 112 65 134 70 146 69 155 63 163 60 161 63 153 60 145 58 154 55 152 56 136 46 118 42 100 35 85 34 74 26 94 24 113 29 134 34 158 32 182 27 204 29 217 33 232 26 260 27 272 33 281 43 290 43 294H22L15 290 16 279 17 266 11 240 11 228 15 213 11 196 6 172 0 153'
-  return `<svg viewBox="-75 0 150 302" aria-hidden="true">${[1,-1].map(side=>`<g transform="scale(${side} 1)" stroke-linejoin="round"><path d="${edge}" fill="#101f38" stroke="#4876ad" stroke-width="1.4"/>
-   ${Object.entries(parts).map(([id,path])=>`<path d="${path}" fill="${recColor(rows[id]?.score)}" stroke="#091830" stroke-width="1.5"/>`).join('')}</g>`).join('')}</svg>`
- }
- return `<span class="recFigures">${body(front)}${body(rear)}</span>`
+ return `<span class="recFigures">${studioFigure('',false,rows)}${studioFigure('',true,rows)}</span>`
 }
 const recList=report=>Object.values(report.rows).sort((a,b)=>a.score-b.score)
 const recFmt=x=>Number(x.toFixed(2)).toLocaleString('fr-FR')
@@ -3687,7 +3955,12 @@ function gPlot(s,a){
  if(a.points.length<2)return '<p class="help">Courbe indisponible. Actualise Garmin dans Réglages après la synchronisation du bracelet.</p>'
  const hr=a.points.map(p=>p[1]),lo=Math.floor(Math.min(...hr)/10)*10-5,hi=Math.ceil(Math.max(...hr)/10)*10+5
  const x=t=>(32+310*t/a.elapsed).toFixed(1),y=h=>(12+106*(hi-h)/(hi-lo)).toFixed(1)
- const path=a.points.map(([t,h],i)=>(i&&t-a.points[i-1][0]<=Math.max(35,a.elapsed/100)?'L':'M')+x(t)+' '+y(h)).join(' ')
+ const segments=[]
+ a.points.forEach(([t,h],i)=>{
+  if(!i||t-a.points[i-1][0]>Math.max(35,a.elapsed/100))segments.push([])
+  segments.at(-1).push([Number(x(t)),Number(y(h))])
+ })
+ const path=segments.map(smoothPath).join(' ')
  const markers=gMarkers(s,a)
  return `<svg class="gGraph" viewBox="0 0 350 159" role="img" aria-label="Fréquence cardiaque en battements par minute de ${Math.min(...hr)} à ${Math.max(...hr)}" onclick="gTap(event,this)">
  ${[lo,Math.round((lo+hi)/2),hi].map(h=>`<path stroke="#28425e" d="M32 ${y(h)}H342"/><text x="0" y="${+y(h)+4}">${h}</text>`).join('')}

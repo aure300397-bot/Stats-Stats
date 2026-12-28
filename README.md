@@ -2,6 +2,18 @@
 
 Application mobile autonome de musculation et nutrition. [Ouvrir la version GitHub Pages](https://aure300397-bot.github.io/Stats-Stats/).
 
+## v2.0 · Studio
+
+La version 2.0 succède à la v18.3 et ouvre la nouvelle numérotation de Stats Stats.
+
+Les onglets Séance, Programme, Nutrition, Stats et Corps gardent leur ordre. Le minuteur et les réglages restent en haut. Dans **Réglages → Mode nuit**, le choix est mémorisé par profil sur cet appareil. Le mode clair est sélectionné au premier lancement de Studio.
+
+Dans **Corps**, les vues globale et par zone montrent la moyenne d’aujourd’hui et des six jours précédents. Chaque indicateur utilise uniquement les jours renseignés, avec le même poids pour chaque jour. Les doublons sont moyennés par jour. Pour le muscle, seule l’unité de la dernière mesure disponible dans la semaine est retenue. L’IMC est calculé à partir du poids moyen et de la taille. Un tiret indique une valeur indisponible. Les entrées quotidiennes restent intactes.
+
+La carte **Mes tendances et mon activité** se trouve maintenant dans **Stats**, juste après Garmin. Elle reste ouverte et affiche les écarts sur deux périodes de 14 jours ainsi que les activités importées sur sept jours. La consultation de profil reprend cette carte entre les moyennes et les séances. Le nombre d’activités est partagé sans dates ni tracés. Un ancien résumé indique que le nouveau bilan est attendu.
+
+Chaque profil utilise sa propre esquisse, masculine pour le profil 1 et féminine pour le profil 2. Le choix dépend du profil actif et reste le même après un changement de prénom. Les silhouettes dessinées de face et de dos servent à repérer les zones corporelles, les groupes travaillés en séance et les douze groupes suivis dans Stats. Le tracé arrondi passe par chaque mesure sans dépasser les valeurs extrêmes entre deux points. Dans **Corps**, les 90 derniers jours sont sélectionnés à l’ouverture. Toucher un point affiche les mesures du jour. Le bouton **Moyenne 7 j** ramène aux moyennes. **Voir plus** donne accès aux relevés plus anciens.
+
 ## v18.3 · Nutrition individualisée
 
 Dans **Nutrition**, choisis **Entraînement** ou **Repos** : chaque profil dispose d'exemples de menus distincts, de recettes et de quantités de référence adaptées à son programme. Les menus sont des idées de repas, non des prescriptions d'apports journaliers. L'onglet **À deux** donne accès aux mêmes plats sur les deux profils, avec les quantités propres à chacun ; les déjeuners et dîners des menus de même numéro suivent également cette logique.
@@ -24,7 +36,7 @@ Ouvre ton profil habituel sur le téléphone contenant ton journal, puis exporte
 
 La première connexion associe le prénom enregistré en privé à ton journal. Aucun nom ni adresse des membres ne figure dans le code public. Voir les [contrôles d’accès et limites](supabase/README.md).
 
-Une fois connecté, la seconde carte donne accès à la consultation en ligne du partenaire. Chacun active ou retire le partage de son côté. Les séances, charges, mesures, estimations et indicateurs Garmin partagés sont datés de la dernière mise à jour des données du propriétaire. La consultation n’utilise jamais les connexions de l’autre compte. La photo et les données de santé ne sont pas publiques. Le propriétaire de la base dispose d’un accès administrateur.
+Une fois connecté, la seconde carte donne accès à la consultation en ligne du partenaire. Chacun active ou retire le partage de son côté. Avec Studio, le partenaire consulte en lecture seule les cinq séances les plus récentes, leurs exercices et charges ainsi que les moyennes sur sept jours du poids, du muscle, de la masse grasse, de l’eau et des os. Les trois évolutions et le nombre d’activités importées figurent aussi dans le résumé. Si la dernière synchronisation date d’un autre jour, la date du bilan apparaît. La consultation n’utilise jamais les connexions de l’autre compte. La photo et les données de santé ne sont pas publiques. Le propriétaire de la base dispose d’un accès administrateur.
 
 Les modifications sont sauvegardées localement puis synchronisées après enregistrement, à la réouverture et au retour du réseau. Si les deux copies ont changé, l’application suspend la synchronisation et propose de choisir. Une sauvegarde JSON peut être exportée avant ce choix. Le journal local reste accessible sur cet appareil après déconnexion.
 
@@ -70,7 +82,7 @@ Dans le profil de ton choix, ouvre **Réglages → Garmin → Connecter** et sui
 1. Démarre **Musculation** sur le bracelet et ta séance dans Stats Stats. Valide les séries une seule fois dans Stats Stats. Indique éventuellement l’effort ressenti au bilan.
 2. Enregistre l’activité Garmin et la séance. L’application tente une synchronisation après l’enregistrement si elle reste ouverte, puis à l’ouverture ou au retour à l’écran, sous réserve de connexion. Si le bracelet n’a pas encore transmis l’activité à Garmin Connect, ouvre **Réglages → Garmin → Actualiser** après son transfert.
 3. Dans **Séance → Historique**, ouvre la séance. Les horaires doivent se recouper sans ambiguïté pour une association automatique. Pour une ancienne séance ou en cas de doute, ouvre **Réglages → Garmin → Associer les séances**, sélectionne la séance puis l’activité proposée par date et heure. Utilise **Dissocier** pour corriger une erreur.
-4. Touche la courbe pour lire le pouls moyen sur un court intervalle. Les repères bleus indiquent l’heure de validation de chaque série. Un fichier sans mesures cardiaques peut donner uniquement un résumé.
+4. Touche la courbe pour lire le pouls moyen sur un court intervalle. Les repères violets indiquent l’heure de validation de chaque série. Un fichier sans mesures cardiaques peut donner uniquement un résumé.
 
 La fenêtre d’import couvre 14 jours, dans la limite des 12 dernières activités de musculation parmi 60 activités récentes. Chaque passage traite jusqu’à trois fichiers de courbe manquants. Les activités associées restent enregistrées localement. Les sauvegardes JSON contiennent les mesures et les courbes, sans identifiants de connexion. Conserve-les en lieu sûr. Aucune séance n’est envoyée à Garmin.
 
@@ -116,7 +128,7 @@ Les données Garmin du jour ne retirent plus de points aux différents muscles. 
 
 ## Corps
 
-Sélectionne la date en haut de la page, puis touche une mesure ou une partie de la silhouette pour suivre son évolution. Les périodes de 7, 30 et 90 jours sont calculées à partir de la date affichée. Les courbes de muscle ne mélangent pas les kg et les pourcentages.
+Touche une mesure ou une partie de la silhouette. La courbe montre les mesures individuelles des 90 jours se terminant à la dernière date enregistrée. Les choix 7 jours, 30 jours et Tout restent disponibles. Touche un point ou sélectionne une date en haut pour voir toutes les valeurs de cette journée sans raccourcir la courbe. Touche **Moyenne 7 j** pour revenir au bilan. L’historique des sept derniers jours apparaît sous la courbe. **Voir plus** déplie les mesures plus anciennes, qui restent modifiables. Les courbes de muscle ne mélangent pas les kg et les pourcentages.
 
 Dans **Nouvelle mesure**, renseigne les valeurs disponibles. **Par zone** affiche les bras, les jambes et le torse en kg. Choisis **Muscle** ou **Masse grasse**, puis touche une zone pour afficher sa courbe. Tu peux aussi saisir le muscle par zone à la main. La droite du sujet se trouve à gauche à l’écran. Compléter une date existante préserve les champs non renseignés. Les mesures restent sur l’appareil. La silhouette sert à sélectionner une zone et ne réalise aucune mesure.
 
