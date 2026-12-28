@@ -436,6 +436,24 @@ nav.tabs button{font-size:clamp(10px,2.7vw,12px)}
 #v-corps .readout{z-index:1}
 @media(min-width:570px){.r-fat,.r-imc{top:59%}.readout{font-size:16px}}
 
+.people{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px}
+.person,.personBox{--tone:#88baff;--edge:#417ade;--base:#102750}
+.person.recomp,.personBox.recomp{--tone:#61f1cf;--edge:#21b69e;--base:#093a40}
+.person{width:100%;display:flex;align-items:center;text-align:left;gap:8px;padding:12px 9px;border-radius:16px;background:#0a1527;border:1px solid #1c3150;color:#e4edff;min-width:0}
+.person[aria-pressed=true]{background:linear-gradient(115deg,var(--base),#091929);border-color:var(--edge);box-shadow:inset 0 -2px var(--edge)}
+.person:focus-visible,.personBox button:focus-visible{outline:2px solid #fff}
+.person span:last-child{min-width:0}
+.person small,.person b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.person b{font-size:15px}.person small{color:#b4c6de;margin-top:3px;font-size:12px}
+.person[aria-pressed=true] b{color:var(--tone)}
+.person .profileTag,.personBox .profileTag{background:var(--base);color:var(--tone);border-color:var(--edge);width:32px;height:32px;flex-shrink:0;font-size:20px}
+@media(max-width:365px){.person .profileTag{display:none}.person{padding:10px 7px}}
+.welcome{max-width:460px;margin:20px auto}
+.welcome h2{font-size:26px;margin:8px 0}
+.personBox{margin:14px 0;border-radius:20px;padding:16px;background:linear-gradient(140deg,var(--base),#071425 75%);border:1px solid var(--edge)}
+.personBox label{display:block;color:var(--tone);font-weight:700;font-size:15px}
+.personBox input{margin:12px 0;width:100%;font-size:16px;color:#fff;background:#040e20;border:1px solid #395270;border-radius:12px;padding:12px}
+.personBox .profileLine{margin:0;color:#fff;background:#071426;border-color:var(--edge)}
 .profileLine{display:flex;align-items:center;text-align:left;gap:12px;width:100%;padding:12px;background:linear-gradient(112deg,#0c2040,#0a162b);border:1px solid #22416a;border-radius:16px;margin:0 0 14px}
 .profileLine span:nth-child(2){min-width:0;flex:1;overflow-wrap:anywhere}
 .profileLine small,.refGoal small{display:block;color:#b9c9e2;margin-top:4px;line-height:1.45}
@@ -629,48 +647,107 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 // Le choix précède le chargement du journal, la reprise et toute synchronisation.
 const spaceKey='statsstats.space.v1';
 const initialRoute=window.location.hash||'';
-const guestHash=h=>['#recomposition','#withings-enable-recomp'].includes(h);
-const guestRoute=guestHash(initialRoute)||/(?:^|[?&])profil=recomposition(?:&|$)/.test(window.location.search||'');
+const peopleKey='statsstats.people.v1';
+const slots=['mass','recomp'];
+const labels={mass:'Prise de masse',recomp:'Recomposition'};
+const journalKey=id=>'statsstats.db.v1'+(id==='recomp'?'.recomp':'');
+function readLocal(key){try{return JSON.parse(localStorage.getItem(key))}catch{return null}}
 const selectedSpace=localStorage.getItem(spaceKey);
-const hasMain=!!localStorage.getItem('statsstats.db.v1');
-const hasRecomp=!!localStorage.getItem('statsstats.db.v1.recomp');
-const guestBlocked=guestRoute&&selectedSpace!=='recomp'&&(hasMain||selectedSpace==='mass');
-const firstVisit=!selectedSpace&&!guestRoute&&!hasMain&&!hasRecomp&&!/^#(withings|garmin)-/.test(initialRoute);
-const awaitingChoice=guestBlocked||firstVisit;
-const recomp=guestRoute||selectedSpace==='recomp'||(!selectedSpace&&!hasMain&&hasRecomp);
+const guestRoute=initialRoute==='#recomposition'||/(?:^|[?&])profil=recomposition(?:&|$)/.test(window.location.search||'');
+const hasMain=!!localStorage.getItem(journalKey('mass'));
+const hasRecomp=!!localStorage.getItem(journalKey('recomp'));
+const paired=readLocal(peopleKey);
+const explicitGuest=!selectedSpace&&!hasMain&&(guestRoute||/^#(withings|garmin)-enable-recomp$/.test(initialRoute));
+const recomp=selectedSpace==='recomp'||explicitGuest||(!selectedSpace&&!hasMain&&hasRecomp);
 const activeSpace=recomp?'recomp':'mass';
-const guestURL='./index.html?profil=recomposition';
+const guestBlocked=guestRoute&&!recomp;
+const firstVisit=!selectedSpace&&!guestRoute&&!hasMain&&!hasRecomp&&!/^#(withings|garmin)-/.test(initialRoute);
+function transferable(){
+ if(paired||!hasMain||hasRecomp||recomp||initialRoute.startsWith('#garmin')||initialRoute.startsWith('#withings'))return false;
+ const d=readLocal(journalKey('mass'));
+ return !!(d?.profile?.name&&!d.sessions?.length&&!d.body?.entries?.length&&!d.garmin&&!d.journal&&
+  !readLocal('statsstats.guided.v1')&&!readLocal('statsstats.garmin.v1')&&!readLocal('statsstats.withings.v1'))
+}
+const awaitingChoice=guestBlocked||firstVisit||transferable();
+const names={};
+for(const id of slots){
+ const value=paired?.[id]??readLocal(journalKey(id))?.profile?.name;
+ names[id]=typeof value==='string'?value.trim().slice(0,32):''
+}
+const displayName=id=>names[id]||(id==='mass'?'Profil 1':'Profil 2');
 function chooseSpace(space){
- if(state.session)return toast('Termine ta séance avant de changer de programme.');
- const enable=space==='recomp'&&window.location.hash==='#withings-enable-recomp';
- try{localStorage.setItem(spaceKey,space)}
- catch{return toast('Stockage indisponible. Réessaie dans Chrome.')}
- window.location.replace(space==='recomp'?guestURL+(enable?'#withings-enable-recomp':''):'./index.html')
+ if(!slots.includes(space))return;
+ if(state.session)return toast('Termine ta séance avant de changer de profil.');
+ if(scaleBusy)return toast('Attends la fin de la synchronisation.');
+ if(!awaitingChoice&&space===activeSpace)return profileSheet();
+ try{
+  if(awaitingChoice){
+   for(const id of slots){
+    const value=document.getElementById('person-'+id)?.value;
+    if(typeof value==='string')names[id]=value.trim().slice(0,32)||names[id]
+   }
+   if(space==='recomp'&&transferable()&&!localStorage.getItem(journalKey('recomp'))){
+    const src=readLocal(journalKey('mass'));
+    const n=src.profile.name;
+    if((!names.recomp||names.recomp===n)&&confirm('Rattacher la fiche de '+n+' à Recomposition ? Seuls le prénom, l’âge, la taille et le poids initial seront déplacés. Les objectifs seront adaptés.')){
+     const {age,weight}=src.profile;
+     const target={mode:'recomp',body:{heightCm:src.body?.heightCm??null,entries:[]},templates:[],sessions:[],
+      profile:{name:n,age,weight,protein:100,aim:'Progresser en force et en endurance'}};
+     // Écrire la fiche de destination avant de détacher la fiche de départ.
+     localStorage.setItem(journalKey(space),JSON.stringify(target));
+     const {profile,...rest}=src;
+     localStorage.setItem(journalKey('mass'),JSON.stringify({...rest,body:{...src.body,heightCm:null}}));
+     names.recomp=n;if(names.mass===n)names.mass=''
+    }
+   }
+  }
+  localStorage.setItem(peopleKey,JSON.stringify(names));
+  localStorage.setItem(spaceKey,space)
+ }catch{return toast('Stockage indisponible. Réessaie dans Chrome.')}
+ window.location.replace('./index.html')
 }
 function showSpaceChoice(){
  document.getElementById('tabs').style.display='none';
- document.getElementById('v-seance').innerHTML=`<div class="card" style="max-width:480px;margin:24px auto">
- <div class="eyebrow">Stats Stats · Bienvenue</div>
- <h2>${guestBlocked?'Activer Recomposition sur ce téléphone ?':'Choisis ton programme'}</h2>
- <p class="help">${guestBlocked?'Le journal Prise de masse reste enregistré séparément. Aucune séance, charge ou mesure ne sera copiée.':'Tu pourras changer de programme dans Réglages. Chaque programme garde son propre journal sur cet appareil.'}</p>
- <button class="btn" onclick="chooseSpace('recomp')">Activer Recomposition</button>
- <p class="help">Haut · Bas · Complet · Cardio en option</p>
- ${guestBlocked?'':`<button class="btn ghost" onclick="chooseSpace('mass')">Activer Prise de masse</button>
- <p class="help">Haut A · Bas A · Haut B · Bas B</p>`}</div>`;
+ document.getElementById('v-seance').innerHTML=`<div class="welcome">
+ <div class="eyebrow">Stats Stats · Profils</div><h2>Qui s’entraîne ?</h2>
+ <p class="help">Indique vos prénoms sur ce téléphone puis touche ton profil. Tu pourras changer de profil depuis l’accueil.</p>
+ ${slots.map((id,i)=>`<div class="personBox ${id}">
+ <label for="person-${id}">Profil ${i+1} · ${labels[id]}</label>
+ <input id="person-${id}" autocomplete="off" placeholder="Prénom" maxlength="32" value="${esc(names[id])}">
+ <button class="profileLine" onclick="chooseSpace('${id}')"><span class="profileTag">${i+1}</span><span><b>Ouvrir le profil ${i+1}</b><small>${i?'Haut · Bas · Complet · Cardio':'Haut A · Bas A · Haut B · Bas B'}</small></span>${icon('more',18)}</button></div>`).join('')}
+ <p class="help">Chaque profil garde son journal et ses connexions. Les deux journaux sont accessibles sur ce téléphone.</p></div>`;
 }
-function changeSpace(){
- if(state.session)return toast('Termine ta séance avant de changer de programme.');
- const next=recomp?'Prise de masse':'Recomposition';
- if(confirm('Activer '+next+' sur ce téléphone ? Les deux journaux restent séparés. Tes données actuelles seront conservées.'))chooseSpace(recomp?'mass':'recomp')
+function nameProfiles(){
+ openSheet(`${deviceBack()}<h2>Prénoms des profils</h2>
+ <p class="desc">Ces prénoms restent sur ce téléphone. Modifier un prénom ne déplace aucune séance et ne change pas le compte connecté.</p>
+ ${slots.map((id,i)=>`<label class="fld"><span>Profil ${i+1} · ${labels[id]}</span><input id="label-${id}" type="text" maxlength="32" autocomplete="off" placeholder="Prénom" value="${esc(names[id])}"></label>`).join('')}
+ <button class="btn" onclick="saveNames()">Enregistrer les prénoms</button>`)
+}
+function saveNames(){
+ const next={};
+ for(const id of slots){
+  next[id]=document.getElementById('label-'+id).value.trim().slice(0,32)||names[id]
+ }
+ try{
+  localStorage.setItem(peopleKey,JSON.stringify(next));Object.assign(names,next);
+  if(names[activeSpace]){db.profile={aim:'',...db.profile,name:names[activeSpace]};save()}
+ }catch{return toast('Stockage indisponible sur ce téléphone.')}
+ closeSheet();render();toast('Prénoms enregistrés')
+}
+function profileSelector(){
+ return `<div class="people" role="group" aria-label="Changer de profil">${slots.map((id,i)=>{
+  const name=displayName(id),current=id===activeSpace;
+  return `<button class="person ${id}" aria-pressed="${current}" aria-label="${current?'Modifier':'Ouvrir'} ${esc(name)} · ${labels[id]}" onclick="chooseSpace('${id}')"><span class="profileTag">${names[id]?esc(Array.from(name)[0].toUpperCase()):i+1}</span><span><b>${esc(name)}</b><small>${labels[id]}</small></span></button>`
+ }).join('')}</div>`
 }
 const localScope=recomp?'.recomp':'';
-const DB_KEY='statsstats.db.v1'+localScope;
+const DB_KEY=journalKey(activeSpace);
 const goalTitle=()=>recomp?'Recomposition':'Prise de masse';
 function profileSheet(){
  const p=db.profile||{};
  const field=(k,label,v,type='number')=>`<label class="fld"><span>${label}</span><input id="profile-${k}" type="${type}" ${type==='text'?'maxlength="32"':'step="any" min="0" inputmode="decimal"'} value="${esc(String(v??''))}"></label>`;
  openSheet(`<h2>Mon profil</h2><p class="desc">${goalTitle()} · ${recomp?'3 séances et 1 cardio facultatif':'4 séances par semaine'}. Ces réglages restent dans ton navigateur et dans tes sauvegardes.</p>
- ${field('name','Prénom',p.name,'text')}
+ ${field('name','Prénom',names[activeSpace]||p.name,'text')}
  <div class="bodyFields">${field('age','Âge',p.age)}${field('height','Taille en cm',db.body.heightCm)}${field('weight','Poids initial en kg',p.weight)}${field('protein','Protéines en g / jour',p.protein??(recomp?100:160))}</div>
  ${field('aim','Objectif personnel',p.aim??(recomp?'Progresser en force et en endurance':'84–85 kg · 15 % de graisse max.'),'text')}
  <p class="desc">Le poids initial sert de repère. Seules les pesées datées alimentent les courbes.</p>
@@ -683,13 +760,13 @@ function saveProfile(){
  const [age,height,weight,protein]=values;
  if(values.some(v=>v!=null&&!Number.isFinite(v))||age!=null&&(!Number.isInteger(age)||age<1||age>120)||height!=null&&(height<100||height>250)||weight!=null&&(weight<=0||weight>500)||protein!=null&&(protein<=0||protein>500))return toast('Vérifie les valeurs de ton profil');
  db.profile={name,aim,age,weight,protein};if(height!=null)db.body.heightCm=height;
- save();closeSheet();render();toast('Profil enregistré')
+ names[activeSpace]=name;save();localStorage.setItem(peopleKey,JSON.stringify(names));closeSheet();render();toast('Profil enregistré')
 }
 function profilePanel(){
  const p=db.profile||{};
- const name=p.name||'Mon profil';
+ const name=displayName(activeSpace);
  const hint=p.aim||(recomp?'Force et endurance · 3 séances + 1 en option':'4 séances par semaine');
- return `<button class="profileLine" onclick="profileSheet()"><span class="profileTag">${esc((p.name||'S').slice(0,1).toUpperCase())}</span><span><b>${esc(name)} · ${goalTitle()}</b><small>${esc(hint)}</small></span>${icon('more',18)}</button>`
+ return `<button class="profileLine" onclick="profileSheet()"><span class="profileTag">${esc((names[activeSpace]||'S').slice(0,1).toUpperCase())}</span><span><b>${esc(name)} · ${goalTitle()}</b><small>${esc(hint)}</small></span>${icon('more',18)}</button>`
 }
 function recompOverview(log){
  const minutes=log.flatMap(s=>s.entries).filter(e=>entryUnit(e)==='minutes').reduce((n,e)=>n+e.sets.reduce((x,v)=>x+(v.reps||0),0),0);
@@ -961,18 +1038,18 @@ function settingButtons(){return `<div class="actions">
  <button class="btn ghost" onclick="closeSheet();checkAppUpdate(true)">Vérifier les mises à jour</button></div>`}
 function settings(){
  openSheet(`<h2>Réglages</h2>${profilePanel()}
- <button class="btn ghost" onclick="changeSpace()">Activer ${recomp?'Prise de masse':'Recomposition'}</button>
+ <div class="row between"><b>Profils</b><button class="link" onclick="nameProfiles()">Modifier les prénoms</button></div>
+ ${profileSelector()}
  <button class="btn" onclick="cycleSettings()">Cycle · Semaine ${cycleWeek()} sur 11</button>
  ${recomp?'':`<label class="recToggle">Questions de récupération et RIR<input type="checkbox" ${db.recQuestions===false?'':'checked'} onchange="db.recQuestions=this.checked;save();render()"></label>`}
  <div class="eyebrow">Connexions</div>
- <div class="deviceGroup">${recomp?'':deviceSettings('Garmin')}${deviceSettings('Withings')}</div>
+ <div class="deviceGroup">${deviceSettings('Garmin')}${deviceSettings('Withings')}</div>
  <div class="eyebrow">Application et données</div>
  <p class="desc">Tes données restent sur cet appareil. Exporte une copie avant de changer de téléphone.</p>
  ${settingButtons()}`)
 }
 function deviceSettings(name){
  const garmin=name==='Garmin'
- if(garmin&&recomp)return ''
  const p=garmin?gPrefs():scalePrefs(),active=p.enabled===true
  const link=!active||['auth','profile'].includes(p.error)
  const action=link?(garmin?'manageGarmin()':'manageScale()'):`refreshDevice('${name}')`
@@ -994,14 +1071,12 @@ function refreshDevice(name){
 }
 function deviceBack(){return '<button class="link deviceBack" onclick="settings()">‹ Réglages</button>'}
 function garminOptions(){
- if(recomp)return
  openSheet(`${deviceBack()}<h2>Garmin</h2>
  <p class="desc">Les activités et les mesures importées restent sur cet appareil si tu suspends la synchronisation. Ouvre la connexion privée pour renouveler ou supprimer la clé.</p>
  <div class="actions"><button class="btn" onclick="manageGarmin()">Gérer la connexion privée</button>
  <button class="btn ghost" onclick="pauseGarmin()">Suspendre sur cet appareil</button></div>`)
 }
 function pauseGarmin(){
- if(recomp)return
  gUpdate({enabled:false,error:null});localStorage.removeItem(G_PENDING)
  closeSheet();render();toast('Synchronisation Garmin suspendue')
 }
@@ -1046,7 +1121,7 @@ function renderSeance(){
  </article>
  <div class="pickers">${list.map(t=>`<button aria-pressed="${t===chosen}" onclick="state.pick='${t.id}';renderSeance()"><small>${t.optional?'Option':esc(planDay(t).slice(0,3))} ${log.some(s=>s.templateId===t.id)?'✓':''}</small>${esc(t.name)}</button>`).join('')}</div>`:'';
  el.innerHTML=`<div class="row between homehead"><div class="ttl">Entraînement</div>${weekBadge()}</div>
- <div class="board"><div>${profilePanel()}${hero}
+ <div class="board"><div>${profileSelector()}${hero}
  <div class="row between caption"><h2>Au programme</h2><button class="link" onclick="go('prog')">Modifier ${icon('more',15)}</button></div>
  ${chosen?`<div class="panel">${exerciseRows(chosen)}</div>`:''}
  ${others.map(t=>`<button class="recent" onclick="startSession('${escAttr(t.id)}')"><div><b>${esc(t.name)}</b><small>${esc(templateSummary(t))}</small></div>${icon('play',16)}</button>`).join('')}
@@ -1100,6 +1175,10 @@ function seedProgram(){
 }
 let db=awaitingChoice?structuredClone(DEFAULT_DB):load();
 if(!awaitingChoice){
+ if(names[activeSpace]&&names[activeSpace]!==db.profile?.name){
+  db.profile={aim:'',...db.profile,name:names[activeSpace]};
+  save()
+ }
  seedProgram();
  if(selectedSpace!==activeSpace)localStorage.setItem(spaceKey,activeSpace)
 }
@@ -1541,7 +1620,7 @@ function saveSession(){
   if(idx>=0)db.sessions[idx]=structuredClone(s);else db.sessions.push(structuredClone(s));
   save();clearDraft();closeSheet();state.session=null;render();window.scrollTo(0,0);
   toast(prHit?'Nouveau record !':'Séance enregistrée',prHit);
-  if(idx<0&&!recomp&&gPrefs().enabled){
+  if(idx<0&&gPrefs().enabled){
    const tab=state.tab
    setTimeout(()=>{if(state.tab===tab&&scaleFree()&&Date.now()-s.endedAt<90000)pullGarmin()},25000)
   }
@@ -2035,8 +2114,8 @@ function exportData(){
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Sauvegarde exportée');
 }
 function matchesSpace(d){
- if(!recomp)return d.mode===undefined||d.mode==='mass';
- return d.mode==='recomp'&&!d.garmin&&Array.isArray(d.templates)&&Array.isArray(d.sessions)
+ if(!recomp)return (d.mode===undefined||d.mode==='mass')&&!d.templates?.some(t=>/^rc-/.test(t.id))&&!d.sessions?.some(s=>/^rc-/.test(s.templateId));
+ return d.mode==='recomp'&&Array.isArray(d.templates)&&Array.isArray(d.sessions)
   &&!d.templates.some(t=>/^mass-/.test(t.id))&&!d.sessions.some(s=>/^mass-/.test(s.templateId))
 }
 function validBackup(d){
@@ -2045,7 +2124,7 @@ function validBackup(d){
  const date=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x);
  return matchesSpace(d)
   &&(d.profile===undefined||d.profile&&typeof d.profile.name==='string'&&typeof d.profile.aim==='string'&&[d.profile.age,d.profile.weight,d.profile.protein].every(num))
-  &&(d.garmin===undefined||!recomp&&validGarmin(d.garmin))
+  &&(d.garmin===undefined||validGarmin(d.garmin))
   &&Array.isArray(d.sessions)&&Array.isArray(d.templates)&&Array.isArray(d.body?.entries)
   &&num(d.body.heightCm)&&d.body.entries.every(b=>date(b.date)&&[b.weight,b.fat,b.muscle,b.water,b.bone].every(num)&&[undefined,null,'%','kg'].includes(b.muscleUnit)
      &&[b.regions,b.fatRegions].every(z=>z===undefined||(z&&typeof z==='object'&&!Array.isArray(z)
@@ -2074,13 +2153,14 @@ function importData(input){const f=input.files[0];if(!f)return;
     if(state.session){toast('Ferme la séance avant l’import');return;}
     if(!confirm('Remplacer toutes les données actuelles par cette sauvegarde ?'))return;
     const previous=db;
-    try{db={...structuredClone(DEFAULT_DB),...d};seedProgram();save();state.session=null;state.pick=null;closeSheet();render()}
+    try{db={...structuredClone(DEFAULT_DB),...d};seedProgram();save();if(db.profile?.name){names[activeSpace]=db.profile.name;localStorage.setItem(peopleKey,JSON.stringify(names))}state.session=null;state.pick=null;closeSheet();render()}
     catch(err){db=previous;save();render();throw err}
     toast('Sauvegarde importée');
   }catch(e){toast('Fichier invalide');}};r.readAsText(f);input.value='';}
 
 // Withings : configuration locale séparée de la sauvegarde et des séances.
 const SCALE_ORIGIN='https://stats-stats-withings.quickbull65.chatgpt.site';
+const relayURL=(path,sync=false)=>SCALE_ORIGIN+path+'?profil='+activeSpace+(sync?'&sync=1':'');
 const SCALE_PREFS='statsstats.withings.v1'+localScope,SCALE_PENDING=SCALE_PREFS+'.pending';
 const scaleTime=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 let scaleBusy=false;
@@ -2089,7 +2169,7 @@ function scaleUpdate(change){localStorage.setItem(SCALE_PREFS,JSON.stringify({..
 function scaleStatus(p){
  const label=p.success&&Number.isFinite(p.success)?new Date(p.success).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
  const status=
- p.error==='profile'?'Compte différent. Reconnecte le compte associé à ce téléphone. Aucune mesure importée.':
+ p.error==='profile'?'Compte différent. Reconnecte le compte associé à ce profil. Aucune mesure importée.':
  p.error==='auth'?'Autorise à nouveau l’accès à tes mesures.':
  p.error==='unavailable'?'Connexion interrompue. Réessaie dans quelques minutes.':
  p.error==='storage'?'Stockage insuffisant. Tes mesures précédentes sont conservées.':
@@ -2115,7 +2195,7 @@ function pauseScale(){
 function manageScale(){
  if(state.session)return toast('Termine ta séance avant la connexion');
  if(navigator.onLine===false)return toast('Connexion Internet requise');
- closeSheet();window.location.assign(SCALE_ORIGIN+'/')
+ closeSheet();window.location.assign(relayURL('/'))
 }
 function scaleAllowed(p,now){
  const [day,hour]=scaleTime.format(new Date(now)).split(' ');
@@ -2123,7 +2203,7 @@ function scaleAllowed(p,now){
   (!p.tried||now-p.tried>=15*60*1000||now<p.tried)
 }
 function scaleFree(){
- return !state.session&&!hasPendingAppChanges()&&!document.hidden&&navigator.onLine!==false
+ return localStorage.getItem(spaceKey)===activeSpace&&!state.session&&!hasPendingAppChanges()&&!document.hidden&&navigator.onLine!==false
   &&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)
 }
 const scale64=data=>btoa(String.fromCharCode(...new Uint8Array(data)));
@@ -2143,7 +2223,7 @@ async function pullScale(manual=false){
   if(!scaleFree()||!scalePrefs().enabled){scaleBusy=false;return}
   localStorage.setItem(SCALE_PENDING,JSON.stringify({key,until:Date.now()+300000,tab:state.tab}));
   scaleUpdate({attempt:Date.now(),tried:Date.now(),error:null});
-  window.location.replace(SCALE_ORIGIN+'/#pull='+pub)
+  window.location.replace(relayURL('/',true)+'#pull='+pub)
  }catch{
   scaleBusy=false;localStorage.removeItem(SCALE_PENDING);toast('Synchronisation impossible sur ce navigateur')
  }
@@ -2208,7 +2288,7 @@ async function receiveScale(packet,pending){
  return applyLinkedScale(result)
 }
 function applyLinkedScale(result){
- if(result.mode!==(recomp?'recomp':'mass')||typeof result.binding!=='string'||!result.binding||
+ if(localStorage.getItem(spaceKey)!==activeSpace||result.mode!==activeSpace||typeof result.binding!=='string'||!result.binding||
   scalePrefs().binding&&scalePrefs().binding!==result.binding)throw Error('profile');
  normalizeScale(result.rows);
  if(!scalePrefs().binding)scaleUpdate({binding:result.binding});
@@ -2216,20 +2296,31 @@ function applyLinkedScale(result){
 }
 async function initScale(){
  const loc=window.location;
- const hash=loc.hash?.slice(1)||'';
+ let hash=loc.hash?.slice(1)||'';
+ const clean=()=>window.history.replaceState(null,'',loc.pathname+loc.search);
+ const mismatch=hash.match(/^(garmin|withings)-profile-(mass|recomp)$/);
+ if(mismatch){
+  clean();
+  if(mismatch[2]!==activeSpace)return;
+  const isG=mismatch[1]==='garmin',key=isG?G_PENDING:SCALE_PENDING;
+  if(!localStorage.getItem(key))return;
+  localStorage.removeItem(key);(isG?gUpdate:scaleUpdate)({error:'profile'});
+  render();return toast('Compte différent. Vérifie le profil dans Réglages.')
+ }
+ const callback=hash.match(/^(garmin|withings)-(off|enable|data)(-recomp)?(=.*)?$/);
+ if(callback){
+  if(!!callback[3]!==recomp){
+   clean();return toast('Ce retour concerne un autre profil. Aucune modification.')
+  }
+  hash=callback[1]+'-'+callback[2]+(callback[4]||'')
+ }
  if(hash.startsWith('garmin-'))return initGarmin(hash);
  let pending;
  try{pending=JSON.parse(localStorage.getItem(SCALE_PENDING))}catch{}
  if(pending&&pending.until<Date.now()){localStorage.removeItem(SCALE_PENDING);pending=null}
- if(!recomp&&guestHash(loc.hash)){
-  if(state.session||hasPendingAppChanges())return toast('Termine ta saisie puis ouvre à nouveau le lien Recomposition.');
-  window.location.reload();return
- }
- if(hash==='recomposition'||hash==='withings-enable'&&recomp){
-  window.history.replaceState(null,'',loc.pathname+loc.search);
-  if(hash!=='recomposition')return toast('Ce lien Withings correspond à un autre programme.');
-  if(!db.profile&&!state.session)profileSheet();
-  return
+ if(hash==='recomposition'){
+  if(!recomp){if(state.session||hasPendingAppChanges())return toast('Termine ta saisie puis choisis ton profil.');window.location.reload();return}
+  clean();if(!db.profile&&!state.session)profileSheet();return
  }
  if(!hash&&guestRoute&&!db.profile&&!state.session){profileSheet();return}
  if(!hash.startsWith('withings-')){
@@ -2259,7 +2350,7 @@ async function initScale(){
  }
  if(!state.session)go('corps');
  if(hash==='withings-off'){pauseScale();return}
- if(hash==='withings-enable'||hash==='withings-enable-recomp'){
+ if(hash==='withings-enable'){
   if(!scalePrefs().enabled&&!confirm('Récupérer automatiquement tes pesées Withings sur cet appareil à l’ouverture de Stats Stats ?'))return;
   scaleUpdate({enabled:true,error:null});render();return pullScale(true)
  }
@@ -2272,7 +2363,7 @@ function wireScale(){
  window.addEventListener('online',syncDevices);
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden||spaceChanged())return
-  if(!recomp&&state.tab==='stats'&&!hasPendingAppChanges())renderStats()
+  if(state.tab==='stats'&&!hasPendingAppChanges())renderStats()
   syncDevices()
  })
 }
@@ -2315,7 +2406,7 @@ function attachGarmin(sessions,activities){
 }
 function applyGarmin(result){
  const prefs=gPrefs()
- if(recomp||result.mode!=='mass'||typeof result.binding!=='string'||!result.binding||
+ if(localStorage.getItem(spaceKey)!==activeSpace||result.mode!==activeSpace||typeof result.binding!=='string'||!result.binding||
   prefs.binding&&prefs.binding!==result.binding)throw Error('profile')
  if(!validGarmin(result)||result.activities.length>12)throw Error('format')
  const next=structuredClone(db),prev=next.garmin
@@ -2339,9 +2430,9 @@ function applyGarmin(result){
  return n
 }
 function manageGarmin(){
- if(recomp||state.session)return toast('Ferme la séance avant la connexion')
+ if(state.session)return toast('Ferme la séance avant la connexion')
  if(navigator.onLine===false)return toast('Connexion Internet requise')
- closeSheet();window.location.assign(SCALE_ORIGIN+'/garmin')
+ closeSheet();window.location.assign(relayURL('/garmin'))
 }
 function gDue(p,now){
  if(!p.enabled||['auth','profile','storage'].includes(p.error))return false
@@ -2350,7 +2441,7 @@ function gDue(p,now){
  return !p.tried||now<p.tried||now-p.tried>=wait||(!p.error&&db.sessions.some(s=>s.endedAt>p.tried&&s.garminId===undefined))
 }
 async function pullGarmin(manual=false){
- if(recomp||scaleBusy||!gPrefs().enabled||!manual&&!gDue(gPrefs(),Date.now()))return
+ if(scaleBusy||!gPrefs().enabled||!manual&&!gDue(gPrefs(),Date.now()))return
  if(!scaleFree())return manual&&toast('Ferme la séance et vérifie ta connexion')
  scaleBusy=true
  try{
@@ -2361,13 +2452,12 @@ async function pullGarmin(manual=false){
   const known=(db.garmin?.activities||[]).filter(a=>a.points.length).slice(0,20).map(a=>a.id)
   localStorage.setItem(G_PENDING,JSON.stringify({key,until:Date.now()+300000,tab:state.tab}))
   gUpdate({tried:Date.now(),error:null})
-  window.location.replace(SCALE_ORIGIN+'/garmin#pull='+[pub,...known].join(','))
+  window.location.replace(relayURL('/garmin',true)+'#pull='+[pub,...known].join(','))
  }catch{scaleBusy=false;localStorage.removeItem(G_PENDING);toast('Synchronisation Garmin impossible')}
 }
 async function initGarmin(hash){
  const loc=window.location
  window.history.replaceState(null,'',loc.pathname+loc.search)
- if(recomp)return
  if(hash==='garmin-off'){
   localStorage.removeItem(G_PENDING);localStorage.removeItem(G_PREFS);go('stats');toast('Garmin déconnecté');return
  }
@@ -2741,9 +2831,8 @@ function gHealth(h,p){
   ${stamp?`<small>Dernière synchronisation le ${stamp.toLocaleDateString('fr-FR')} à ${gTime(p.success)}</small>`:''}`
 }
 function gCard(){
- if(recomp)return ''
  const p=gPrefs(),h=db.garmin?.health,active=p.enabled
- return `<section class="card gCard"><div class="row between"><h2>Garmin</h2><span class="gLabel">${active?'CIRQA · Auto':'CIRQA'}</span></div>
+ return `<section class="card gCard"><div class="row between"><h2>Garmin</h2><span class="gLabel">${active?'Auto · activé':'Garmin Connect'}</span></div>
  ${gHealth(h,p)}
  ${p.error?`<p role="status">${gError(p.error)}</p>`:''}
  </section>`
@@ -2796,7 +2885,6 @@ function gChoices(s){
   .sort((a,b)=>Number(b.date===s.date)-Number(a.date===s.date))
 }
 function gPairSheet(sessionId=state.session?.id){
- if(recomp)return
  const sessions=latestSessions(),activities=db.garmin?.activities||[]
  const taken=new Set(sessions.map(s=>s.garminId))
  const free=activities.filter(a=>!taken.has(a.id))
@@ -2813,7 +2901,7 @@ function gPairSheet(sessionId=state.session?.id){
 }
 function gPair(id,sessionId=state.session?.id){
  const stored=db.sessions.find(t=>t.id===sessionId)
- if(!stored||recomp||id&&!gChoices(stored).some(a=>a.id===id))return
+ if(!stored||id&&!gChoices(stored).some(a=>a.id===id))return
  const old=stored.garminId
  stored.garminId=id||null
  try{save()}catch{stored.garminId=old;return toast('Stockage insuffisant')}
@@ -2823,7 +2911,6 @@ function gPair(id,sessionId=state.session?.id){
  toast(id?'Activité Garmin associée':'Activité dissociée')
 }
 function gDetail(s){
- if(recomp)return ''
  const list=db.garmin?.activities||[],a=list.find(b=>b.id===s.garminId)
  if(!a)return gChoices(s).length?'<p class="help">Activité Garmin disponible dans Réglages → Associer les séances.</p>':''
  return `<section class="card gCard"><div class="row between"><h2>Fréquence cardiaque</h2><span class="gLabel">Garmin · ${gTime(a.start)}</span></div>
@@ -2838,9 +2925,9 @@ if(recomp)document.getElementById('v-seance').classList.add('recomp');
 // Un onglet Chrome et l’icône installée peuvent être ouverts en même temps.
 function spaceChanged(){
  const next=localStorage.getItem(spaceKey);
- if(!next||(!awaitingChoice&&next===activeSpace)||(awaitingChoice&&next===selectedSpace))return false;
- if(hasPendingAppChanges()){toast('Programme modifié. Termine ta saisie puis rouvre l’application.');return true}
- window.location.replace(next==='recomp'?guestURL:'./index.html');
+ if(!slots.includes(next)||(!awaitingChoice&&next===activeSpace)||(awaitingChoice&&next===selectedSpace))return false;
+ if(state.session||hasPendingAppChanges()){toast('Profil modifié dans un autre onglet. Termine ta saisie puis rouvre l’application.');return true}
+ window.location.replace('./index.html');
  return true
 }
 window.addEventListener('storage',e=>{if(e.key===spaceKey)spaceChanged()});

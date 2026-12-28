@@ -1,5 +1,5 @@
 /* Stats Stats — cache hors ligne et mise à jour choisie par l’utilisateur. */
-const CACHE = 'stats-stats-v14-programme';
+const CACHE = 'stats-stats-v15-profils';
 const ASSETS = [
   './',
   './index.html',

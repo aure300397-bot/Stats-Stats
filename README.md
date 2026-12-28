@@ -2,11 +2,13 @@
 
 Application mobile autonome de musculation et nutrition. [Ouvrir la version GitHub Pages](https://aure300397-bot.github.io/Stats-Stats/).
 
-## Deux programmes, chacun sur son téléphone
+## Deux profils sur le même téléphone
 
-Au premier lancement, sélectionne ton programme. Sur le téléphone destiné à la [Recomposition](https://aure300397-bot.github.io/Stats-Stats/index.html?profil=recomposition), ouvre ce lien dans Chrome. Si un journal existe déjà, touche **Activer Recomposition**. L’ancien lien fonctionne aussi. L’icône retrouve le choix enregistré dans le même navigateur. Pour corriger une erreur, ouvre **Réglages** et active l’autre programme. Le texte de l’objectif personnel ne change pas le programme.
+Au premier lancement, saisis les deux prénoms puis touche le profil à ouvrir. Le profil 1 suit le programme Prise de masse. Le profil 2 suit le programme Recomposition. Sur une installation existante, ouvre **Réglages → Modifier les prénoms**. Un appui sur la carte de l’autre personne depuis **Séance** ou **Réglages** change de profil. Touche la carte active pour modifier ta fiche. L’icône retrouve le dernier profil choisi sur ce téléphone.
 
-Chaque programme conserve sa fiche, ses séances, ses charges et ses connexions localement. Aucune donnée n’est copiée au changement. Utilise un téléphone ou un profil de navigateur personnel par personne. Quiconque a accès au même navigateur peut basculer entre ses journaux. Le choix du programme ne donne aucun droit sur le relais privé.
+Les deux journaux restent séparés sur ce navigateur. Chaque profil garde ses séances, ses charges, ses mesures, ses objectifs et ses réglages de synchronisation. Les prénoms restent locaux et les sauvegardes personnelles incluent le prénom du profil exporté. Les journaux ne sont pas recopiés entre téléphones. Les deux sont consultables par toute personne ayant accès au navigateur. Les profils locaux ne constituent pas une authentification.
+
+Si une fiche sans activité a été remplie dans le premier profil par erreur, la première ouverture du deuxième propose de lui rattacher le prénom, l’âge, la taille et le poids initial. Cette option suppose que le second journal n’existe pas et que le premier n’a ni historique, ni mesure, ni connexion, ni brouillon. Une confirmation est demandée.
 
 La recomposition propose trois séances de musculation (haut, bas, corps entier) espacées d’un jour et une quatrième séance cardio facultative. Le vélo et la marche inclinée se suivent en minutes. Le cardio facultatif ne modifie ni la rotation ni le nombre de séances de musculation validées. Le jour d’activation sert de départ modifiable. Au premier entraînement, choisis tes propres charges et saisis les séries réellement effectuées. Les propositions suivantes partent de ces résultats. Les cinq exemples de menus associent trois repas et une collation. Les réglages du profil permettent d’adapter le repère protéique.
 
@@ -37,7 +39,7 @@ Les quatre séances du cycle utilisent le dernier résultat du même exercice, y
 
 ## Garmin et récupération
 
-Sur le téléphone du profil principal, ouvre **Réglages → Garmin → Connecter** et suis le lien vers Garmin Connect pour générer ta clé API personnelle. Saisis-la uniquement sur le relais privé. Le relais chiffre la clé et le jeton et vérifie ton identité. Il ne conserve aucune activité. Le programme Recomposition reste séparé. Pour arrêter l’import, utilise **Réglages → Garmin → Gérer**. Tu peux aussi révoquer la clé chez Garmin.
+Dans le profil de ton choix, ouvre **Réglages → Garmin → Connecter** et suis le lien vers Garmin Connect pour générer ta clé API personnelle. Saisis-la uniquement sur le relais privé. Le relais chiffre la clé et le jeton et vérifie ton identité. Il ne conserve aucune activité. Chaque profil dispose de sa propre connexion. Le compte ChatGPT utilisé sur le relais privé doit correspondre au profil sélectionné. Un changement de profil local ne change pas le compte du relais. Pour arrêter l’import, utilise **Réglages → Garmin → Gérer**. Tu peux aussi révoquer la clé chez Garmin.
 
 1. Démarre **Musculation** sur le bracelet et ta séance dans Stats Stats. Valide les séries une seule fois dans Stats Stats. Indique éventuellement l’effort ressenti au bilan.
 2. Enregistre l’activité Garmin et la séance. L’application tente une synchronisation après l’enregistrement si elle reste ouverte, puis à l’ouverture ou au retour à l’écran, sous réserve de connexion. Si le bracelet n’a pas encore transmis l’activité à Garmin Connect, ouvre **Réglages → Garmin → Actualiser** après son transfert.

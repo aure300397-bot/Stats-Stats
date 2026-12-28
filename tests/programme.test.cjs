@@ -29,7 +29,7 @@ function boot(initial, options={}) {
     window: {crypto:require('node:crypto').webcrypto,history:{replaceState(){}},scrollTo() {},addEventListener() {},location:{hostname:options.hostname||"",hash:options.hash||"",search:options.search||"",replace:options.replace||(()=>{}),reload:options.reload||(()=>{})}},
     navigator: options.navigator||{},
     setInterval: () => 1, clearInterval() {}, setTimeout: () => 1, clearTimeout() {}, requestAnimationFrame: f => f(),
-    confirm: () => true, console,
+    confirm: options.confirm||(() => true), console,
   });
   vm.runInContext(source, context);
   return {
@@ -500,7 +500,7 @@ test('Withings auto refuse un transfert invalide et ne sauvegarde aucune clé da
  const a=boot();
  a.run('window.location.replace=url=>window.hit=url;scaleUpdate({enabled:true});go("corps")');
  await a.run('pullScale(true)');
- assert.match(a.run('window.hit'),/^https:\/\/[^/]+\.chatgpt\.site\/#pull=/);
+ assert.match(a.run('window.hit'),/^https:\/\/[^/]+\.chatgpt\.site\/\?profil=mass&sync=1#pull=/);
  assert.equal(JSON.stringify(a.stored()).includes(a.run('JSON.parse(localStorage.getItem(SCALE_PENDING)).key')),false);
  a.run('window.location.hash="#withings-data=invalid.data.packet";scaleBusy=false');
  await a.run('initScale()');
@@ -554,10 +554,10 @@ test('deux téléphones : le programme complémentaire ne remplace jamais un jou
  const blocked=boot(historical,{hash:'#recomposition'});
  assert.equal(blocked.run('guestBlocked'),true);
  assert.deepEqual(blocked.stored(),historical);
- assert.match(blocked.element('v-seance').innerHTML,/Activer Recomposition/);
+ assert.match(blocked.element('v-seance').innerHTML,/Ouvrir le profil 2/);
  assert.doesNotMatch(blocked.element('v-seance').innerHTML,/Upper A personnalisé|Historique/);
  assert.equal(blocked.run('db.sessions.length'),0);
- assert.equal(blocked.run('localStorage.getItem(DB_KEY)'),null);
+ assert.equal(blocked.run('localStorage.getItem(journalKey("recomp"))'),null);
  const a=boot(historical);
  const b=boot(null,{hash:'#recomposition'});
  assert.equal(b.run('recomp'),true);
@@ -600,7 +600,7 @@ test('profil et menus propres à chaque appareil, le poids de départ ne crée p
  assert.equal(a.run('validBackup(db)'),true);
  const b=boot(null,{saved:a.dump()});
  assert.equal(b.run('db.profile.name'),'Sam');
- assert.match(b.element('v-seance').innerHTML,/Endurance/);
+ assert.match(b.element('v-seance').innerHTML,/Sam · Recomposition/);assert.equal(b.run('db.profile.aim'),'Endurance');
 });
 test('Withings : une autre personne ou un autre compte ne peut pas alimenter le journal',()=>{
  const a=boot(null,{hash:'#recomposition'});
@@ -646,7 +646,7 @@ test('Garmin • dates seules, horaires décalés ou ambigus, pas d’associatio
  }
  assert.equal(a.run('attachGarmin(['+JSON.stringify(gSession)+'],'+JSON.stringify([act,{...act,id:'842'}])+')'),0)
 })
-test('Garmin • refus des données corrompues, des autres comptes et du second profil',()=>{
+test('Garmin • refus des données corrompues et des données d’un autre profil',()=>{
  const a=boot(),r=gFixture()
  a.run('applyGarmin('+JSON.stringify(r)+')')
  assert.throws(()=>a.run('applyGarmin('+JSON.stringify({...r,binding:'wrong'})+')'),/profile/)
@@ -654,7 +654,7 @@ test('Garmin • refus des données corrompues, des autres comptes et du second 
  assert.throws(()=>a.run('applyGarmin('+JSON.stringify(r)+')'),/format/)
  const b=boot(null,{hash:'#recomposition'})
  assert.equal(b.run('recomp'),true)
- assert.equal(b.run('gCard()'),'')
+ assert.match(b.run('gCard()'),/Body Battery/)
  assert.throws(()=>b.run('applyGarmin('+JSON.stringify(gFixture())+')'),/profile/)
 })
 test('Garmin • reprise, dernière validation, absence de redirection en séance',async()=>{
@@ -730,7 +730,7 @@ test('Réglages • les commandes de connexion et le CSV quittent les vues de su
  assert.match(a.element('sheet').innerHTML,/Connecter Withings/)
  const b=boot(null,{hash:'#recomposition'})
  b.run('settings()')
- assert.doesNotMatch(b.element('sheet').innerHTML,/Garmin/)
+ assert.match(b.element('sheet').innerHTML,/Connecter Garmin/)
  assert.match(b.element('sheet').innerHTML,/Connecter Withings/)
 })
 test('Réglages • les deux boutons ferment la fenêtre et lancent la bonne récupération',async()=>{
@@ -740,7 +740,7 @@ test('Réglages • les deux boutons ferment la fenêtre et lancent la bonne ré
   const action=a.element('sheet').innerHTML.match(new RegExp('onclick="([^"]+)" aria-label="Actualiser '+name+'"'))[1]
   await a.run(action)
   assert.equal(a.run('hasPendingAppChanges()'),false)
-  assert.match(a.run('window.hit'),name==='Garmin'?/\/garmin#pull=/:/\.site\/#pull=/)
+  assert.match(a.run('window.hit'),name==='Garmin'?/\/garmin\?profil=mass&sync=1#pull=/:/\.site\/\?profil=mass&sync=1#pull=/)
   assert.equal(a.run('JSON.parse(localStorage.getItem('+(name==='Garmin'?'G_PENDING':'SCALE_PENDING')+')).tab'),'prog')
   const b=boot()
   b.run('window.location.replace=url=>window.hit=url;scaleUpdate({enabled:true});gUpdate({enabled:true});startSession("mass-1");settings()')
@@ -891,11 +891,11 @@ test('fiche remplie dans le mauvais programme : confirmation puis réouverture d
  original.run('db.profile={name:"Test",aim:"Endurance"};db.body.heightCm=171;save()');
  const before=original.stored();
  let link;
- const gate=boot(null,{saved:original.dump(),search:'?profil=recomposition',replace:u=>link=u});
+ const gate=boot(null,{saved:original.dump(),search:'?profil=recomposition',replace:u=>link=u,confirm:()=>false});
  assert.equal(gate.run('awaitingChoice'),true);
- assert.doesNotMatch(gate.element('v-seance').innerHTML,/Haut A|Test|Historique/);
+ assert.doesNotMatch(gate.element('v-seance').innerHTML,/Historique|Dernière pesée|Démarrer/);
  gate.run("chooseSpace('recomp')");
- assert.equal(link,'./index.html?profil=recomposition');
+ assert.equal(link,'./index.html');
  const app=boot(null,{saved:gate.dump(),search:'?profil=recomposition'});
  assert.equal(app.run('db.profile'),undefined);
  assert.equal(app.run('db.body.heightCm'),null);
@@ -914,7 +914,7 @@ test('première installation sans lien : choix avant la création du journal',()
   const a=boot(null,{fresh:true});
   assert.equal(a.run('firstVisit'),true);
   assert.deepEqual(a.dump(),[]);
-  assert.match(a.element('v-seance').innerHTML,/Choisis ton programme/);
+  assert.match(a.element('v-seance').innerHTML,/Qui s’entraîne/);
   a.run('chooseSpace("'+space+'")');
   const icon=boot(null,{saved:a.dump()});
   assert.equal(icon.run('activeSpace'),space);
@@ -925,17 +925,17 @@ test('réglages et retours Withings conservent les deux espaces',()=>{
  let dest;
  const a=boot(historical,{replace:u=>dest=u});
  a.run('settings()');
- assert.match(a.element('sheet').innerHTML,/Activer Recomposition/);
- a.run('changeSpace()');
- assert.equal(dest,'./index.html?profil=recomposition');
+ assert.match(a.element('sheet').innerHTML,/Changer de profil/);
+ a.run('chooseSpace("recomp")');
+ assert.equal(dest,'./index.html');
  const b=boot(null,{saved:a.dump(),replace:u=>dest=u});
- b.run('db.profile={name:"Test",aim:"Objectif"};save();changeSpace()');
+ b.run('db.profile={name:"Test",aim:"Objectif"};save();chooseSpace("mass")');
  assert.equal(dest,'./index.html');
  const c=boot(null,{saved:b.dump()});
  assert.deepEqual(c.stored().sessions,historical.sessions);
  const gate=boot(null,{saved:c.dump(),hash:'#withings-enable-recomp',replace:u=>dest=u});
  gate.run('chooseSpace("recomp")');
- assert.equal(dest,'./index.html?profil=recomposition#withings-enable-recomp');
+ assert.equal(dest,'./index.html');
  const again=boot(null,{saved:gate.dump()});
  assert.equal(again.run('db.profile.name'),'Test');
  assert.equal(again.run('db.sessions.length'),0);
@@ -944,24 +944,100 @@ test('l’ancien outil public ne contient plus de données ni de code d’import
  const retired=fs.readFileSync(path.join(__dirname,'../add-sessions.html'),'utf8');
  assert.doesNotMatch(retired,/<script|localStorage|20\d\d-\d\d-\d\d/);
 });
-test('ouverture en ligne puis icône sans paramètre : la nouvelle fiche reste en Recomposition',()=>{
+test('fiche sans activité : reprise explicite sur le deuxième profil uniquement',()=>{
  const original=boot();
- original.run('db.profile={name:"Ancienne fiche",aim:"Endurance"};save();localStorage.removeItem(spaceKey)');
- const web={hostname:'example.test',search:'?profil=recomposition'};
- const gate=boot(null,{...web,saved:original.dump()});
- assert.equal(gate.run('guestBlocked'),true);
+ original.run('db.profile={name:"Essai",weight:62,age:32,aim:"Endurance"};db.body.heightCm=170;save()');
+ const gate=boot(null,{saved:original.dump()});
+ assert.equal(gate.run('awaitingChoice'),true);
+ gate.element('person-mass').value='Autre';
+ gate.element('person-recomp').value='Essai';
  gate.run("chooseSpace('recomp')");
- const form=boot(null,{...web,saved:gate.dump()});
- assert.equal(form.run('hasPendingAppChanges()'),true);
- assert.match(form.element('sheet').innerHTML,/Recomposition/);
- assert.doesNotMatch(form.element('sheet').innerHTML,/Ancienne fiche/);
- form.element('profile-name').value='Nouvelle fiche';
- form.run('saveProfile()');
- const icon=boot(null,{hostname:web.hostname,saved:form.dump()});
- assert.match(icon.element('v-seance').innerHTML,/Nouvelle fiche · Recomposition/);
- assert.doesNotMatch(icon.element('v-seance').innerHTML,/Haut A|Ancienne fiche/);
+ const icon=boot(null,{hostname:'example.test',saved:gate.dump()});
+ assert.equal(icon.run('db.profile.name'),'Essai');
+ assert.equal(icon.run('db.body.heightCm'),170);
+ assert.equal(icon.run('validBackup(db)'),true);
+ assert.equal(icon.run('db.profile.protein'),100);
+ assert.equal(icon.stored().profile,undefined);
+ assert.equal(icon.stored().body.heightCm,null);
+ assert.match(icon.element('v-seance').innerHTML,/Essai · Recomposition/);
  icon.run('go("prog")');
  assert.match(icon.element('v-prog').innerHTML,/Complet/);
  assert.doesNotMatch(icon.element('v-prog').innerHTML,/Haut A|Bas B/);
- assert.deepEqual(icon.stored(),original.stored());
+ assert.equal(boot({...historical,profile:{name:'Déjà actif'}}).run('transferable()'),false);
+});
+test('deux prénoms sur le même téléphone et deux journaux indépendants',()=>{
+ const setup=boot(null,{fresh:true});
+ setup.element('person-mass').value='Alpha';
+ setup.element('person-recomp').value='Bêta';
+ setup.run("chooseSpace('mass')");
+ const a=boot(null,{saved:setup.dump()});
+ assert.match(a.element('v-seance').innerHTML,/Alpha · Prise de masse/);
+ assert.match(a.element('v-seance').innerHTML,/Bêta · Recomposition/);
+ assert.doesNotMatch(a.element('v-seance').innerHTML,/Activer Recomposition/);
+ a.run('db.body.entries.push({date:"2026-12-01",weight:79});save();scaleUpdate({binding:"wa"});gUpdate({binding:"ga"});chooseSpace("recomp")');
+ const b=boot(null,{saved:a.dump()});
+ assert.equal(b.run('db.profile.name'),'Bêta');
+ assert.deepEqual(b.value('db.body.entries'),[]);
+ assert.deepEqual(b.value('gPrefs()'),{});
+ assert.deepEqual(b.value('scalePrefs()'),{});
+ const fixture={...gFixture(),mode:'recomp',binding:'gb'};
+ b.run('db.sessions.push('+JSON.stringify(gSession)+');save();scaleUpdate({binding:"wb"})');
+ assert.equal(b.run('applyGarmin('+JSON.stringify(fixture)+')'),1);
+ assert.equal(b.run('validBackup(db)'),true);
+ assert.match(b.run('gDetail(db.sessions[0])'),/Fréquence cardiaque/);
+ assert.throws(()=>b.run('applyGarmin('+JSON.stringify({...fixture,binding:'wrong'})+')'),/profile/);
+ b.run('chooseSpace("mass")');
+ const again=boot(null,{saved:b.dump()});
+ assert.equal(again.run('db.profile.name'),'Alpha');
+ assert.equal(again.run('db.sessions.length'),0);
+ assert.equal(again.run('db.garmin'),undefined);
+ assert.equal(again.run('db.body.entries[0].weight'),79);
+ assert.equal(again.run('gPrefs().binding'),'ga');
+ assert.equal(again.run('scalePrefs().binding'),'wa');
+ again.run('chooseSpace("recomp")');
+ const resumed=boot(null,{saved:again.dump()});
+ assert.equal(resumed.run('db.sessions[0].garminId'),'567');
+ assert.equal(resumed.run('gPrefs().binding'),'gb');
+ assert.equal(resumed.run('scalePrefs().binding'),'wb');
+});
+test('retours de connexion et déconnexions restent liés au profil demandé',async()=>{
+ for(const id of ['mass','recomp']){
+  const a=boot(null,{saved:[['statsstats.space.v1',id]]});
+  const other=id==='mass'?'-recomp':'';
+  a.run('scaleUpdate({enabled:true});gUpdate({enabled:true})');
+  for(const kind of ['garmin','withings']){
+   await a.run('window.location.hash="#'+kind+'-off'+other+'";initScale()');
+   assert.equal(a.run('scalePrefs().enabled&&gPrefs().enabled'),true);
+   assert.equal(a.run('relayURL("'+(kind==='garmin'?'/garmin':'/')+'",true).endsWith("?profil='+id+'&sync=1")'),true);
+  }
+  a.run('localStorage.setItem(G_PENDING,"{}");window.location.hash="#garmin-profile-'+id+'"');
+  await a.run('initScale()');
+  assert.equal(a.run('gPrefs().error'),'profile');
+  assert.equal(a.run('scalePrefs().error'),undefined);
+ }
+});
+test('pas de bascule pendant la saisie et pas de mélange entre onglets',()=>{
+ const a=boot();
+ a.run('startSession("mass-1");chooseSpace("recomp")');
+ assert.equal(a.run('localStorage.getItem(spaceKey)'),'mass');
+ a.run('localStorage.setItem(spaceKey,"recomp")');
+ assert.throws(()=>a.run('applyGarmin('+JSON.stringify(gFixture())+')'),/profile/);
+ assert.throws(()=>a.run('applyLinkedScale({mode:"mass",binding:"w",rows:[]})'),/profile/);
+});
+
+test('édition locale des deux prénoms sur une installation existante',()=>{
+ const a=boot(historical);
+ a.run('settings();nameProfiles()');
+ a.element('label-mass').value='Jules';
+ a.element('label-recomp').value='Léa';
+ a.run('saveNames()');
+ assert.match(a.element('v-seance').innerHTML,/Jules · Prise de masse/);
+ assert.match(a.element('v-seance').innerHTML,/Léa · Recomposition/);
+ assert.equal(a.run('JSON.stringify(db).includes("Léa")'),false);
+ a.run('chooseSpace("recomp")');
+ const b=boot(null,{saved:a.dump()});
+ assert.equal(b.run('db.profile.name'),'Léa');
+ assert.deepEqual(b.stored().sessions,historical.sessions);
+ assert.equal(b.run('JSON.stringify(db).includes("Jules")'),false);
+ assert.equal(b.run('validBackup(db)'),true);
 });
