@@ -1043,12 +1043,12 @@ test('édition locale des deux prénoms sur une installation existante',()=>{
  assert.equal(b.run('validBackup(db)'),true);
 });
 
-test('Réglages v16 • Garmin au premier plan sur les deux profils, avant et après connexion',()=>{
+test('Réglages v17 • Garmin au premier plan sur les deux profils, avant et après connexion',()=>{
  for(const id of ['mass','recomp']){
   const a=boot(null,{saved:[['statsstats.space.v1',id]],search:'?vue=connexions&v=16',hostname:'example.test'});
   const panel=a.element('sheet');
   assert.ok(panel.classList.contains('show'));
-  assert.match(panel.innerHTML,/v16/);
+  assert.match(panel.innerHTML,/v17/);
   assert.match(panel.innerHTML,/Connecter Garmin/);
   assert.match(panel.innerHTML,/Connecter Withings/);
   assert.ok(panel.innerHTML.indexOf('Connecter Garmin')<panel.innerHTML.indexOf('Modifier les prénoms'));
@@ -1122,8 +1122,97 @@ test('Deux profils • scores, VFC, séances et calibration indépendants après
  assert.equal(first.garmin.baseline,70);
  assert.equal(first.garmin.penalty,8);
  assert.ok(first.learn.stats.pec.half>24);
- assert.equal(first.rows.pec.score,62);
+ assert.equal(first.rows.pec.score,70);
  assert.deepEqual(first,a.value('recRecovery(db,now)'));
  c.run('chooseSpace("recomp")');
  assert.deepEqual(boot(null,{saved:c.dump()}).value('recRecovery(db,'+now+')'),report);
 });
+
+test('Forme • prédiction figée, réponse en un clic, reprise et correction sans modifier les muscles',()=>{
+ const a=boot()
+ assert.equal(a.run('recRecovery(db).form.score'),null)
+ a.run('db.garmin={health:{day:todayISO(),score:50},activities:[]};save();startSession("mass-1")')
+ assert.match(a.element('sheet').innerHTML,/physiquement/)
+ assert.doesNotMatch(a.element('sheet').innerHTML,/\/100/)
+ const before=a.value('state.session.form')
+ assert.ok(before.score>0)
+ a.run('formAnswer(0)')
+ assert.equal(a.element('sheet').classList.contains('show'),false)
+ const b=boot(null,{saved:a.dump()})
+ assert.deepEqual(b.value('state.session.form'),{...before,answer:0})
+ assert.deepEqual(b.value('state.session.recovery.answers'),{})
+ b.run('validateSet();saveSession();openSession(db.sessions[0].id);recSurvey(true);formAnswer(4);saveSession()')
+ assert.deepEqual(b.stored().sessions[0].form,{...before,answer:4})
+ assert.ok(b.run('validBackup(db)'))
+ b.run('db.sessions[0].form.answer=5')
+ assert.equal(b.run('validBackup(db)'),false)
+ b.run('delete db.sessions[0].form.answer;db.sessions[0].form.signals.sleep=1.1')
+ assert.equal(b.run('validBackup(db)'),false)
+})
+test('Forme • exercices libres, cardio et profil 2, aucune série artificielle',()=>{
+ for(const [options,id] of [[{},null],[{hash:'#recomposition'},'rc-cardio']]){
+  const a=boot(null,options)
+  a.run('startSession('+JSON.stringify(id)+')')
+  assert.match(a.element('sheet').innerHTML,/En pleine forme/)
+  a.run('formAnswer(2)')
+  if(!id)a.run('addExerciseToSession("Tractions")')
+  a.run('validateSet();saveSession();go("stats")')
+  assert.equal(a.run('db.sessions[0].form.answer'),2)
+  assert.ok(a.run('recRecovery(db).form.signals.recent>0'))
+  assert.match(a.element('v-stats').innerHTML,/Forme générale/)
+  if(id)assert.deepEqual(a.value('recRecovery(db).rows'),{})
+  assert.ok(a.run('validBackup(db)'))
+ }
+})
+test('Forme • à tonnage égal, le 3×10 à l’échec fatigue plus que le 6×5 facile',()=>{
+ const a=boot()
+ a.run(`const now=Date.now(), trial=(n,rir,g)=>recRecovery({garmin:g,sessions:[{date:todayISO(),endedAt:now,entries:[
+  {name:'Développé couché barre',sets:Array.from({length:n},(_,i)=>({weight:75,reps:30/n,rir:i===n-1?rir:null}))}
+ ]}]},now); const easy=trial(6,3),hard=trial(3,0),poor=trial(3,0,{health:{day:todayISO(),score:25,battery:12}})`)
+ assert.ok(a.run('hard.rows.pec.score<easy.rows.pec.score && hard.form.signals.recent>easy.form.signals.recent'))
+ assert.deepEqual(a.value('hard.rows'),a.value('poor.rows'))
+ assert.ok(a.run('poor.form.score<hard.form.score'))
+ assert.equal(a.run('hard.form.score-poor.form.score'),30)
+})
+test('Forme • les nuits sans VFC comptent pour la dette, une synchronisation par date',()=>{
+ const a=boot()
+ a.run(`const now=Date.now(),day=i=>recDay(now-i*24*recHour),g={activities:[],health:{day:day(0),sleep:28800}}
+ for(let i=3;i>=1;i--)for(let j=0;j<2;j++)g.nights=recNights(g,{day:day(i),sleep:18000})
+ const report=g=>recRecovery({sessions:[],garmin:g},now).form`)
+ assert.equal(a.run('g.nights.length'),4) // aujourd’hui inclus, trois nuits antérieures
+ assert.ok(a.run('validGarmin(g) && report(g).score<report({...g,nights:[]}).score'))
+ assert.equal(a.run('report({...g,health:{day:day(1),score:20}}).score'),null)
+ assert.equal(a.run('recContext(g,now).nights'),0)
+ assert.equal(a.run('validGarmin({...g,nights:[{day:day(1),sleep:-1}]})'),false)
+})
+test('Forme • TRIMP sans FC inventée, références indépendantes par profil',()=>{
+ const a=boot()
+ assert.equal(a.run('formCardio({avg:130,duration:3600},null,[])'),null)
+ assert.equal(a.run('formCardio({avg:130,duration:3600},null,[130,130,130])'),60)
+ assert.ok(Math.abs(a.run('formCardio({avg:130,duration:3600},{rest:60,max:200},[])')-30*.64*Math.exp(.96))<.001)
+ a.element('pulseRest').value='60';a.element('pulseMax').value='200'
+ a.run('savePulse()')
+ assert.ok(a.run('validBackup(db)'))
+ assert.equal(a.run('validBackup({...db,pulse:{rest:80,max:60}})'),false)
+ a.run('chooseSpace("recomp")')
+ const b=boot(null,{saved:a.dump()})
+ assert.equal(b.run('db.pulse'),undefined)
+ assert.equal(b.run('recRecovery(db).form.score'),null)
+})
+test('Forme • charge habituelle, répétition, pas de séance future',()=>{
+ const a=boot()
+ a.run(`const now=Date.now(),at=(i,n)=>({date:recDay(now-i*24*recHour),endedAt:now-i*24*recHour,entries:[{name:'Cardio',unit:'minutes',sets:[{reps:n}]}]})
+ const log=Array.from({length:50},(_,i)=>at(i,i<7?90:15))
+ const calc=sessions=>recRecovery({sessions},now).form`)
+ assert.ok(a.run('calc(log).signals.volume>0 && calc(log).signals.repeat>0'))
+ assert.deepEqual(a.value('calc(log)'),a.value('calc([at(-1,500),...log])'))
+ assert.equal(a.run('calc([at(15,30)]).score'),null)
+})
+test('Forme • calibration chronologique, performance seule, rejet si échec sur les séances récentes',()=>{
+ const a=boot()
+ a.run(`const obs=(n,y)=>Array.from({length:n},()=>({s:{form:{base:80,signals:{recent:.2}}},performance:[y]})),fit=rows=>formLearn(rows,{recent:.2})`)
+ assert.equal(a.run('fit(obs(11,55)).learned'),false)
+ assert.ok(a.run('fit(obs(16,55)).adjust<0 && fit(obs(16,55)).adjust>=-12'))
+ assert.equal(a.run('fit([...obs(12,55),...obs(6,95)]).learned'),false)
+ assert.ok(a.run('fit(obs(14,95)).adjust>0'))
+})

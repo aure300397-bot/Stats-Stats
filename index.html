@@ -485,6 +485,16 @@ nav.tabs button{font-size:clamp(10px,2.7vw,12px)}
 .gReview{display:block;font-size:14px;margin:14px 0}
 
 
+.formBoard{display:grid;grid-template-columns:88px 1fr;align-items:center;gap:14px;margin:17px 0}
+.formGauge{border-radius:50%;background:conic-gradient(var(--ink) var(--fill),#243953 0);padding:6px;aspect-ratio:1;display:grid}
+.formGauge>span{display:flex;align-items:baseline;justify-content:center;padding-top:19px;border-radius:50%;background:#0b1c32;color:var(--ink)}
+.formGauge strong{font:36px/1 Drive,sans-serif}.formGauge small{font-size:11px;color:#b1c7e6}
+.formInfo,.formEmpty{display:grid;gap:5px;font:500 13px/1.35 var(--sans);color:#ccdef7}
+.formInfo b{font-size:16px;color:var(--ink)}.formInfo small{font-size:11px;color:#adc5e7}
+.formEmpty{margin:14px 0}.muscleTitle{display:block;border-top:1px solid #29415e;padding-top:14px;font-weight:650;font-size:15px}
+.formChoices{display:grid;gap:7px}.formChoices button{display:flex;align-items:center;gap:12px;padding:12px 15px;border-radius:13px;border:1px solid #294569;background:#10233d;color:#e5f0ff;min-height:46px;font:600 15px/1.2 var(--sans)}
+.formChoices i{background:var(--level);height:10px;width:10px;border-radius:50%}
+.formChoices button[aria-pressed=true]{border-color:var(--up)}.recExtra{margin:12px 0;padding-top:12px;border-top:1px solid #28405f}.recExtra summary{font-size:14px;color:var(--accent);cursor:pointer;padding:6px 0}
 .recCard{width:100%;display:block;text-align:left;background:linear-gradient(130deg,#0e2540,#0a1525 70%);border:1px solid #264463;color:var(--text);border-radius:18px;padding:15px;margin:14px 0}
 .recCard .recTop,.recCard .recTop span{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
 .recTop strong{font:20px/1.1 Drive,sans-serif;letter-spacing:.3px;text-transform:uppercase}
@@ -1038,13 +1048,14 @@ function settingButtons(){return `<div class="actions">
  <button class="btn ghost" onclick="document.getElementById('chooseDB').click()">Importer une sauvegarde</button>
  <button class="btn ghost" onclick="closeSheet();checkAppUpdate(true)">Vérifier les mises à jour</button></div>`}
 function settings(){
- openSheet(`<h2>Réglages <small class="muted small">v16</small></h2>${profilePanel()}
+ openSheet(`<h2>Réglages <small class="muted small">v17</small></h2>${profilePanel()}
  <div class="eyebrow">Connexions</div>
  <div class="deviceGroup">${deviceSettings('Garmin')}${deviceSettings('Withings')}</div>
  <div class="row between"><b>Profils</b><button class="link" onclick="nameProfiles()">Modifier les prénoms</button></div>
  ${profileSelector()}
  <button class="btn" onclick="cycleSettings()">Cycle · Semaine ${cycleWeek()} sur 11</button>
  <label class="recToggle">Questions de récupération et RIR<input type="checkbox" ${db.recQuestions===false?'':'checked'} onchange="db.recQuestions=this.checked;save();render()"></label>
+ <button class="link recEdit" onclick="pulseSettings()">Fréquence cardiaque · ${db.pulse?"références enregistrées":"facultatif"}</button>
  <div class="eyebrow">Application et données</div>
  <p class="desc">Tes données restent sur cet appareil. Exporte une copie avant de changer de téléphone.</p>
  ${settingButtons()}`)
@@ -1383,7 +1394,7 @@ function guided(s){
  <div class="progressbar"><div class="meter"><i style="width:${100*count/(total||1)}%"></i></div><b>${count} / ${total}</b></div>
  <div id="restStrip" ${endTime?'':'hidden'}>${icon('timer')} Repos <strong id="watchInline"></strong><button onclick="extendRest()">+15 s</button><button onclick="startTimer(0)">Passer</button></div>
  ${main}
- ${s.recovery?'<button class="link recEdit" onclick="recSurvey(true)">Ressenti de début de séance</button>':''}
+ ${(s.recovery||s.form)?'<button class="link recEdit" onclick="recSurvey(true)">Ressenti de début de séance</button>':''}
  ${s.notes?`<p class="help">${esc(s.notes)}</p>`:''}
  ${s.entries.length?`<div class="caption"><h2>Ordre de passage</h2><small>Choisis un autre exercice si la machine est prise.</small></div>`:''}
  ${s.entries.map((x,k)=>`<div class="lineup ${k===i?'current':''}"><button onclick="switchMove(${k})"><b>${esc(x.label||x.name)}</b><small>${x.sets.filter(v=>v.reps).length} / ${x.sets.length} séries</small></button><button class="delx" aria-label="Retirer cet exercice" onclick="rmExercise(${k})">×</button></div>`).join('')}
@@ -1514,15 +1525,18 @@ function startSession(templateId){
     name:t?t.name:'Séance libre',saved:false,notes:t?.notes||'',
     entries:(t?t.exercises:[]).map(x=>plannedEntry(x,t))
   };
+  const report=recRecovery(db,state.session.startedAt)
+  const {score,base,signals}=report.form
+  state.session.form={version:1,score,base,signals}
   if(t){
-   const plan=recPlan(state.session)
+   const plan=recPlan(state.session,db,report)
    if(plan){
     if(db.recQuestions===false){plan.ask=[];plan.rir=[]}
     state.session.recovery=plan
    }
   }
   choose(0);render();window.scrollTo(0,0);
-  if(state.session.recovery?.ask.length)recSurvey()
+  if(db.recQuestions!==false)recSurvey()
 }
 function lastWeight(name){const h=exerciseHistory(name);if(!h.length)return null;
   const last=h[h.length-1];return exMaxWeight(last.sets)||null;}
@@ -1537,7 +1551,7 @@ function seanceLogHTML(s){
     <button class="delx" aria-label="Fermer la séance" onclick="closeSessionView()">✕</button></div>`;
 
   html+=gDetail(s);
-  if(s.recovery)html+='<button class="link recEdit" onclick="recSurvey(true)">Ressenti de début de séance</button>';
+  if(s.recovery||s.form)html+='<button class="link recEdit" onclick="recSurvey(true)">Ressenti de début de séance</button>';
   if(s.effort)html+=`<p class="help">Effort ressenti · ${esc(s.effort)}/10</p>`;
   if(s.notes)html+=`<p class="muted small" style="line-height:1.6">${esc(s.notes)}</p>`;
   html+=s.entries.map((e,ei)=>{
@@ -1741,7 +1755,7 @@ function renderStats(){
   let html=`<div class="seshead"><div><div class="ttl">Progression</div>
     <div class="dt">${esc(displayName(activeSpace))} · ${db.sessions.length} séance${db.sessions.length>1?'s':''}</div></div></div>`;
 
-  html+=gCard()+recCard();
+  html+=recCard()+gCard();
   if(!names.length){
     html+=`<div class="card empty"><div class="big">${icon('stats',36)}</div><h3>Pas encore de données</h3>
       <p>Enregistre quelques séances et tes courbes de progression apparaîtront ici, exercice par exercice.</p></div>`;
@@ -2131,8 +2145,9 @@ function validBackup(d){
      &&[b.regions,b.fatRegions].every(z=>z===undefined||(z&&typeof z==='object'&&!Array.isArray(z)
      &&Object.entries(z).every(([k,v])=>regionKeys.includes(k)&&Number.isFinite(v)&&v>=0))))
   &&d.templates.every(t=>id(t.id)&&Array.isArray(t.exercises)&&t.exercises.every(e=>typeof e.name==='string'&&num(e.load)&&num(e.targetSets)&&(!e.targetSets||Number.isInteger(e.targetSets)&&e.targetSets>0&&e.targetSets<=500)))
+  &&(d.pulse===undefined||validPulse(d.pulse))
   &&(d.recQuestions===undefined||typeof d.recQuestions==='boolean')
-  &&d.sessions.every(s=>validRec(s)&&id(s.id)&&date(s.date)&&num(s.startedAt)&&num(s.endedAt)&&num(s.effort)
+  &&d.sessions.every(s=>validForm(s.form)&&validRec(s)&&id(s.id)&&date(s.date)&&num(s.startedAt)&&num(s.endedAt)&&num(s.effort)
      &&(s.garminId==null||d.garmin?.activities.some(a=>a.id===s.garminId))&&Array.isArray(s.entries)&&s.entries.every(e=>typeof e.name==='string'&&Array.isArray(e.sets)&&e.sets.every(x=>num(x.reps)&&num(x.weight)&&num(x.validatedAt)&&(x.rir==null||recGrade(x.rir)))))
   &&[d.exerciseLib,d.programVersions].every(x=>x===undefined||Array.isArray(x)&&x.every(s=>typeof s==='string'))
   &&(d.loadSteps===undefined||(d.loadSteps&&typeof d.loadSteps==='object'&&!Array.isArray(d.loadSteps)
@@ -2379,8 +2394,9 @@ function validGarmin(g){
  const num=(n,max)=>Number.isInteger(n)&&n>0&&n<=max
  const h=g?.health
  if(g?.nights!==undefined&&(!Array.isArray(g.nights)||g.nights.length>43||
-   !g.nights.every((n,i)=>n&&day(n.day)&&num(n.hrv,500)&&(!i||g.nights[i-1].day<n.day))))return false
- return h&&day(h.day)&&['sleep','hrv','battery','score'].every(k=>h[k]==null||num(h[k],86400))&&
+   !g.nights.every((n,i)=>n&&day(n.day)&&(n.hrv!=null||n.sleep!=null||n.rest!=null)&&
+    (n.hrv==null||num(n.hrv,500))&&(n.sleep==null||num(n.sleep,86400))&&(n.rest==null||num(n.rest,250))&&(!i||g.nights[i-1].day<n.day))))return false
+ return h&&day(h.day)&&(h.rest==null||num(h.rest,250))&&['sleep','hrv','battery','score'].every(k=>h[k]==null||num(h[k],86400))&&
  Array.isArray(g.activities)&&g.activities.every(a=>a&&typeof a.id==='string'&&/^\d{1,20}$/.test(a.id)&&day(a.date)&&
  num(a.start,8640000000000000)&&num(a.duration,86400)&&num(a.elapsed,86400)&&a.elapsed>=a.duration&&
  [a.avg,a.peak,a.kcal].every(n=>n==null||num(n,20000))&&Array.isArray(a.points)&&a.points.length<=305&&
@@ -2422,7 +2438,7 @@ function applyGarmin(result){
  const activities=[...all.values()].sort((a,b)=>b.start-a.start)
  const n=attachGarmin(next.sessions,activities)
  const health={...result.health}
- if(prev?.health.day===health.day)for(const k of ['sleep','hrv','score','battery'])health[k]??=prev.health[k]??null
+ if(prev?.health.day===health.day)for(const k of ['sleep','hrv','score','battery','rest'])health[k]??=prev.health[k]??null
  next.garmin={health,nights:recNights(prev,health),activities:activities.filter((a,i)=>i<20||next.sessions.some(s=>s.garminId===a.id))}
  try{
   localStorage.setItem(DB_KEY,JSON.stringify(next));db=next
@@ -2538,33 +2554,56 @@ function recRecovery(data,now=Date.now()){
   const a=s.garminId&&data.garmin?.activities?.find(v=>v.id===s.garminId)
   const exact=s.endedAt||(a&&a.start+a.elapsed*1000)
   const time=exact||Math.min(now,Date.parse(s.date+'T12:00:00'))
-  return {s,time,estimated:!exact}
+  return {s,time,activity:a,pulse:data.pulse,estimated:!exact,work:0,minutes:0,performance:[]}
  }).filter(({s,time})=>s.date<=day&&time<=now&&now-time<=100*24*recHour).sort((a,b)=>a.time-b.time)
- for(const {s,time,estimated} of sessions){
+ const performances=new Map()
+ for(const row of sessions){
+  const {s,time,estimated}=row
   const age=(now-time)/recHour,effort=s.effort>=1&&s.effort<=10?s.effort:null
   const factor=effort==null?1:recBound(1+(effort-7)*.07,.75,1.21)
+  row.effortFactor=factor
   const sessionLoad={}
-  for(const e of s.entries){
-   // Les minutes de cardio ne représentent pas des séries musculaires.
-   if(entryUnit(e)==='minutes')continue
+  const firstSet=e=>e.sets.find(v=>v.reps>0&&v.validatedAt)?.validatedAt
+  const ordered=s.entries.filter(e=>e.sets.some(v=>v.reps>0))
+  if(ordered.every(firstSet))ordered.sort((a,b)=>firstSet(a)-firstSet(b))
+  for(const [index,e] of ordered.entries()){
    const sets=e.sets.filter(v=>v.reps>0)
    if(!sets.length)continue
+   const unit=entryUnit(e)
+   if(unit==='minutes'){row.minutes+=sets.reduce((a,b)=>a+b.reps,0);continue}
    const weights=recMap(e.name)
    const rir=recGrade(sets.at(-1)?.rir)?sets.at(-1).rir:null
-   const effortFactor=rir==null?factor:[1.21,1.10,1,.9][rir]
-   if(!weights){if(age<168)unmapped.add(e.name);continue}
-   // Compare uniquement le même mouvement, le même modèle et la même unité.
-   const key=JSON.stringify([s.templateId||null,recKey(e.name),e.unit||e.target?.unit||'reps',!!e.bodyweight])
+   const effortFactor=rir==null?factor:[1.45,1.10,1,.58][rir]
+   const key=JSON.stringify([s.templateId||null,recKey(e.name),unit,isBodyweight(e)])
    const prior=history.get(key)||[]
-   const work=sets.every(v=>v.weight>0)&&!e.bodyweight&&(!e.unit||e.unit==='reps')?recMedian(sets.map(v=>v.weight*v.reps)):null
-   const ratio=work&&prior.length>=3?recBound(1+.25*(work/recMedian(prior)-1),.9,1.1):1
-   if(work)history.set(key,[...prior.slice(-4),work])
+   const weighted=unit==='reps'&&!isBodyweight(e)&&sets.every(v=>v.weight>0)
+   const work=recMedian(sets.map(v=>weighted?v.weight*v.reps:v.reps))
+   const ratio=prior.length>=3?recBound(1+.25*(work/recMedian(prior.map(p=>p.work))-1),.9,1.1):1
+   const ref=recMedian(prior.map(p=>p.max).filter(Boolean))
+   const max=weighted?Math.max(0,...sets.filter(v=>v.reps<=15).map(v=>v.weight*(1+v.reps/30))):0
+   const intensity=weighted&&ref&&prior.length>=3?recBound(recMedian(sets.map(v=>v.weight))/ref+.25,.88,1.12):1
+   const volume=prior.length>=3?recBound((recMedian(prior.map(p=>p.count))/sets.length)**.15,.88,1.12):1
+   history.set(key,[...prior.slice(-4),{work,count:sets.length,max}])
+   const demand=sets.length*ratio*intensity*volume*effortFactor
+   row.work+=demand
+   // Comparaison à programme, rang, prescription, nombre de séries et effort comparables.
+   const perf=formPerformance(e,sets)
+   if(perf){
+    const bucket=JSON.stringify([key,index,e.target?.reps,sets.length,perf.known?'rir':effort])
+    const earlier=performances.get(bucket)||[]
+    if(earlier.length>=3){
+     const delta=perf.strength/recMedian(earlier)-1
+     row.performance.push(recBound(80+delta*(perf.known?300:150),35,98))
+    }
+    performances.set(bucket,[...earlier.slice(-4),perf.strength])
+   }
+   if(!weights){if(age<168)unmapped.add(e.name);continue}
    if(age>=168)continue
    for(const [id,share] of Object.entries(weights)){
     const row=sessionLoad[id]??={direct:0,indirect:0,load:0,details:[]}
     const count=sets.length*share
     row[share===1?'direct':'indirect']+=count
-    row.load+=count*ratio*effortFactor
+    row.load+=share*demand
     row.details.push({name:e.name,sets:sets.length,share,ratio,rir})
    }
   }
@@ -2577,11 +2616,11 @@ function recRecovery(data,now=Date.now()){
   }
  }
  for(const row of Object.values(rows)){
-  row.base=recBound(Math.round(100-row.reference)-garmin.penalty,0,100)
+  row.base=recBound(Math.round(100-row.reference),0,100)
   row.local=recBound(Math.round(100-row.fatigue),0,100)
-  row.score=Math.max(0,row.local-garmin.penalty)
+  row.score=row.local
  }
- return {rows,garmin,learn,unmapped:[...unmapped]}
+ return {rows,garmin,learn,form:formEstimate(data,sessions,garmin,now),unmapped:[...unmapped]}
 }
 
 
@@ -2601,14 +2640,168 @@ function recContext(g,now){
  return {penalty,signals,nights:nights.length,baseline,reason:penalty?signals.find(x=>x[1]===penalty)[0]:null}
 }
 function recNights(prev,h){
- const dates=new Map((prev?.nights||[]).map(n=>[n.day,n.hrv]))
- for(const row of [prev?.health,h])if(row?.hrv>0&&row.hrv<=500)dates.set(row.day,row.hrv)
- return [...dates].sort(([a],[b])=>a.localeCompare(b)).slice(-43).map(([day,hrv])=>({day,hrv}))
+ const dates=new Map((prev?.nights||[]).map(n=>[n.day,{...n}]))
+ for(const row of [prev?.health,h]){
+  if(!row?.day)continue
+  const n=dates.get(row.day)||{day:row.day}
+  for(const [key,max] of Object.entries({hrv:500,sleep:86400,rest:250}))
+   if(Number.isInteger(row[key])&&row[key]>0&&row[key]<=max)n[key]=row[key]
+  if(Object.keys(n).length>1)dates.set(row.day,n)
+ }
+ return [...dates.values()].sort((a,b)=>a.day.localeCompare(b.day)).slice(-43)
 }
 
+// Forme générale. Toutes les valeurs intermédiaires sont propres au profil.
+// Seuls des signaux disponibles sont enregistrés avec la prédiction de départ.
+const formLabels=['Très fatigué','Fatigué','Correct','En forme','En pleine forme']
+const formCauses={
+ recent:'Effort récent',volume:'Charge supérieure à tes habitudes',repeat:'Peu de variation dans les efforts',
+ sleep:'Nuit courte ou peu réparatrice',debt:'Plusieurs nuits courtes',battery:'Body Battery basse',
+ hrv:'VFC sous ta référence',rest:'Fréquence au repos élevée'
+}
+const formClip=n=>recBound(n,0,1)
+function validForm(f){
+ return f===undefined||!!f&&f.version===1&&(f.answer===undefined||Number.isInteger(f.answer)&&f.answer>=0&&f.answer<=4)
+  &&[f.score,f.base].every(n=>n===null||Number.isInteger(n)&&n>=0&&n<=100)
+  &&!!f.signals&&typeof f.signals==='object'&&!Array.isArray(f.signals)
+  &&Object.entries(f.signals).every(([k,n])=>Object.hasOwn(formCauses,k)&&Number.isFinite(n)&&n>=0&&n<=1)
+}
+function validPulse(p){
+ return p&&Number.isInteger(p.rest)&&p.rest>=25&&p.rest<=120&&Number.isInteger(p.max)&&p.max>p.rest&&p.max<=250
+}
+function pulseSettings(){
+ openSheet(`<h2>Fréquence cardiaque</h2><p class="desc">Pour affiner le coût des séances associées à Garmin, indique tes valeurs connues en battements par minute. Le pic d’une séance n’est pas ta fréquence maximale.</p>
+ <label class="fld"><span>Au repos · référence</span><input id="pulseRest" inputmode="numeric" type="number" value="${db.pulse?.rest??''}"></label>
+ <label class="fld"><span>Maximale</span><input id="pulseMax" inputmode="numeric" type="number" value="${db.pulse?.max??''}"></label>
+ <p class="help">Facultatif. Sans ces deux valeurs, la fréquence moyenne est comparée aux séances similaires si possible. Efface les deux champs pour revenir à ce mode.</p>
+ <button class="btn" onclick="savePulse()">Enregistrer</button>`)
+}
+function savePulse(){
+ const values=['pulseRest','pulseMax'].map(id=>document.getElementById(id).value)
+ const p={rest:Number(values[0]),max:Number(values[1])}
+ if(values.every(v=>v===''))delete db.pulse
+ else if(validPulse(p))db.pulse=p
+ else return toast('Vérifie les deux fréquences. La maximale doit dépasser celle de repos.')
+ save();render();settings()
+}
+function formCardio(a,pulse,previous){
+ if(!a||!(a.avg>=30&&a.avg<=250&&a.duration>0))return null
+ const minutes=Math.min(300,a.duration/60)
+ if(validPulse(pulse)&&a.avg>pulse.rest&&a.avg<=pulse.max){
+  const r=(a.avg-pulse.rest)/(pulse.max-pulse.rest)
+  return minutes*r*.64*Math.exp(1.92*r)
+ }
+ if(previous.length<3)return null
+ return minutes*recBound(a.avg/recMedian(previous),.65,1.5)**2
+}
+// Une série comparable par exercice. Le dernier RIR connu ne vaut que pour la dernière série.
+function formPerformance(e,sets){
+ const last=sets.at(-1)
+ if(entryUnit(e)!=='reps'||isBodyweight(e)||!last?.weight||last.reps>15||last.rir===3)return null
+ const reserve=recGrade(last.rir)?last.rir:null
+ return {strength:last.weight*(1+(last.reps+(reserve??0))/30),known:reserve!=null}
+}
+function formTraining(sessions,now){
+ const daily=Array(100).fill(0),today=dayIndex(recDay(now)),pulses=new Map()
+ let fatigue=0,first=-1
+ for(const row of sessions){
+  const {s,time,activity}=row,days=today-dayIndex(recDay(time))
+  if(days<0||days>=daily.length)continue
+  const prior=pulses.get(s.templateId)||[]
+  const cardio=formCardio(activity,row.pulse,prior)
+  if(activity?.avg>=30&&activity.avg<=250)pulses.set(s.templateId,[...prior.slice(-5),activity.avg])
+  // Même effort observé deux fois : mélange borné, sans additionner un TRIMP entier aux séries.
+  const work=row.work+Math.min(300,row.minutes)/3*row.effortFactor
+  let load=work
+  if(cardio!=null)load=work ? .8*work+.2*Math.min(cardio/3,work*2) : cardio/3
+  if(!(load>0))continue
+  first=Math.max(first,days)
+  daily[days]+=load
+  fatigue+=load*.5**((now-time)/(24*recHour))
+ }
+ if(first<0)return {}
+ const out={recent:formClip(fatigue/40)}
+ if(first<14)return out
+ // Initialisation commune, jours sans séance inclus, moyennes exponentielles 7 et 42 jours.
+ let slow=daily.reduce((a,b)=>a+b,0)/(first+1),fast=slow
+ for(let i=first;i>=0;i--){
+  fast+=(daily[i]-fast)/7
+  slow+=(daily[i]-slow)/42
+ }
+ out.volume=formClip((fast/Math.max(1,slow)-1)/1.2)
+ const week=daily.slice(0,7),mean=week.reduce((a,b)=>a+b)/7
+ const sd=Math.sqrt(week.reduce((a,b)=>a+(b-mean)**2,0)/7)
+ const monotony=mean?mean/Math.max(sd,.01):0
+ out.repeat=formClip((monotony-1.5)/1.5)*out.volume
+ return out
+}
+function formHealth(g,context,now){
+ const day=recDay(now),h=g?.health?.day===day?g.health:{},signals={}
+ const nights=(g?.nights||[]).filter(n=>n.day<day&&dayIndex(n.day)>=dayIndex(day)-42)
+ const durations=nights.filter(n=>n.sleep>0&&n.sleep<=86400)
+ const target=durations.length>=7?recBound(recMedian(durations.map(n=>n.sleep/3600)),7,9):8
+ if(h.sleep>0||h.score>0&&h.score<=100)
+  signals.sleep=Math.max(h.sleep>0?formClip((target-h.sleep/3600)/3):0,h.score>0?formClip((85-h.score)/50):0)
+ const short=durations.filter(n=>dayIndex(day)-dayIndex(n.day)<=3)
+ if(short.length>=2)signals.debt=formClip(short.reduce((a,n)=>a+Math.max(0,target-n.sleep/3600),0)/6)
+ if(h.battery>0&&h.battery<=100)signals.battery=formClip((70-h.battery)/55)
+ if(context.baseline&&h.hrv>0)signals.hrv=formClip((.95-h.hrv/context.baseline)/.3)
+ const resting=nights.filter(n=>n.rest>0).map(n=>n.rest)
+ if(h.rest>0&&resting.length>=7)signals.rest=formClip((h.rest-recMedian(resting)-2)/12)
+ return signals
+}
+// Apprentissage prudent des erreurs du modèle de départ, réévalué en ordre chronologique.
+function formLearn(sessions,signals){
+ const samples=[]
+ for(const {s,performance} of sessions){
+  const f=s.form
+  if(!f||f.base==null)continue
+  const feel=f.answer==null?null:[20,45,68,85,96][f.answer]
+  const result=performance.length?recMedian(performance):null
+  if(feel==null&&result==null)continue
+  const target=result==null?feel:feel==null?result:(feel+result)/2
+  samples.push({x:f.signals,y:recBound(target-f.base,-30,30),weight:feel==null ? .5:1})
+ }
+ const rows=samples.slice(-48)
+ if(rows.length<12)return {adjust:0,learned:false}
+ const split=Math.floor(rows.length*.7),train=rows.slice(0,split),check=rows.slice(split)
+ function fit(batch){
+  const n=batch.reduce((a,b)=>a+b.weight,0)
+  const bias=batch.reduce((a,b)=>a+b.y*b.weight,0)/(n+6)
+  const terms=[]
+  for(const key of Object.keys(formCauses)){
+   const obs=batch.filter(b=>b.x[key]!=null)
+   if(obs.length<8)continue
+   const mean=obs.reduce((a,b)=>a+b.x[key],0)/obs.length
+   const variance=obs.reduce((a,b)=>a+(b.x[key]-mean)**2,0)
+   if(variance<.15)continue
+   const slope=obs.reduce((a,b)=>a+b.weight*(b.x[key]-mean)*(b.y-bias),0)/(variance+2)
+   terms.push({key,mean,slope:recBound(slope,-10,10)})
+  }
+  return x=>recBound(bias+terms.reduce((a,t)=>a+(x[t.key]==null?0:(x[t.key]-t.mean)*t.slope),0),-12,12)
+ }
+ const trial=fit(train)
+ const gain=check.reduce((a,b)=>a+b.weight*(Math.abs(b.y)-Math.abs(b.y-trial(b.x))),0)
+ if(gain<=check.length*.5)return {adjust:0,learned:false}
+ return {adjust:Math.round(fit(rows)(signals)),learned:true}
+}
+function formEstimate(data,sessions,context,now){
+ const health=formHealth(data.garmin,context,now)
+ const signals={...formTraining(sessions,now),...health}
+ const hasToday=['sleep','battery','hrv','rest'].some(k=>signals[k]!=null)
+ const hasWork=sessions.some(r=>now-r.time<14*24*recHour&&(r.work||r.minutes))
+ if(!hasToday&&!hasWork)return {score:null,base:null,signals,causes:[],learned:false}
+ // Les signaux Garmin se recoupent : conserver le plus fort du jour et la dette antérieure.
+ const costs={recent:32,volume:16,repeat:5,sleep:30,debt:14,battery:24,hrv:22,rest:16}
+ const ranked=Object.keys(signals).map(k=>[k,signals[k]*costs[k]]).sort((a,b)=>b[1]-a[1])
+ const dominant=ranked.find(([k])=>k in health&&k!=='debt')
+ const used=ranked.filter(item=>!(item[0] in health)||item[0]==='debt'||item===dominant)
+ const base=recBound(Math.round(92-used.reduce((a,b)=>a+b[1],0)),0,100)
+ const {adjust,learned}=formLearn(sessions,signals)
+ return {base,signals,learned,score:recBound(base+adjust,0,100),hasToday,hasWork,
+  causes:used.filter(([,cost])=>cost>=4).slice(0,2).map(([k])=>formCauses[k])}
+}
 
-
-// On garde la prédiction faite avant la réponse afin de pouvoir mesurer son erreur.
 const recLabels=['Frais','Fatigue légère','Courbatures','Très fatigué']
 const recPhases=['Apprentissage','Calibration','Autonomie']
 const recAnchors=recomp
@@ -2661,8 +2854,8 @@ function recLearning(sessions,now){
  const phase=days>=84&&count>=28&&measured>=6?2:days>=28&&count>=12?1:0
  return {stats,phase,count,days,events,checkDue:!lastCheck||today-lastCheck.day>=lastCheck.interval}
 }
-function recPlan(s,data=db){
- const now=s.startedAt,report=recRecovery(data,now),{stats,phase,events,checkDue}=report.learn
+function recPlan(s,data=db,report=recRecovery(data,s.startedAt)){
+ const {stats,phase,events,checkDue}=report.learn
  const strengthEntries=s.entries.filter(e=>entryUnit(e)!=='minutes')
  const groups=[...new Set(strengthEntries.flatMap(e=>Object.keys(recMap(e.name)||{})))]
  if(!groups.length)return
@@ -2703,21 +2896,33 @@ function recPlan(s,data=db){
  }
  return {phase,groups,forecast,answers:{},ask,rir,interval:14+Math.floor(Math.random()*8)}
 }
+function formAnswer(i){
+ const s=state.session
+ if(!s?.form)return
+ if(i===null)delete s.form.answer
+ else if(Number.isInteger(i)&&i>=0&&i<=4)s.form.answer=i
+ else return
+ if(s.saved)s.dirty=true
+ remember();closeSheet()
+}
 function recSurvey(all=false){
  const s=state.session,r=s?.recovery
- if(!r)return
- const ids=all?r.groups:r.ask
- if(!ids.length)return
+ if(!r&&!s?.form)return
+ const ids=r?(all?r.groups:r.ask):[]
  state.recAsked=ids
- openSheet(`<div class="kicker">${recPhases[r.phase]} · Facultatif</div>
- <h2>Comment te sens-tu ?</h2>
- <p class="desc">${s.saved?'Corrige ton ressenti au début de cette séance.':'Indique ton ressenti avant la séance. Tu peux laisser une ligne vide.'}</p>
+ openSheet(`<div class="kicker">Début de séance · Facultatif</div>
+ ${s.form?`<h2>Comment te sens-tu physiquement ?</h2>
+ <p class="desc">${all?'Retrouve ton ressenti du début de séance.':'Pense à ton énergie générale, même sans courbatures.'} Un choix suffit. ${s.saved?'Enregistre ensuite tes corrections.':''}</p>
+ <div class="formChoices">${formLabels.map((label,i)=>`<button aria-pressed="${s.form.answer===i}" onclick="formAnswer(${i})"><i style="--level:${['#ff8585','#ffae72','#ffe49a','#72ddc0','#3cf2c5'][i]}"></i>${label}${s.form.answer===i?icon('check',16):''}</button>`).join('')}</div>
+ <button class="btn ghost" onclick="closeSheet()">${all?'Fermer':'Passer'}</button>
+ ${all&&s.form.answer!=null?'<button class="link" onclick="formAnswer(null)">Effacer mon ressenti général</button>':''}`:'<h2>Ressenti musculaire</h2>'}
+ ${ids.length?`<details class="recExtra" ${all||!s.form?'open':''}><summary>Préciser par muscle · facultatif</summary>
+ <p class="help">Tu peux aussi y revenir depuis la séance. « Tout va bien » concerne uniquement les muscles affichés.</p>
  <div class="recQuick"><button class="btn" onclick="recFresh()">${icon('check',18)} Tout va bien</button>
- <button class="btn ghost" id="recLeave" onclick="closeSheet()">${s.saved?'Fermer':Object.keys(r.answers).length?'Continuer':'Passer'}</button></div>
+ <button class="btn ghost" id="recLeave" onclick="closeSheet()">${s.saved?'Fermer':'Continuer'}</button></div>
  ${ids.map(id=>`<fieldset class="recQuestion"><legend>${recNames[id]}</legend><div class="recAnswers">
  ${recLabels.map((label,i)=>`<button aria-pressed="${r.answers[id]===i}" onclick="recAnswer('${id}',${i},this)">${label}</button>`).join('')}</div></fieldset>`).join('')}
- <button class="btn" onclick="closeSheet()">${s.saved?'Terminé':'Continuer'}</button>
- <p class="help">Touche une réponse pour la retirer. « Tout va bien » marque les lignes affichées comme fraîches. ${s.saved?'Enregistre la séance pour conserver tes corrections.':'Les réponses sont conservées avec la séance.'}</p>`)
+ <p class="help">Touche une réponse pour la retirer. Une ligne vide sera ignorée.</p></details>`:''}`)
 }
 function recAnswer(id,i,button){
  const s=state.session,r=s?.recovery
@@ -2779,31 +2984,44 @@ function recFigures(rows){
 }
 const recList=report=>Object.values(report.rows).sort((a,b)=>a.score-b.score)
 const recFmt=x=>Number(x.toFixed(2)).toLocaleString('fr-FR')
+function formView(f){
+ if(f.score==null)return '<span class="formEmpty">Enregistre une séance ou synchronise Garmin pour obtenir ta première estimation.</span>'
+ const label=f.score>=90?'Très bonne forme':f.score>=82?'En forme':f.score>=60?'Forme moyenne':f.score>=40?'Fatigue marquée':'Fatigue importante'
+ const info=f.causes.join(' · ')||'Aucun signe marqué de fatigue dans les données disponibles'
+ const source=!f.hasToday?'Sans mesure Garmin du jour':!f.hasWork?'Garmin seul · sans séance récente':'Séances et Garmin'
+ return `<span class="formBoard" style="--ink:${recColor(f.score)};--fill:${f.score}%">
+ <span class="formGauge"><span><strong>${f.score}</strong><small>/100</small></span></span>
+ <span class="formInfo"><b>${label}</b><span>${info}</span><small>${source}</small></span></span>`
+}
+
 function recCard(){
- const report=recRecovery(db),{rows,learn}=report,top=recList(report).slice(0,3)
+ const report=recRecovery(db),{rows}=report,top=recList(report).slice(0,3)
  return `<button type="button" class="recCard" onclick="recOpen()">
- <span class="recTop"><strong>Récupération</strong><span>${recPhases[learn.phase]} ${icon('more',16)}</span></span>
+ <span class="recTop"><strong>Forme générale</strong><span>Voir le détail ${icon('more',16)}</span></span>
+ ${formView(report.form)}
+ <span class="muscleTitle">Récupération musculaire</span>
  <span class="recBoard">${recFigures(rows)}<span class="recBrief">
  ${top.length?top.map(r=>`<span class="recLine" style="--ink:${recColor(r.score)}"><span>${recNames[r.id]}</span><b>${r.score}</b><i style="--value:${r.score}%"></i></span>`).join(''):'<span>Enregistre une séance de musculation pour afficher tes indices sur les 7 derniers jours.</span>'}
- </span></span><span class="recFoot">Indice expérimental sur 100 · Voir les 12 groupes</span></button>`
+ </span></span><span class="recFoot">12 groupes musculaires · Estimations sur 100</span></button>`
 }
 function recOpen(){
  const report=recRecovery(db),{rows,learn,garmin}=report
  const ids=[...recList(report).map(r=>r.id),...Object.keys(recNames).filter(id=>!rows[id])]
  openSheet(`<div class="kicker">${esc(displayName(activeSpace))} · ${recPhases[learn.phase]} · ${learn.count} séance${learn.count>1?'s':''} suivie${learn.count>1?'s':''}</div>
+ <h2>Forme générale</h2>
+ ${formView(report.form)}
+ <p class="help">${report.form.learned?'Estimation ajustée à ton historique.':'Estimation initiale. Les ajustements dépendent de tes réponses et de tes performances comparables.'} Le ressenti saisi avant une séance sert aux suivantes.</p>
  <h2>Récupération musculaire</h2>
  <p class="desc">Indice expérimental sur 100. Plus il est haut, moins le modèle estime de fatigue résiduelle. Ton ressenti reste prioritaire.</p>
  ${recFigures(rows)}
  <div class="recLegend"><span>0–59</span><span>60–81</span><span>82–100</span><span>Sans donnée</span></div>
- <p class="help">${!garmin.signals.length?'Aucune correction Garmin aujourd’hui.':garmin.penalty?esc(garmin.reason)+' · −'+garmin.penalty+' points sur chaque indice.':'Garmin · aucune pénalité aujourd’hui.'}
- ${garmin.baseline?'VFC médiane sur '+garmin.nights+' nuits · '+recFmt(garmin.baseline)+' ms.':'Référence VFC · '+garmin.nights+' / 21 nuits précédentes.'}</p>
  <div class="recTable">${ids.map(id=>{
   const r=rows[id],stat=learn.stats[id]
   const last=r?.log[0],age=last?.estimated?fmtDate(last.date):last?.age<1?'moins de 1 h':last?'il y a '+Math.floor(last.age)+' h':''
   return `<details><summary style="--ink:${recColor(r?.score)}"><span>${recNames[id]}<small>${last?age+' · ':''}Confiance ${['faible','moyenne','élevée'][stat.confidence]}</small></span><b>${r?.score??'—'}</b>${icon('more',15)}</summary>
   <div class="recDetails">
   ${r?`<b>${recFmt(r.direct)} séries directes · ${recFmt(r.indirect)} indirectes pondérées</b>
-  <p>Indice local ${r.local} / 100 · Garmin −${garmin.penalty}. Fatigue divisée par deux en ${Math.round(stat.half)} h dans le modèle.</p>
+  <p>Fatigue divisée par deux en ${Math.round(stat.half)} h dans le modèle.</p>
   ${r.log.map(log=>`<p>${fmtDate(log.date)}${log.estimated?' · heure estimée':''}${log.effort?' · effort '+esc(log.effort)+'/10':''}</p>
   ${log.details.map(d=>`<div>${esc(d.name)} · ${d.sets} × ${recFmt(d.share)}${d.rir!=null?' · RIR '+(d.rir===3?'3+':d.rir):''}</div>`).join('')}`).join('')}`:'Aucune série reconnue dans les 168 dernières heures.'}
   <p>${stat.n} comparaison${stat.n===1?'':'s'} entre indice et ressenti sur les 120 derniers jours, jusqu’à 12 par muscle.</p>
@@ -2811,9 +3029,9 @@ function recOpen(){
  }).join('')}</div>
  ${report.unmapped.length?`<p class="help">Exercices non classés · ${report.unmapped.map(esc).join(', ')}</p>`:''}
  <details class="gWork"><summary>Comment lire cet indice ?</summary>
- <p class="help">Seules les séries de musculation de ce profil sont prises en compte. Les minutes de cardio sont exclues. Une série directe vaut 10 points de fatigue avant pondération. Le calcul tient compte du travail indirect, des charges et répétitions habituelles, du RIR ou de l’effort ressenti. La fatigue décroît à partir de la fin de la séance. Sans horaire, midi sert de repère.</p>
+ <p class="help">Pour chaque muscle, seules les séries de musculation de ce profil comptent. Les minutes de cardio contribuent à la forme générale. Une série directe vaut 10 points de fatigue avant pondération. Le calcul tient compte du travail indirect, des charges et répétitions habituelles, du RIR ou de l’effort ressenti. La fatigue décroît à partir de la fin de la séance. Sans horaire, midi sert de repère.</p>
  <p class="help">Trois comparaisons permettent de commencer à ajuster le rythme de chaque groupe. La confiance dépend du nombre de réponses et de leur accord avec les prédictions. Elle ne mesure pas une certitude médicale.</p>
- <p class="help">Le sommeil, la Body Battery et, après 21 nuits, la VFC apportent au plus 8 points de pénalité au total. Seule la plus forte correction du jour est retenue. Sans capteur, le calcul local continue.</p>
+ <p class="help">La forme générale tient compte de l’effort récent et de la charge habituelle. Le sommeil, les nuits courtes précédentes, la Body Battery et la VFC complètent cette estimation sans modifier les muscles. La fréquence en séance affine le calcul si disponible. ${garmin.baseline?'Référence VFC sur '+garmin.nights+' nuits.':'VFC en attente de 21 nuits de référence.'}</p>
  <p class="help">Cet indice ne modifie ni le programme ni les charges. Il ne valide pas une reprise en cas de douleur.</p></details>`)
 }
 
