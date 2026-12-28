@@ -1471,14 +1471,14 @@ function settingButtons(){return `<div class="actions">
  <button class="btn ghost" onclick="document.getElementById('chooseDB').click()">Importer une sauvegarde</button>
  <button class="btn ghost" onclick="closeSheet();checkAppUpdate(true)">Vérifier les mises à jour</button></div>`}
 function settings(){
- openSheet(`<h2>Réglages <small class="muted small">v18.1</small></h2>${profilePanel()}${cloudLink()}
+ openSheet(`<h2>Réglages <small class="muted small">v18.2</small></h2>${profilePanel()}${cloudLink()}
  <div class="eyebrow">Connexions</div>
  <div class="deviceGroup">${deviceSettings('Garmin')}${deviceSettings('Withings')}</div>
  <div class="row between"><b>Profils</b>${linked()?'':'<button class="link" onclick="nameProfiles()">Modifier les prénoms</button>'}</div>
  ${profileSelector()}
  <button class="btn" onclick="cycleSettings()">Cycle · Semaine ${cycleWeek()} sur 11</button>
  <label class="recToggle">Questions de récupération et RIR<input type="checkbox" ${db.recQuestions===false?'':'checked'} onchange="db.recQuestions=this.checked;save();render()"></label>
- <button class="link recEdit" onclick="pulseSettings()">Fréquence cardiaque · ${db.pulse?"références enregistrées":"facultatif"}</button>
+ <button class="link recEdit" onclick="pulseSettings()">Fréquence cardiaque · ${pulseStatus(db)}</button>
  <div class="eyebrow">Application et données</div>
  <p class="desc">${linked()?'Ton journal reste disponible hors ligne. Garde aussi une sauvegarde personnelle.':'Tes données restent sur cet appareil. Exporte une copie avant de changer de téléphone.'}</p>
  ${settingButtons()}`)
@@ -2574,7 +2574,7 @@ function validBackup(d){
      &&[b.regions,b.fatRegions].every(z=>z===undefined||(z&&typeof z==='object'&&!Array.isArray(z)
      &&Object.entries(z).every(([k,v])=>regionKeys.includes(k)&&Number.isFinite(v)&&v>=0))))
   &&d.templates.every(t=>id(t.id)&&Array.isArray(t.exercises)&&t.exercises.every(e=>typeof e.name==='string'&&num(e.load)&&num(e.targetSets)&&(!e.targetSets||Number.isInteger(e.targetSets)&&e.targetSets>0&&e.targetSets<=500)))
-  &&(d.pulse===undefined||validPulse(d.pulse))
+  &&(d.pulse===undefined||validManualPulse(d.pulse))
   &&(d.recQuestions===undefined||typeof d.recQuestions==='boolean')
   &&d.sessions.every(s=>validForm(s.form)&&validRec(s)&&id(s.id)&&date(s.date)&&num(s.startedAt)&&num(s.endedAt)&&num(s.effort)
      &&(s.garminId==null||d.garmin?.activities.some(a=>a.id===s.garminId))&&Array.isArray(s.entries)&&s.entries.every(e=>typeof e.name==='string'&&Array.isArray(e.sets)&&e.sets.every(x=>num(x.reps)&&num(x.weight)&&num(x.validatedAt)&&(x.rir==null||recGrade(x.rir)))))
@@ -2822,6 +2822,7 @@ function validGarmin(g){
  const day=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)
  const num=(n,max)=>Number.isInteger(n)&&n>0&&n<=max
  const h=g?.health
+ if(g?.heartRateMax!==undefined&&(!g.heartRateMax||!day(g.heartRateMax.day)||!num(g.heartRateMax.value,250)||g.heartRateMax.value<60))return false
  if(g?.nights!==undefined&&(!Array.isArray(g.nights)||g.nights.length>43||
    !g.nights.every((n,i)=>n&&day(n.day)&&(n.hrv!=null||n.sleep!=null||n.rest!=null)&&
     (n.hrv==null||num(n.hrv,500))&&(n.sleep==null||num(n.sleep,86400))&&(n.rest==null||num(n.rest,250))&&(!i||g.nights[i-1].day<n.day))))return false
@@ -2868,7 +2869,8 @@ function applyGarmin(result){
  const n=attachGarmin(next.sessions,activities)
  const health={...result.health}
  if(prev?.health.day===health.day)for(const k of ['sleep','hrv','score','battery','rest'])health[k]??=prev.health[k]??null
- next.garmin={health,nights:recNights(prev,health),activities:activities.filter((a,i)=>i<20||next.sessions.some(s=>s.garminId===a.id))}
+ const heartRateMax=result.heartRateMax&&(!prev?.heartRateMax||result.heartRateMax.day>=prev.heartRateMax.day)?result.heartRateMax:prev?.heartRateMax
+ next.garmin={health,nights:recNights(prev,health,result.nights),...(heartRateMax?{heartRateMax}:{}),activities:activities.filter((a,i)=>i<20||next.sessions.some(s=>s.garminId===a.id))}
  try{
   localStorage.setItem(DB_KEY,JSON.stringify(next));db=next;queueCloud()
   gUpdate({enabled:true,binding:result.binding,success:Date.now(),error:null})
@@ -2979,11 +2981,12 @@ function recDay(now){const d=new Date(now);return new Date(+d-d.getTimezoneOffse
 function recRecovery(data,now=Date.now()){
  const day=recDay(now),rows={},history=new Map(),unmapped=new Set()
  const garmin=recContext(data.garmin,now),learn=recLearning(data.sessions,now)
+ const pulse=pulseReferences(data,now)
  const sessions=data.sessions.map(s=>{
   const a=s.garminId&&data.garmin?.activities?.find(v=>v.id===s.garminId)
   const exact=s.endedAt||(a&&a.start+a.elapsed*1000)
   const time=exact||Math.min(now,Date.parse(s.date+'T12:00:00'))
-  return {s,time,activity:a,pulse:data.pulse,estimated:!exact,work:0,minutes:0,performance:[]}
+  return {s,time,activity:a,pulse,estimated:!exact,work:0,minutes:0,performance:[]}
  }).filter(({s,time})=>s.date<=day&&time<=now&&now-time<=100*24*recHour).sort((a,b)=>a.time-b.time)
  const performances=new Map()
  for(const row of sessions){
@@ -3068,9 +3071,9 @@ function recContext(g,now){
  const penalty=Math.max(0,...signals.map(x=>x[1]))
  return {penalty,signals,nights:nights.length,baseline,reason:penalty?signals.find(x=>x[1]===penalty)[0]:null}
 }
-function recNights(prev,h){
+function recNights(prev,h,imported=[]){
  const dates=new Map((prev?.nights||[]).map(n=>[n.day,{...n}]))
- for(const row of [prev?.health,h]){
+ for(const row of [prev?.health,...imported,h]){
   if(!row?.day)continue
   const n=dates.get(row.day)||{day:row.day}
   for(const [key,max] of Object.entries({hrv:500,sleep:86400,rest:250}))
@@ -3095,22 +3098,62 @@ function validForm(f){
   &&!!f.signals&&typeof f.signals==='object'&&!Array.isArray(f.signals)
   &&Object.entries(f.signals).every(([k,n])=>Object.hasOwn(formCauses,k)&&Number.isFinite(n)&&n>=0&&n<=1)
 }
+const validRest=n=>Number.isInteger(n)&&n>=25&&n<=120
+const validMax=n=>Number.isInteger(n)&&n>25&&n<=250
 function validPulse(p){
- return p&&Number.isInteger(p.rest)&&p.rest>=25&&p.rest<=120&&Number.isInteger(p.max)&&p.max>p.rest&&p.max<=250
+ return p&&validRest(p.rest)&&validMax(p.max)&&p.max>p.rest
+}
+function validManualPulse(p){
+ return !!p&&typeof p==='object'&&!Array.isArray(p)&&(p.rest!==undefined||p.max!==undefined)&&
+  (p.rest===undefined||validRest(p.rest))&&(p.max===undefined||validMax(p.max))&&
+  (p.rest===undefined||p.max===undefined||p.max>p.rest)
+}
+function restReference(g,now){
+ const day=recDay(now),end=dayIndex(day)
+ const values=(g?.nights||[]).filter(n=>n.day<day&&dayIndex(n.day)>=end-28&&validRest(n.rest)).map(n=>n.rest)
+ return {value:values.length>=7?recMedian(values):null,count:values.length}
+}
+function pulseReferences(data,now=Date.now()){
+ const g=data.garmin,manual=data.pulse,day=recDay(now),baseline=restReference(g,now)
+ const age=g?.heartRateMax?dayIndex(day)-dayIndex(g.heartRateMax.day):Infinity
+ const autoRest=baseline.value==null?null:Math.round(baseline.value)
+ const autoMax=age>=0&&age<=42&&validMax(g?.heartRateMax?.value)?g.heartRateMax.value:null
+ let rest=autoRest??manual?.rest,max=autoMax??manual?.max
+ let restSource=autoRest!=null?'Garmin':validRest(manual?.rest)?'Manuel':null
+ let maxSource=autoMax!=null?'Garmin':validMax(manual?.max)?'Manuel':null
+ // A rejected pair must not be used by TRIMP; a complete valid manual pair is the fallback.
+ if(rest!=null&&max!=null&&!validPulse({rest,max})&&validPulse(manual)){
+  rest=manual.rest;max=manual.max;restSource=maxSource='Manuel'
+ }
+ return {rest,max,restSource,maxSource,count:baseline.count,autoRest,autoMax}
+}
+function pulseStatus(data){
+ const p=pulseReferences(data)
+ return validPulse(p)?(p.restSource==='Garmin'&&p.maxSource==='Garmin'?'Garmin · automatique':'références disponibles'):
+  p.restSource==='Garmin'||p.maxSource==='Garmin'?'Garmin · partiel':'facultatif'
 }
 function pulseSettings(){
- openSheet(`<h2>Fréquence cardiaque</h2><p class="desc">Pour affiner le coût des séances associées à Garmin, indique tes valeurs connues en battements par minute. Le pic d’une séance n’est pas ta fréquence maximale.</p>
- <label class="fld"><span>Au repos · référence</span><input id="pulseRest" inputmode="numeric" type="number" value="${db.pulse?.rest??''}"></label>
- <label class="fld"><span>Maximale</span><input id="pulseMax" inputmode="numeric" type="number" value="${db.pulse?.max??''}"></label>
- <p class="help">Facultatif. Sans ces deux valeurs, la fréquence moyenne est comparée aux séances similaires si possible. Efface les deux champs pour revenir à ce mode.</p>
+ const p=pulseReferences(db),h=db.garmin?.health,day=recDay(Date.now())
+ const label=(value,source)=>value!=null?esc(value+' bpm · '+source):'En attente'
+ openSheet(`<h2>Fréquence cardiaque</h2><p class="desc">Les références Garmin sont utilisées automatiquement dès qu’elles sont disponibles.</p>
+ <div class="card"><div class="row between"><span>Au repos aujourd’hui</span><b>${h?.day===day&&h.rest>0?esc(h.rest+' bpm'):'—'}</b></div>
+ <div class="row between"><span>Repos · référence</span><b>${label(p.rest,p.restSource)}</b></div>
+ <p class="help">${p.count} mesure${p.count!==1?'s':''} sur 28 jours · médiane à partir de 7 jours.</p>
+ <div class="row between"><span>FC maximale</span><b>${label(p.max,p.maxSource)}</b></div>
+ ${p.maxSource==='Garmin'?`<p class="help">Zones Garmin · ${fmtDate(db.garmin.heartRateMax.day)}</p>`:''}
+ ${validPulse(p)?'':'<p class="help">Sans deux références cohérentes, la fréquence moyenne est comparée aux séances similaires si possible.</p>'}</div>
+ <h3>Valeurs de secours (facultatif)</h3>
+ <label class="fld"><span>Au repos · référence (bpm)</span><input id="pulseRest" inputmode="numeric" type="number" value="${db.pulse?.rest??''}"></label>
+ <label class="fld"><span>Maximale (bpm)</span><input id="pulseMax" inputmode="numeric" type="number" value="${db.pulse?.max??''}"></label>
+ <p class="help">Ces valeurs ne remplacent pas les références Garmin disponibles. Le pic d’une séance n’est pas ta fréquence maximale.</p>
  <button class="btn" onclick="savePulse()">Enregistrer</button>`)
 }
 function savePulse(){
  const values=['pulseRest','pulseMax'].map(id=>document.getElementById(id).value)
- const p={rest:Number(values[0]),max:Number(values[1])}
+ const p={...(values[0]!==''?{rest:Number(values[0])}:{}),...(values[1]!==''?{max:Number(values[1])}:{})}
  if(values.every(v=>v===''))delete db.pulse
- else if(validPulse(p))db.pulse=p
- else return toast('Vérifie les deux fréquences. La maximale doit dépasser celle de repos.')
+ else if(validManualPulse(p))db.pulse=p
+ else return toast('Vérifie les fréquences renseignées. La maximale doit dépasser celle de repos.')
  save();render();settings()
 }
 function formCardio(a,pulse,previous){
@@ -3175,8 +3218,8 @@ function formHealth(g,context,now){
  if(short.length>=2)signals.debt=formClip(short.reduce((a,n)=>a+Math.max(0,target-n.sleep/3600),0)/6)
  if(h.battery>0&&h.battery<=100)signals.battery=formClip((70-h.battery)/55)
  if(context.baseline&&h.hrv>0)signals.hrv=formClip((.95-h.hrv/context.baseline)/.3)
- const resting=nights.filter(n=>n.rest>0).map(n=>n.rest)
- if(h.rest>0&&resting.length>=7)signals.rest=formClip((h.rest-recMedian(resting)-2)/12)
+ const resting=restReference(g,now)
+ if(h.rest>0&&resting.value!=null)signals.rest=formClip((h.rest-resting.value-2)/12)
  return signals
 }
 // Apprentissage prudent des erreurs du modèle de départ, réévalué en ordre chronologique.
@@ -3460,7 +3503,7 @@ function recOpen(){
  <details class="gWork"><summary>Comment lire cet indice ?</summary>
  <p class="help">Pour chaque muscle, seules les séries de musculation de ce profil comptent. Les minutes de cardio contribuent à la forme générale. Une série directe vaut 10 points de fatigue avant pondération. Le calcul tient compte du travail indirect, des charges et répétitions habituelles, du RIR ou de l’effort ressenti. La fatigue décroît à partir de la fin de la séance. Sans horaire, midi sert de repère.</p>
  <p class="help">Trois comparaisons permettent de commencer à ajuster le rythme de chaque groupe. La confiance dépend du nombre de réponses et de leur accord avec les prédictions. Elle ne mesure pas une certitude médicale.</p>
- <p class="help">La forme générale tient compte de l’effort récent et de la charge habituelle. Le sommeil, les nuits courtes précédentes, la Body Battery et la VFC complètent cette estimation sans modifier les muscles. La fréquence en séance affine le calcul si disponible. ${garmin.baseline?'Référence VFC sur '+garmin.nights+' nuits.':'VFC en attente de 21 nuits de référence.'}</p>
+ <p class="help">La forme générale tient compte de l’effort récent et de la charge habituelle. Le sommeil, les nuits courtes précédentes, la Body Battery, la VFC et la fréquence au repos complètent cette estimation sans modifier les muscles. La fréquence en séance affine le calcul si disponible. ${garmin.baseline?'Référence VFC sur '+garmin.nights+' nuits.':'VFC en attente de 21 nuits de référence.'}</p>
  <p class="help">Cet indice ne modifie ni le programme ni les charges. Il ne valide pas une reprise en cas de douleur.</p></details>`)
 }
 
@@ -3470,10 +3513,11 @@ function gHealth(h,p){
   ['gBattery','Body Battery',h?.battery,'/ 100'],
   ['gMoon','Sommeil',h?.sleep?gDuration(h.sleep):null,''],
   ['gScore','Score de sommeil',h?.score,'/ 100'],
-  ['gPulse','VFC nocturne',h?.hrv,'ms']
+  ['gPulse','VFC nocturne',h?.hrv,'ms'],
+  ...(h?.rest>0?[['gPulse','FC au repos',h.rest,'bpm']]:[])
  ]
  const filled=tiles.filter(t=>t[2]!=null).length
- const status=filled?'Mesures du '+fmtDate(h.day)+(filled<4?' · Données partielles':''):
+ const status=filled?'Mesures du '+fmtDate(h.day)+(filled<tiles.length?' · Données partielles':''):
   !p.enabled?'':!p.success?'En attente de la première synchronisation':'En attente de nouvelles mesures'
  const stamp=Number.isFinite(p.success)&&p.success>0?new Date(p.success):null
  return `<dl class="gHealth" aria-label="Récupération Garmin">${tiles.map(([glyph,label,value,unit])=>

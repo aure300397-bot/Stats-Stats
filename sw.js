@@ -1,5 +1,5 @@
 /* Stats Stats — cache hors ligne et mise à jour choisie par l’utilisateur. */
-const CACHE = 'stats-stats-v18-1-comptes-prives';
+const CACHE = 'stats-stats-v18-2-cardio-garmin';
 const ASSETS = [
   './',
   './index.html',

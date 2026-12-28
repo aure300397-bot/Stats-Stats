@@ -1048,7 +1048,7 @@ test('Réglages v18 • Garmin au premier plan sur les deux profils, avant et ap
   const a=boot(null,{saved:[['statsstats.space.v1',id]],search:'?vue=connexions&v=16',hostname:'example.test'});
   const panel=a.element('sheet');
   assert.ok(panel.classList.contains('show'));
-  assert.match(panel.innerHTML,/v18\.1/);
+  assert.match(panel.innerHTML,/v18\.2/);
   assert.match(panel.innerHTML,/Connecter Garmin/);
   assert.match(panel.innerHTML,/Connecter Withings/);
   assert.ok(panel.innerHTML.indexOf('Connecter Garmin')<panel.innerHTML.indexOf('Modifier les prénoms'));
@@ -1351,4 +1351,40 @@ test('v18.1 • le nom privé validé remplace le libellé sans déplacer les hi
   }
   assert.equal(a.element('cloudPass').value,'')
  }
+})
+
+
+test('Garmin v18.2 • import du repos, médiane sur 28 jours, maximum configuré, secours et isolation',()=>{
+ const a=boot()
+ a.run(`const now=Date.now(),date=i=>recDay(now-i*86400000),sample=(rest,max,binding)=>({mode:activeSpace,binding,activities:[],health:{day:date(0),rest:rest+12},nights:Array.from({length:28},(_,i)=>({day:date(28-i),rest:i===0?rest+20:rest})),heartRateMax:{day:date(0),value:max}})
+ db.pulse={rest:65,max:180};applyGarmin(sample(56,198,'cardio-mass'))`)
+ assert.equal(a.run('db.garmin.nights.length'),29)
+ assert.deepEqual(a.value('pulseReferences(db,now)'),{rest:56,max:198,restSource:'Garmin',maxSource:'Garmin',count:28,autoRest:56,autoMax:198})
+ assert.equal(a.run('db.pulse.max'),180)
+ assert.ok(a.run('recRecovery(db,now).form.signals.rest>0'))
+ assert.deepEqual(a.value('recRecovery(db,now).rows'),{})
+ a.run('pulseSettings()');assert.match(a.element('sheet').innerHTML,/56 bpm · Garmin/);assert.match(a.element('sheet').innerHTML,/198 bpm · Garmin/)
+ assert.match(a.run('gCard()'),/FC au repos/)
+ a.run('applyGarmin({mode:activeSpace,binding:"cardio-mass",activities:[],health:{day:date(0),sleep:24000},nights:[]})')
+ assert.equal(a.run('db.garmin.health.rest'),68);assert.equal(a.run('db.garmin.heartRateMax.value'),198);assert.equal(a.run('db.garmin.nights.length'),29)
+ assert.ok(a.run('validBackup(db)'))
+ assert.throws(()=>a.run('applyGarmin({...sample(56,198,"cardio-mass"),heartRateMax:{day:date(0),value:999}})'),/format/)
+ assert.equal(a.run('pulseReferences({...db,garmin:{...db.garmin,heartRateMax:{day:date(43),value:198}}},now).max'),180)
+ a.run('chooseSpace("recomp")');const b=boot(null,{saved:a.dump()})
+ assert.equal(b.run('db.pulse'),undefined);assert.equal(b.run('db.garmin'),undefined)
+ b.run(`const day=recDay(Date.now()),date=i=>recDay(Date.now()-i*86400000);applyGarmin({mode:activeSpace,binding:'cardio-recomp',activities:[],health:{day,rest:75},nights:Array.from({length:7},(_,i)=>({day:date(7-i),rest:69})),heartRateMax:{day,value:185}})`)
+ assert.equal(b.run('pulseReferences(db).rest'),69);assert.equal(b.run('pulseReferences(db).max'),185)
+ b.run('chooseSpace("mass")');const back=boot(null,{saved:b.dump()})
+ assert.equal(back.run('pulseReferences(db).rest'),56);assert.equal(back.run('pulseReferences(db).max'),198)
+})
+test('Garmin v18.2 • absence de référence, historique insuffisant et secours par champ',()=>{
+ const a=boot()
+ a.run(`const now=Date.now(),day=recDay(now),g={health:{day,rest:80},nights:[{day:recDay(now-86400000),rest:60}],activities:[],heartRateMax:{day,value:190}};db.pulse={rest:60}`)
+ assert.ok(a.run('validBackup(db)'))
+ assert.equal(a.run('restReference(g,now).value'),null)
+ assert.equal(a.run('pulseReferences({garmin:g,pulse:db.pulse},now).restSource'),'Manuel')
+ assert.equal(a.run('pulseReferences({garmin:g,pulse:db.pulse},now).maxSource'),'Garmin')
+ assert.equal(a.run('formHealth(g,recContext(g,now),now).rest'),undefined)
+ assert.equal(a.run('formCardio({avg:130,duration:3600},pulseReferences({garmin:g},now),[])'),null)
+ a.element('pulseMax').value='188';a.element('pulseRest').value='';a.run('savePulse()');assert.deepEqual(a.value('db.pulse'),{max:188})
 })
