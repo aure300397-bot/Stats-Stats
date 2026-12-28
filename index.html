@@ -525,6 +525,25 @@ nav.tabs button{font-size:clamp(10px,2.7vw,12px)}
 .recToggle input{width:21px;height:21px;accent-color:var(--up)}
 @media(max-width:370px){.recQuestion:not(.recRir) .recAnswers{grid-template-columns:repeat(2,minmax(0,1fr))}.recBoard{gap:9px}.recBrief{font-size:12px}}
 
+
+.profileTag{overflow:hidden;flex-shrink:0}
+.profileTag img{width:100%;height:100%;object-fit:cover;display:block}
+.portrait{display:flex;align-items:center;gap:16px;margin:12px 0}
+.portrait .profileTag{height:68px;width:68px;font-size:32px}
+.portrait .link{display:block;cursor:pointer;font-size:14px;padding:8px 0}
+.portrait [hidden],#syncWarning[hidden]{display:none}
+#syncWarning{color:#ffbf63;margin:0 0 16px}
+#cloudPanel input{width:100%;padding:12px;background:#0a1527;color:#fff;border:1px solid #26476e;border-radius:12px;font-size:16px}
+#cloudPanel .actions{display:grid;gap:12px}
+#cloudPanel .actions .btn{margin:0}
+#crop{border-radius:50%;width:150px;height:150px;margin:8px auto;display:block}
+.cropLine{display:grid;grid-template-columns:94px 1fr;align-items:center;font-size:14px;color:#afc6e8}
+.cropLine input{accent-color:#61f1cf;padding:0;min-width:0;height:36px;width:100%}
+.peerMuscles{display:grid;gap:12px;font-size:14px;margin-top:8px}
+#peerView,#cloudPanel{overflow-wrap:anywhere}
+#peerView .card{padding:16px}
+#peerView h2{margin-top:20px}
+@media(max-width:365px){.person .profileTag:has(img){display:grid;width:26px;height:26px}}
 </style>
 <!--
 Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
@@ -652,7 +671,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 <script>
 /* ============================================================
-   STATS, STATS — suivi musculation (stockage 100% local)
+   STATS, STATS — suivi musculation (stockage local et cloud facultatif)
    ============================================================ */
 // Le choix précède le chargement du journal, la reprise et toute synchronisation.
 const spaceKey='statsstats.space.v1';
@@ -688,6 +707,7 @@ for(const id of slots){
 const displayName=id=>names[id]||(id==='mass'?'Profil 1':'Profil 2');
 function chooseSpace(space){
  if(!slots.includes(space))return;
+ if(linked()&&space!==activeSpace)return state.session?toast('Termine ta séance avant la consultation.'):viewPartner();
  if(state.session)return toast('Termine ta séance avant de changer de profil.');
  if(scaleBusy)return toast('Attends la fin de la synchronisation.');
  if(!awaitingChoice&&space===activeSpace)return profileSheet();
@@ -747,17 +767,407 @@ function saveNames(){
 }
 function profileSelector(){
  return `<div class="people" role="group" aria-label="Changer de profil">${slots.map((id,i)=>{
-  const name=displayName(id),current=id===activeSpace;
-  return `<button class="person ${id}" aria-pressed="${current}" aria-label="${current?'Modifier':'Ouvrir'} ${esc(name)} · ${labels[id]}" onclick="chooseSpace('${id}')"><span class="profileTag">${names[id]?esc(Array.from(name)[0].toUpperCase()):i+1}</span><span><b>${esc(name)}</b><small>${labels[id]}</small></span></button>`
+  const current=id===activeSpace,remote=linked()&&!current
+  const name=remote?String(cloud.peer?.name||'Partenaire'):displayName(id)
+  const photo=current?db.photo:remote?cloud.peer?.photo:readLocal(journalKey(id))?.photo
+  return `<button class="person ${id}" aria-pressed="${current}" aria-label="${current?'Modifier':'Ouvrir'} ${esc(name)} · ${labels[id]}" onclick="chooseSpace('${id}')">${avatar(photo,remote||names[id]?Array.from(name)[0]?.toUpperCase():i+1)}<span><b>${esc(name)}</b><small>${linked()?(current?'Mon profil':'Consultation'):labels[id]}</small></span></button>`
  }).join('')}</div>`
 }
 const localScope=recomp?'.recomp':'';
 const DB_KEY=journalKey(activeSpace);
 const goalTitle=()=>recomp?'Recomposition':'Prise de masse';
+
+// Photos recadrées et réencodées sur le téléphone. Aucun fichier original conservé.
+function validPhoto(s){
+ return typeof s==='string'&&s.length<100000&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(s)
+}
+function avatar(photo,initial){
+ return `<span class="profileTag">${validPhoto(photo)?`<img src="${photo}" alt="">`:esc(initial)}</span>`
+}
+let portrait=null
+function photoEditor(){
+ portrait={value:db.photo}
+ return `<div class="portrait"><div id="photoIcon">${avatar(db.photo,displayName(activeSpace)[0])}</div>
+ <div><label class="link">Choisir une photo<input type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="readPortrait(this)"></label>
+ <button type="button" class="link" id="photoClear" ${db.photo?'':'hidden'} onclick="removePortrait()">Supprimer la photo</button></div></div>
+ <div id="cropPanel" hidden><canvas width="256" height="256" id="crop" aria-label="Aperçu de la photo"></canvas>
+ ${['Zoom','Horizontal','Vertical'].map((label,i)=>`<label class="cropLine">${label}<input type="range" min="${i?0:100}" max="${i?100:350}" value="${i?50:100}" id="crop${i}" oninput="drawPortrait()"></label>`).join('')}</div>`
+}
+function removePortrait(){
+ portrait={}
+ document.getElementById('photoIcon').innerHTML=avatar(null,displayName(activeSpace)[0])
+ document.getElementById('cropPanel').hidden=document.getElementById('photoClear').hidden=true
+}
+async function readPortrait(input){
+ const file=input.files[0]
+ input.value=''
+ if(!file)return
+ const job=portrait={...portrait}
+ if(file.size>16000000||!/^image\/(jpeg|png|webp)$/.test(file.type))return toast('Choisis une image JPG, PNG ou WebP de moins de 16 Mo.')
+ const url=URL.createObjectURL(file)
+ try{
+  const img=new Image()
+  img.src=url
+  await img.decode()
+  if(portrait!==job||!input.isConnected)return
+  job.image=img
+  document.getElementById('cropPanel').hidden=document.getElementById('photoClear').hidden=false
+  drawPortrait()
+ }catch{toast('Image illisible. Essaie une autre photo.')}
+ finally{URL.revokeObjectURL(url)}
+}
+function drawPortrait(){
+ const img=portrait.image,c=document.getElementById('crop'),ctx=c.getContext('2d')
+ const [zoom,x,y]=[0,1,2].map(i=>Number(document.getElementById('crop'+i).value)/100)
+ const w=img.naturalWidth,h=img.naturalHeight,side=Math.min(w,h)/zoom
+ ctx.fillStyle='#0c2036';ctx.fillRect(0,0,256,256)
+ ctx.drawImage(img,(w-side)*x,(h-side)*y,side,side,0,0,256,256)
+ const value=c.toDataURL('image/jpeg',.82)
+ portrait.value=validPhoto(value)?value:c.toDataURL('image/jpeg',.55)
+ document.getElementById('photoIcon').innerHTML=avatar(portrait.value,'?')
+}
+function savePortrait(){
+ if(validPhoto(portrait?.value))db.photo=portrait.value
+ else delete db.photo
+}
+
+
+// Configuration publique uniquement. Une configuration vide ne génère aucun appel réseau.
+const CLOUD={ref:'',key:''}
+const cloudReady=/^[a-z0-9]{20}$/.test(CLOUD.ref)&&/^sb_publishable_[\w-]+$/.test(CLOUD.key)
+const authKey='statsstats.cloud.auth.'+CLOUD.ref
+const syncKey='statsstats.cloud.base.'+CLOUD.ref+localScope
+const cloud={busy:false,again:false,peer:null,error:'',conflict:null,sharing:null,timer:0}
+const cloudAuth=()=>cloudReady?readLocal(authKey):null
+const linked=()=>cloudAuth()?.slot===activeSpace
+const cloudTime=t=>t?new Date(t).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):'jamais'
+const cloudBase=()=>readLocal(syncKey)
+function checkAccount(user){
+ if(!user||user.slot!==activeSpace||cloudAuth()?.id!==user.id||localStorage.getItem(spaceKey)!==activeSpace)throw Error('account')
+}
+async function cloudRequest(path,body,access){
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),18000)
+ try{
+  const res=await fetch('https://'+CLOUD.ref+'.supabase.co/'+path,{
+   method:'POST',cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:ctrl.signal,
+   headers:{apikey:CLOUD.key,'Content-Type':'application/json',...(access?{Authorization:'Bearer '+access}:{})},
+   body:JSON.stringify(body)
+  })
+  if(!res.ok){
+   if(res.status===409)throw Error('conflict')
+   if(res.status===403)throw Error('account')
+   if(res.status===401||res.status===400&&path.startsWith('auth/'))throw Error('auth')
+   if(res.status===413||res.status===400)throw Error('size')
+   throw Error('network')
+  }
+  return res.status===204?null:await res.json()
+ }finally{clearTimeout(timer)}
+}
+function rpc(user,action,params={}){
+ return cloudRequest('rest/v1/rpc/stats_v18',{action,profile_slot:activeSpace,...params},user.access)
+}
+function cloudSession(r){
+ if(!r?.user?.id||!r.access_token||!r.refresh_token)throw Error('auth')
+ return {slot:activeSpace,id:r.user.id,access:r.access_token,refresh:r.refresh_token,expires:Date.now()+r.expires_in*1000}
+}
+async function currentSession(){
+ const u=cloudAuth()
+ checkAccount(u)
+ if(u.expires>Date.now()+60000)return u
+ const next=cloudSession(await cloudRequest('auth/v1/token?grant_type=refresh_token',{refresh_token:u.refresh}))
+ checkAccount(next)
+ localStorage.setItem(authKey,JSON.stringify(next))
+ return next
+}
+function cloudFailure(e){
+ return ({account:'Compte non autorisé pour ce profil. Vérifie le programme sélectionné.',
+  auth:'Connexion à renouveler. Vérifie ton adresse et ton mot de passe.',
+  size:'Journal trop volumineux ou incompatible. Exporte une sauvegarde.',
+  conflict:'Nouvelle version en ligne. Relance la synchronisation.',
+  storage:'Espace insuffisant. Exporte une sauvegarde.',
+  changed:'Journal modifié dans un autre onglet. Rouvre Stats Stats.',
+  invalid:'Journal incompatible. Les deux copies sont conservées.'})[e.message]||
+  'Cloud indisponible. Tes données restent sur ce téléphone. Nouvel essai au retour en ligne.'
+}
+async function signCloud(){
+ if(!cloudReady||cloud.busy||state.session||scaleBusy)return toast('Termine la saisie ou la synchronisation en cours.')
+ const email=document.getElementById('cloudEmail').value.trim(),field=document.getElementById('cloudPass')
+ const password=field.value;field.value=''
+ if(!email||!password)return toast('Saisis ton adresse et ton mot de passe.')
+ cloud.busy=true
+ try{
+  const user=cloudSession(await cloudRequest('auth/v1/token?grant_type=password',{email,password}))
+  const info=await rpc(user,'status')
+  if(info.slot!==activeSpace||cloudBase()?.id&&cloudBase().id!==user.id||localStorage.getItem(spaceKey)!==activeSpace)throw Error('account')
+  if(!confirm(`Rattacher « ${displayName(activeSpace)} » (${goalTitle()}, ${db.sessions.length} séances, ${db.body.entries.length} mesures) à ${email} ? Le journal, la photo et les données de santé seront synchronisés dans ton espace privé. Les connexions Garmin et Withings restent séparées. Partage actuel : ${info.sharing?'activé':'désactivé'}.`))return
+  localStorage.setItem(authKey,JSON.stringify(user))
+  cloud.error='';cloud.sharing=info.sharing
+ }catch(e){cloud.error=cloudFailure(e);cloudPanel();return}
+ finally{cloud.busy=false}
+ cloudPanel()
+ await syncCloud(true)
+}
+async function logoutCloud(){
+ if(cloud.busy)return toast('Synchronisation en cours.')
+ if(!confirm('Déconnecter ce téléphone ? Le journal local restera consultable. Le partage déjà autorisé restera actif.'))return
+ const user=cloudAuth()
+ localStorage.removeItem(authKey)
+ resetPeer();cloud.error='';cloud.conflict=null;cloud.sharing=null
+ settings();render()
+ if(user)try{await cloudRequest('auth/v1/logout?scope=local',{},user.access)}catch{toast('Déconnecté sur cet appareil.')}
+}
+function queueCloud(delay=750){
+ if(!linked())return
+ clearTimeout(cloud.timer)
+ cloud.timer=setTimeout(()=>syncCloud(),delay)
+}
+async function fingerprint(raw){
+ const bytes=await window.crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))
+ return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')
+}
+function markCloud(user,rev,hash){
+ checkAccount(user)
+ localStorage.setItem(syncKey,JSON.stringify({id:user.id,rev,hash,at:Date.now()}))
+ cloud.conflict=null
+}
+function journalRaw(){
+ const raw=localStorage.getItem(DB_KEY)
+ if(!raw||JSON.stringify(load())!==JSON.stringify(db))throw Error('changed')
+ return raw
+}
+function cloudDecision(base,hash,rev){
+ if(!base)return rev===0?'save':'conflict'
+ if(rev<base.rev)return 'conflict'
+ if(rev===base.rev)return hash===base.hash?'ok':'save'
+ return hash===base.hash?'read':'conflict'
+}
+function checkedJournal(raw){
+ const d=JSON.parse(raw)
+ if(!validBackup(d)||['__proto__','constructor','prototype'].some(k=>Object.hasOwn(d,k)))throw Error('invalid')
+ return d
+}
+function restoreCloud(raw){
+ const next=checkedJournal(raw)
+ const nextNames={...names,[activeSpace]:next.profile?.name||''}
+ const oldNames=localStorage.getItem(peopleKey)
+ try{
+  localStorage.setItem(peopleKey,JSON.stringify(nextNames))
+  localStorage.setItem(DB_KEY,raw)
+ }catch{
+  if(oldNames)localStorage.setItem(peopleKey,oldNames)
+  else localStorage.removeItem(peopleKey)
+  throw Error('storage')
+ }
+ Object.assign(names,nextNames);db=load();state.pick=null;seedProgram();render()
+}
+async function cloudExchange(user,manual,resolve){
+ const status=await rpc(user,'status')
+ checkAccount(user)
+ if(status.slot!==activeSpace)throw Error('account')
+ cloud.sharing=status.sharing
+ cloud.peer=document.hidden?null:status.partner
+ const base=cloudBase()
+ if(base&&base.id!==user.id)throw Error('account')
+ const raw=journalRaw(),hash=await fingerprint(raw)
+ let action=cloudDecision(base,hash,status.rev)
+ if(action==='conflict'){
+  const previous=cloud.conflict
+  const remote=(await rpc(user,'read'))
+  checkAccount(user)
+  if(remote.rev!==status.rev)throw Error('conflict')
+  if(remote.journal===raw)action='ok'
+  else{
+   const d=remote.journal?checkedJournal(remote.journal):null
+   cloud.conflict={rev:status.rev,hash,count:d?.sessions.length,measures:d?.body.entries.length,at:remote.changed}
+   if(!resolve||previous?.rev!==status.rev||previous.hash!==hash)return
+   if(!['save','read'].includes(resolve)||!d&&resolve==='read')throw Error('invalid')
+   if(!confirm(resolve==='save'?'Remplacer la copie en ligne par ce journal local ? Une sauvegarde de la copie en ligne sera téléchargée.':'Remplacer le journal local par la copie en ligne ? Une sauvegarde locale sera téléchargée.'))return
+   if(resolve==='read')exportData()
+   else if(d)downloadJournal(remote.journal,'avant-remplacement-cloud')
+   action=resolve
+  }
+ }
+ checkAccount(user)
+ if(raw!==journalRaw())throw Error('changed')
+ if(action==='read'){
+  const remote=await rpc(user,'read')
+  const digest=await fingerprint(remote.journal)
+  checkAccount(user)
+  if(remote.rev!==status.rev||!remote.journal)throw Error('conflict')
+  if(state.session||scaleBusy||hasPendingAppChanges()&&!(manual&&cloudVisible())||raw!==journalRaw()){
+   cloud.error='Copie en ligne disponible. Termine ta saisie puis synchronise.'
+   return
+  }
+  restoreCloud(remote.journal)
+  markCloud(user,remote.rev,digest)
+ }else if(action==='save'){
+  const d=checkedJournal(raw)
+  const res=await rpc(user,'save',{expected:status.rev,payload:raw,summary:partnerSummary(d)})
+  markCloud(user,res.rev,hash)
+  if(raw!==localStorage.getItem(DB_KEY))cloud.again=true
+ }else markCloud(user,status.rev,hash)
+}
+async function syncCloud(manual=false,resolve=null){
+ if(!linked())return
+ if(cloud.busy){cloud.again=true;return}
+ cloud.busy=true;cloud.error=''
+ try{
+  if(navigator.onLine===false)throw Error('network')
+  const run=async()=>cloudExchange(await currentSession(),manual,resolve)
+  if(navigator.locks)await navigator.locks.request(authKey,run)
+  else await run()
+ }catch(e){resetPeer();cloud.error=cloudFailure(e)}
+ finally{
+  cloud.busy=false
+  if(cloudVisible()&&!document.querySelector?.('#cloudPass:focus,#cloudEmail:focus'))cloudPanel()
+  refreshCards()
+  if(manual)toast(cloud.error||(cloud.conflict?'Deux copies à vérifier':'Synchronisation terminée'))
+  if(cloud.again){cloud.again=false;queueCloud()}
+ }
+}
+async function shareCloud(enable){
+ if(cloud.busy)return toast('Synchronisation en cours.')
+ if(enable&&!confirm('Autoriser l’autre compte à consulter ton prénom, ta photo, tes séances et charges, tes mesures corporelles, tes indicateurs Garmin et ta récupération ?'))return
+ cloud.busy=true
+ try{
+  const u=await currentSession(),result=await rpc(u,'share',{consent:enable})
+  checkAccount(u);cloud.sharing=result.sharing;cloud.error=''
+  toast(result.sharing?'Partage activé':'Partage retiré')
+ }catch(e){cloud.error='Modification non confirmée. '+cloudFailure(e);toast(cloud.error)}
+ finally{cloud.busy=false;if(cloudVisible())cloudPanel()}
+}
+
+function cloudVisible(){
+ return document.getElementById('sheet').classList.contains('show')&&!!document.querySelector?.('#cloudPanel')
+}
+function cloudStatus(){
+ if(!cloudReady)return 'Journal local · cloud à configurer'
+ if(!linked())return 'Connecter mon compte'
+ if(cloud.error)return cloud.error
+ if(cloud.conflict)return 'Deux copies à vérifier'
+ if(navigator.onLine===false)return 'Hors ligne · journal local'
+ return cloud.busy?'Synchronisation…':(cloudBase()?.at?'Dernière synchro · '+cloudTime(cloudBase().at):'Première synchronisation en attente')
+}
+function cloudLink(){
+ return `<button class="profileLine" onclick="cloudPanel()"><span class="profileTag">${icon('layers',18)}</span><span><b>Compte et synchronisation</b><small id="cloudLabel">${esc(cloudStatus())}</small></span>${icon('more',18)}</button>`
+}
+function cloudPanel(){
+ const diff=cloud.conflict
+ const auth=linked(),ready=!!cloudBase()
+ let view=`<p class="desc">La base privée doit encore être configurée. Les photos et les journaux restent sur cet appareil.</p>`
+ if(cloudReady&&!auth)view=`<p class="desc">Ouvre d’abord ton propre profil. Seuls les deux comptes autorisés peuvent se connecter.</p>`
+ if(auth)view=`<div class="actions">
+ ${diff?`<section class="card"><h2>Choisir la copie à garder</h2>
+ <p class="help">Téléphone · ${db.sessions.length} séances, ${db.body.entries.length} mesures<br>
+ Cloud · ${diff.count??0} séances, ${diff.measures??0} mesures · ${cloudTime(diff.at)}</p>
+ <p class="help">Vérifie les deux historiques. Les copies ne sont pas fusionnées. Exporte ta sauvegarde avant de choisir.</p>
+ <button class="link" onclick="exportData()">Exporter ce téléphone</button>
+ ${diff.count!=null?'<button class="btn" onclick="syncCloud(true,\'read\')">Récupérer la copie en ligne</button>':''}
+ <button class="btn ghost" onclick="syncCloud(true,\'save\')">Garder ce téléphone</button></section>`:''}
+ <button class="btn" onclick="syncCloud(true)">Synchroniser maintenant</button>
+ <div class="eyebrow">Partage du profil</div>
+ <p class="desc">L’autre compte peut consulter le prénom, la photo, les séances et charges, les mesures corporelles, la récupération et les indicateurs Garmin si tu autorises le partage. Tu peux retirer cet accès à tout moment. Une copie déjà consultée peut avoir été conservée.</p>
+ ${cloud.sharing===true?'<button class="btn ghost" onclick="shareCloud(false)">Retirer l’accès à mon profil</button>':
+ ready&&cloud.sharing===false?'<button class="btn ghost" onclick="shareCloud(true)">Autoriser la consultation</button>':'<p class="help">Synchronise ton journal pour gérer le partage.</p>'}
+ <button class="link" onclick="logoutCloud()">Se déconnecter de ce téléphone</button></div>`
+ if(cloudReady&&(!auth||cloud.error===cloudFailure(Error('auth'))))view+=`<form onsubmit="event.preventDefault();signCloud()">
+ <label class="fld"><span>Adresse e-mail</span><input id="cloudEmail" type="email" autocomplete="username" required></label>
+ <label class="fld"><span>Mot de passe</span><input id="cloudPass" type="password" autocomplete="current-password" required></label>
+ <button class="btn" type="submit">Me connecter</button></form>`
+ openSheet(`<div id="cloudPanel">${deviceBack()}<h2>Compte et synchronisation</h2>
+ <div class="kicker">${esc(displayName(activeSpace))} · ${goalTitle()}</div>
+ <p class="help" role="status">${esc(cloud.error||cloudStatus())}</p>${view}
+ <p class="help">Sur ce téléphone, les journaux locaux restent consultables après déconnexion. Utilise le verrouillage de l’appareil.</p></div>`)
+}
+function partnerSummary(data){
+ // Liste explicite des informations consultables. Aucun jeton, brouillon, commentaire ou réglage.
+ const r=recRecovery(data),h=data.garmin?.health
+ const activities=new Map((data.garmin?.activities||[]).map(a=>[a.id,a]))
+ return {
+  name:data.profile?.name||'',photo:validPhoto(data.photo)?data.photo:null,
+  score:r.form.score,muscles:Object.fromEntries(recList(r).map(v=>[v.id,v.score])),
+  health:h&&{day:h.day,sleep:h.sleep,score:h.score,hrv:h.hrv,battery:h.battery},
+  measures:data.body.entries.map(({date,weight,fat,muscle,muscleUnit,water,bone})=>({date,weight,fat,muscle,muscleUnit,water,bone})),
+  sessions:data.sessions.map(s=>{
+   const a=activities.get(s.garminId)
+   return {date:s.date,name:s.name,activity:a&&{duration:a.duration,avg:a.avg,peak:a.peak,kcal:a.kcal},
+    entries:s.entries.map(e=>({name:e.name,unit:entryUnit(e),sets:e.sets.map(({weight,reps})=>({weight,reps}))}))}
+  })
+ }
+}
+function peerView(peer){
+ const d=peer.details
+ const score=n=>Number.isFinite(n)&&n>=0&&n<=100?Math.round(n):null
+ const rows=Object.fromEntries(Object.keys(recNames).map(id=>[id,{score:score(d.muscles?.[id])}]))
+ const day=s=>/^\d{4}-\d\d-\d\d$/.test(String(s))?fmtDate(String(s)):'—'
+ const recent=items=>items.slice().reverse().sort((a,b)=>String(b.date).localeCompare(String(a.date)))
+ const sessions=recent(d.sessions),measures=recent(d.measures)
+ const health=d.health&&typeof d.health.day==='string'&&/^\d{4}-\d\d-\d\d$/.test(d.health.day)?d.health:null
+ const workload=e=>e.sets.map(v=>(v.weight?human(v.weight)+' kg × ':'')+human(v.reps)+(e.unit==='minutes'?' min':e.unit==='seconds'?' s':'')).join(' · ')
+ const name=String(d.name||'Partenaire')
+ return `<section id="peerView"><div class="portrait">${avatar(d.photo,name[0])}<div>
+ <div class="kicker">Consultation · ${esc(labels[peer.slot])}</div><h2>${esc(name)}</h2></div></div>
+ <p class="help">Données et estimations au ${cloudTime(peer.changed)}</p>
+ <div class="card"><h2>Forme générale · ${score(d.score)??'—'}/100</h2>
+ ${recFigures(rows)}
+ <div class="peerMuscles">${Object.entries(rows).map(([id,r])=>`<div class="recLine" style="--ink:${recColor(r.score)}"><span>${recNames[id]}</span><b>${r.score??'—'}</b><i style="--value:${r.score??0}%"></i></div>`).join('')}</div></div>
+ ${health?`<h2>Garmin</h2>${gHealth(health,{})}`:''}
+ <h2>Séances · ${sessions.length}</h2><div class="recTable">
+ ${sessions.map(s=>`<details><summary><span>${esc(s.name||'Séance')}<small>${day(s.date)}</small></span><b>${s.entries.length} ex.</b>${icon('more',16)}</summary>
+ ${s.activity?gMetrics([['Durée',gDuration(s.activity.duration)],['Moyenne',s.activity.avg],['Pic',s.activity.peak],['kcal',s.activity.kcal]]):''}
+ ${s.entries.map(e=>`<p class="recDetails"><b>${esc(e.name)}</b><br>${workload(e)}</p>`).join('')}</details>`).join('')}</div>
+ <h2>Mesures · ${measures.length}</h2><div class="recTable">
+ ${measures.map(m=>`<details><summary><span>${day(m.date)}</span><b>${human(m.weight)} kg</b>${icon('more',16)}</summary>
+ ${gMetrics([['Graisse',human(m.fat)+' %'],['Muscle',human(m.muscle)+(m.muscleUnit==='kg'?' kg':' %')],['Eau',human(m.water)+' kg'],['Os',human(m.bone)+' kg']])}</details>`).join('')}</div>
+ <button class="btn ghost" onclick="closeSheet()">Revenir à mon profil</button></section>`
+}
+function refreshCards(){
+ document.querySelectorAll('.people').forEach(el=>{el.outerHTML=profileSelector()})
+ const warning=document.getElementById('syncWarning')
+ if(warning){
+  warning.hidden=!linked()||!cloud.conflict&&!cloud.error
+  warning.textContent=cloud.conflict?'Deux copies à vérifier · Ouvrir':cloud.error?'Synchro en attente · Détails':''
+ }
+ const label=document.getElementById('cloudLabel')
+ if(label)label.textContent=cloudStatus()
+}
+function resetPeer(){
+ cloud.peer=null;cloud.viewId=(cloud.viewId||0)+1
+ if(document.querySelector?.('#peerView')){closeSheet();document.getElementById('sheet').innerHTML=''}
+ refreshCards()
+}
+async function viewPartner(){
+ if(!linked()||cloud.busy)return toast('Attends la fin de la synchronisation.')
+ if(navigator.onLine===false)return toast('Connecte-toi pour vérifier le partage.')
+ cloud.busy=true
+ const id=cloud.viewId=(cloud.viewId||0)+1
+ try{
+  const user=await currentSession(),r=await rpc(user,'partner')
+  checkAccount(user)
+  if(document.hidden||id!==cloud.viewId||state.session)return
+  if(!r.partner?.details){resetPeer();return toast('Ce profil n’est pas partagé pour le moment.')}
+  const {details,...card}=r.partner
+  cloud.peer=card;refreshCards()
+  openSheet(peerView(r.partner))
+ }catch(e){resetPeer();toast(cloudFailure(e))}
+ finally{cloud.busy=false;if(cloud.again){cloud.again=false;queueCloud()}}
+}
+function wireCloud(){
+ if(!cloudReady)return
+ window.addEventListener('online',()=>queueCloud(0))
+ window.addEventListener('offline',resetPeer)
+ window.addEventListener('pagehide',resetPeer)
+ window.addEventListener('pageshow',()=>queueCloud(0))
+ window.addEventListener('storage',e=>{if(e.key===authKey){resetPeer();if(cloudVisible())cloudPanel()}})
+ document.addEventListener('visibilitychange',()=>document.hidden?resetPeer():queueCloud(0))
+ queueCloud(0)
+}
+
 function profileSheet(){
  const p=db.profile||{};
  const field=(k,label,v,type='number')=>`<label class="fld"><span>${label}</span><input id="profile-${k}" type="${type}" ${type==='text'?'maxlength="32"':'step="any" min="0" inputmode="decimal"'} value="${esc(String(v??''))}"></label>`;
- openSheet(`<h2>Mon profil</h2><p class="desc">${goalTitle()} · ${recomp?'3 séances et 1 cardio facultatif':'4 séances par semaine'}. Ces réglages restent dans ton navigateur et dans tes sauvegardes.</p>
+ openSheet(`<h2>Mon profil</h2><p class="desc">${goalTitle()} · ${recomp?'3 séances et 1 cardio facultatif':'4 séances par semaine'}. ${linked()?'Ce profil est relié à ton compte.':'Ces réglages restent dans ton navigateur et dans tes sauvegardes.'}</p>
+ ${photoEditor()}
  ${field('name','Prénom',names[activeSpace]||p.name,'text')}
  <div class="bodyFields">${field('age','Âge',p.age)}${field('height','Taille en cm',db.body.heightCm)}${field('weight','Poids initial en kg',p.weight)}${field('protein','Protéines en g / jour',p.protein??(recomp?100:160))}</div>
  ${field('aim','Objectif personnel',p.aim??(recomp?'Progresser en force et en endurance':'84–85 kg · 15 % de graisse max.'),'text')}
@@ -770,14 +1180,18 @@ function saveProfile(){
  const values=['age','height','weight','protein'].map(k=>read(k)?Number(read(k).replace(',','.')):null);
  const [age,height,weight,protein]=values;
  if(values.some(v=>v!=null&&!Number.isFinite(v))||age!=null&&(!Number.isInteger(age)||age<1||age>120)||height!=null&&(height<100||height>250)||weight!=null&&(weight<=0||weight>500)||protein!=null&&(protein<=0||protein>500))return toast('Vérifie les valeurs de ton profil');
+ const previous=structuredClone(db),oldName=names[activeSpace];savePortrait();
  db.profile={name,aim,age,weight,protein};if(height!=null)db.body.heightCm=height;
- names[activeSpace]=name;save();localStorage.setItem(peopleKey,JSON.stringify(names));closeSheet();render();toast('Profil enregistré')
+ try{names[activeSpace]=name;save()}
+ catch{db=previous;names[activeSpace]=oldName;return toast('Stockage insuffisant. Exporte une sauvegarde.')}
+ try{localStorage.setItem(peopleKey,JSON.stringify(names))}catch{toast('Espace insuffisant pour le prénom')}
+ closeSheet();render();toast('Profil enregistré')
 }
 function profilePanel(){
  const p=db.profile||{};
  const name=displayName(activeSpace);
  const hint=p.aim||(recomp?'Force et endurance · 3 séances + 1 en option':'4 séances par semaine');
- return `<button class="profileLine" onclick="profileSheet()"><span class="profileTag">${esc((names[activeSpace]||'S').slice(0,1).toUpperCase())}</span><span><b>${esc(name)} · ${goalTitle()}</b><small>${esc(hint)}</small></span>${icon('more',18)}</button>`
+ return `<button class="profileLine" onclick="profileSheet()">${avatar(db.photo,(names[activeSpace]||'S').slice(0,1).toUpperCase())}<span><b>${esc(name)} · ${goalTitle()}</b><small>${esc(hint)}</small></span>${icon('more',18)}</button>`
 }
 function recompOverview(log){
  const minutes=log.flatMap(s=>s.entries).filter(e=>entryUnit(e)==='minutes').reduce((n,e)=>n+e.sets.reduce((x,v)=>x+(v.reps||0),0),0);
@@ -1048,16 +1462,16 @@ function settingButtons(){return `<div class="actions">
  <button class="btn ghost" onclick="document.getElementById('chooseDB').click()">Importer une sauvegarde</button>
  <button class="btn ghost" onclick="closeSheet();checkAppUpdate(true)">Vérifier les mises à jour</button></div>`}
 function settings(){
- openSheet(`<h2>Réglages <small class="muted small">v17</small></h2>${profilePanel()}
+ openSheet(`<h2>Réglages <small class="muted small">v18</small></h2>${profilePanel()}${cloudLink()}
  <div class="eyebrow">Connexions</div>
  <div class="deviceGroup">${deviceSettings('Garmin')}${deviceSettings('Withings')}</div>
- <div class="row between"><b>Profils</b><button class="link" onclick="nameProfiles()">Modifier les prénoms</button></div>
+ <div class="row between"><b>Profils</b>${linked()?'':'<button class="link" onclick="nameProfiles()">Modifier les prénoms</button>'}</div>
  ${profileSelector()}
  <button class="btn" onclick="cycleSettings()">Cycle · Semaine ${cycleWeek()} sur 11</button>
  <label class="recToggle">Questions de récupération et RIR<input type="checkbox" ${db.recQuestions===false?'':'checked'} onchange="db.recQuestions=this.checked;save();render()"></label>
  <button class="link recEdit" onclick="pulseSettings()">Fréquence cardiaque · ${db.pulse?"références enregistrées":"facultatif"}</button>
  <div class="eyebrow">Application et données</div>
- <p class="desc">Tes données restent sur cet appareil. Exporte une copie avant de changer de téléphone.</p>
+ <p class="desc">${linked()?'Ton journal reste disponible hors ligne. Garde aussi une sauvegarde personnelle.':'Tes données restent sur cet appareil. Exporte une copie avant de changer de téléphone.'}</p>
  ${settingButtons()}`)
 }
 function deviceSettings(name){
@@ -1133,7 +1547,7 @@ function renderSeance(){
  </article>
  <div class="pickers">${list.map(t=>`<button aria-pressed="${t===chosen}" onclick="state.pick='${t.id}';renderSeance()"><small>${t.optional?'Option':esc(planDay(t).slice(0,3))} ${log.some(s=>s.templateId===t.id)?'✓':''}</small>${esc(t.name)}</button>`).join('')}</div>`:'';
  el.innerHTML=`<div class="row between homehead"><div class="ttl">Entraînement</div>${weekBadge()}</div>
- <div class="board"><div>${profileSelector()}${hero}
+ <div class="board"><div>${profileSelector()}<button id="syncWarning" class="link" onclick="cloudPanel()" ${linked()&&(cloud.error||cloud.conflict)?'':'hidden'}>${cloud.conflict?'Deux copies à vérifier · Ouvrir':'Synchro en attente · Détails'}</button>${hero}
  <div class="row between caption"><h2>Au programme</h2><button class="link" onclick="go('prog')">Modifier ${icon('more',15)}</button></div>
  ${chosen?`<div class="panel">${exerciseRows(chosen)}</div>`:''}
  ${others.map(t=>`<button class="recent" onclick="startSession('${escAttr(t.id)}')"><div><b>${esc(t.name)}</b><small>${esc(templateSummary(t))}</small></div>${icon('play',16)}</button>`).join('')}
@@ -1203,7 +1617,7 @@ function load(){
     return Object.assign(structuredClone(DEFAULT_DB),d);}
   catch(e){document.getElementById('v-seance').textContent='Stockage inaccessible. Réouvre cette page sur ton navigateur habituel sans effacer tes données.';throw e;}
 }
-function save(){localStorage.setItem(DB_KEY,JSON.stringify(db));}
+function save(){localStorage.setItem(DB_KEY,JSON.stringify(db));queueCloud()}
 
 /* ---------- helpers domaine ---------- */
 function epley(w,r){return r>0&&w>0?Math.round(w*(1+r/30)):0;}
@@ -2112,7 +2526,11 @@ function openSheet(html){state.weighIns=null;const s=document.getElementById('sh
   s.innerHTML='<button class="delx close" aria-label="Fermer" onclick="closeSheet()">×</button><div class="grab"></div>'+html;s.scrollTop=0;
   document.getElementById('scrim').classList.add('show');
   requestAnimationFrame(()=>s.classList.add('show'));}
-function closeSheet(){state.weighIns=null;document.getElementById('sheet').classList.remove('show');
+function closeSheet(){
+ if(document.querySelector?.('#cloudPass'))document.getElementById('cloudPass').value=''
+ if(document.querySelector?.('#peerView'))document.getElementById('sheet').innerHTML=''
+ portrait=null
+ state.weighIns=null;document.getElementById('sheet').classList.remove('show');
   document.getElementById('scrim').classList.remove('show');}
 let toastT;
 function toast(msg,isPR){const t=document.getElementById('toast');t.textContent=msg;
@@ -2122,10 +2540,11 @@ function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt
 function escAttr(s){return esc(JSON.stringify(String(s??'')).slice(1,-1).replace(/'/g,"\\'"))}
 
 /* export / import */
-function exportData(){
-  const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+function exportData(){downloadJournal(JSON.stringify(db,null,2),recomp?'recomposition':'sauvegarde')}
+function downloadJournal(raw,label){
+  const blob=new Blob([raw],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-  a.download=(recomp?'stats-stats-recomposition-':'stats-stats-sauvegarde-')+todayISO()+'.json';a.click();
+  a.download='stats-stats-'+label+'-'+todayISO()+'.json';a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Sauvegarde exportée');
 }
 function matchesSpace(d){
@@ -2138,6 +2557,7 @@ function validBackup(d){
  const id=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]+$/.test(x);
  const date=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x);
  return matchesSpace(d)
+  &&(d.photo===undefined||validPhoto(d.photo))
   &&(d.profile===undefined||d.profile&&typeof d.profile.name==='string'&&typeof d.profile.aim==='string'&&[d.profile.age,d.profile.weight,d.profile.protein].every(num))
   &&(d.garmin===undefined||validGarmin(d.garmin))
   &&Array.isArray(d.sessions)&&Array.isArray(d.templates)&&Array.isArray(d.body?.entries)
@@ -2441,7 +2861,7 @@ function applyGarmin(result){
  if(prev?.health.day===health.day)for(const k of ['sleep','hrv','score','battery','rest'])health[k]??=prev.health[k]??null
  next.garmin={health,nights:recNights(prev,health),activities:activities.filter((a,i)=>i<20||next.sessions.some(s=>s.garminId===a.id))}
  try{
-  localStorage.setItem(DB_KEY,JSON.stringify(next));db=next
+  localStorage.setItem(DB_KEY,JSON.stringify(next));db=next;queueCloud()
   gUpdate({enabled:true,binding:result.binding,success:Date.now(),error:null})
  }catch{throw Error('storage')}
  return n
@@ -3163,7 +3583,7 @@ if(awaitingChoice){
   window.history.replaceState(null,'',window.location.pathname);
   settings()
  }
- wireScale()
+ wireScale();wireCloud()
 }
 
 /* PWA : mise à jour explicite, sans rechargement pendant une saisie. */

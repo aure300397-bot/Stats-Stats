@@ -2,7 +2,17 @@
 
 Application mobile autonome de musculation et nutrition. [Ouvrir la version GitHub Pages](https://aure300397-bot.github.io/Stats-Stats/).
 
-## Deux profils sur le même téléphone
+## v18 · Photos et synchronisation privée facultative
+
+Touche ta carte de profil ou ouvre **Réglages → Mon profil**. Choisis une image, ajuste le zoom et la position puis touche **Enregistrer mon profil**. La photo peut aussi être retirée. Le recadrage se fait sur ton téléphone.
+
+**Réglages → Compte et synchronisation** indique si le cloud est disponible. Tant que la [configuration Supabase](supabase/README.md) est vide, aucun journal ne quitte le téléphone pour ce service. Une fois la base prête, chacun ouvre son propre profil, exporte sa sauvegarde et se connecte avec son compte. Vérifie le prénom, le programme et le nombre de séances avant de confirmer le rattachement.
+
+Une fois connecté, la seconde carte donne accès à la consultation en ligne du partenaire. Chacun active ou retire le partage de son côté. Les séances, charges, mesures, estimations et indicateurs Garmin partagés sont datés de la dernière mise à jour des données du propriétaire. La consultation n’utilise jamais les connexions de l’autre compte. La photo et les données de santé ne sont pas publiques. Le propriétaire de la base dispose d’un accès administrateur.
+
+Les modifications sont sauvegardées localement puis synchronisées après enregistrement, à la réouverture et au retour du réseau. Si les deux copies ont changé, l’application suspend la synchronisation et propose de choisir. Une sauvegarde JSON peut être exportée avant ce choix. Le journal local reste accessible sur cet appareil après déconnexion.
+
+## Deux profils sur le même téléphone en mode local
 
 Au premier lancement, saisis les deux prénoms puis touche le profil à ouvrir. Le profil 1 suit le programme Prise de masse. Le profil 2 suit le programme Recomposition. Sur une installation existante, ouvre **Réglages → Modifier les prénoms**. Un appui sur la carte de l’autre personne depuis **Séance** ou **Réglages** change de profil. Touche la carte active pour modifier ta fiche. L’icône retrouve le dernier profil choisi sur ce téléphone.
 
@@ -116,7 +126,7 @@ L’onglet contient dix collations, onze repas et cinq menus journaliers. Les qu
 
 ## Données et mises à jour
 
-Les séances et les mesures enregistrées sont locales au navigateur et à l’adresse de l’application, sous la clé existante `statsstats.db.v1`. La connexion à Withings est facultative. Les anciens programmes intégrés sont archivés une seule fois, les modèles personnalisés restent actifs. L’historique, les mesures et les éventuelles anciennes entrées du journal sont inclus dans la sauvegarde JSON. Pour un transfert, exporte depuis les réglages sur l’ancien appareil et importe sur le nouveau. Une importation remplace les données locales après confirmation.
+En mode local, les séances et les mesures enregistrées sont locales au navigateur et à l’adresse de l’application, sous la clé existante `statsstats.db.v1`. La connexion à Withings est facultative. Les anciens programmes intégrés sont archivés une seule fois, les modèles personnalisés restent actifs. L’historique, les mesures et les éventuelles anciennes entrées du journal sont inclus dans la sauvegarde JSON. Pour un transfert, exporte depuis les réglages sur l’ancien appareil et importe sur le nouveau. Une importation remplace les données locales après confirmation.
 
 Ouvre la page en ligne pour initialiser le mode hors connexion. Les réglages permettent de vérifier les mises à jour. Termine toute saisie avant de les appliquer. Pour publier une nouvelle version, change la constante CACHE dans sw.js. Les icônes de raccourcis déjà installés peuvent rester en cache sur le téléphone.
 

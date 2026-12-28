@@ -23,7 +23,7 @@ function boot(initial, options={}) {
     return elements.get(id);
   };
   const context = vm.createContext({
-    structuredClone, btoa, atob, TextDecoder,
+    structuredClone, btoa, atob, TextDecoder, TextEncoder,
     localStorage: {getItem: k => storage.get(k) || null, setItem: (k, v) => storage.set(k, v), removeItem:k=>storage.delete(k)},
     document: {getElementById: element, querySelectorAll: () => [],addEventListener() {}},
     window: {crypto:require('node:crypto').webcrypto,history:{replaceState(){}},scrollTo() {},addEventListener() {},location:{hostname:options.hostname||"",hash:options.hash||"",search:options.search||"",replace:options.replace||(()=>{}),reload:options.reload||(()=>{})}},
@@ -31,7 +31,7 @@ function boot(initial, options={}) {
     setInterval: () => 1, clearInterval() {}, setTimeout: () => 1, clearTimeout() {}, requestAnimationFrame: f => f(),
     confirm: options.confirm||(() => true), console,
   });
-  vm.runInContext(source, context);
+  vm.runInContext(options.simulate?source.replace(/const cloudReady=.*/, 'const cloudReady=true'):source, context);
   return {
     run: code => vm.runInContext(code, context),
     value: code => JSON.parse(vm.runInContext(`JSON.stringify(${code})`, context)),
@@ -1043,12 +1043,12 @@ test('édition locale des deux prénoms sur une installation existante',()=>{
  assert.equal(b.run('validBackup(db)'),true);
 });
 
-test('Réglages v17 • Garmin au premier plan sur les deux profils, avant et après connexion',()=>{
+test('Réglages v18 • Garmin au premier plan sur les deux profils, avant et après connexion',()=>{
  for(const id of ['mass','recomp']){
   const a=boot(null,{saved:[['statsstats.space.v1',id]],search:'?vue=connexions&v=16',hostname:'example.test'});
   const panel=a.element('sheet');
   assert.ok(panel.classList.contains('show'));
-  assert.match(panel.innerHTML,/v17/);
+  assert.match(panel.innerHTML,/v18/);
   assert.match(panel.innerHTML,/Connecter Garmin/);
   assert.match(panel.innerHTML,/Connecter Withings/);
   assert.ok(panel.innerHTML.indexOf('Connecter Garmin')<panel.innerHTML.indexOf('Modifier les prénoms'));
@@ -1215,4 +1215,115 @@ test('Forme • calibration chronologique, performance seule, rejet si échec su
  assert.ok(a.run('fit(obs(16,55)).adjust<0 && fit(obs(16,55)).adjust>=-12'))
  assert.equal(a.run('fit([...obs(12,55),...obs(6,95)]).learned'),false)
  assert.ok(a.run('fit(obs(14,95)).adjust>0'))
+})
+
+// v18 · API simulée, aucune donnée de compte réelle.
+function connected(initial,options={}){
+ const app=boot(initial,{...options,simulate:true})
+ app.run(`
+  localStorage.setItem(authKey,JSON.stringify({id:'owner',slot:activeSpace,access:'simulated',expires:Date.now()+100000}))
+  let server={slot:activeSpace,rev:0,sharing:false}, calls=[]
+  rpc=async (user,action,p={})=>{
+   calls.push(action)
+   if(user.slot!==server.slot)throw Error('account')
+   if(action==='save'){
+    if(server.rev!==p.expected)throw Error('conflict')
+    server.rev++;server.journal=p.payload;server.summary=p.summary
+   }
+   if(action==='share')server.sharing=p.consent
+   return {...server}
+  }
+ `)
+ return app
+}
+test('v18 • photo, deux profils locaux, contrôle du format et suppression',()=>{
+ const a=boot(historical)
+ a.run('profileSheet()')
+ assert.match(a.element('sheet').innerHTML,/Choisir une photo/)
+ a.run(`portrait.value="data:image/jpeg;base64,/9j/AAAA";saveProfile()`)
+ assert.match(a.run('profileSelector()'),/<img src="data:image\/jpeg/)
+ assert.equal(a.run('validBackup(db)'),true)
+ for(const s of ['https://example.test/a','data:image/svg+xml;base64,xxxx','data:image/jpeg;base64,/9j/" onload="a']){
+  assert.equal(a.run(`validBackup({...db,photo:${JSON.stringify(s)}})`),false)
+ }
+ a.run('chooseSpace("recomp")')
+ const b=boot(null,{saved:a.dump()})
+ assert.equal(b.run('db.photo'),undefined)
+ assert.equal(b.run('validBackup(db)'),true)
+ b.run('chooseSpace("mass")')
+ const again=boot(null,{saved:b.dump()})
+ again.run('profileSheet();removePortrait();saveProfile()')
+ assert.equal(again.stored().photo,undefined)
+ assert.deepEqual(again.stored().sessions,historical.sessions)
+})
+test('v18 • un mauvais compte ne peut pas amorcer la synchronisation',async()=>{
+ const a=connected(historical)
+ await a.run('server.slot="recomp";syncCloud()')
+ assert.deepEqual(a.value('calls'),['status'])
+ assert.match(a.run('cloud.error'),/non autorisé/)
+ assert.deepEqual(a.stored().sessions,historical.sessions)
+})
+test('v18 • sauvegarde hors ligne, reprise, lecture distante et révocation',async()=>{
+ for(const slot of ['mass','recomp']){
+  const a=connected(null,{saved:[['statsstats.space.v1',slot]]})
+  await a.run('db.profile={name:"Exemple",aim:""};save();syncCloud()')
+  assert.equal(a.run('cloud.error'),'')
+  assert.equal(a.run('server.rev'),1)
+  await a.run('syncCloud()')
+  assert.equal(a.run('server.rev'),1)
+  await a.run('navigator.onLine=false;db.body.entries.push({date:"2026-03-01",weight:70});save();syncCloud()')
+  assert.equal(a.run('server.rev'),1)
+  await a.run('navigator.onLine=true;syncCloud()')
+  assert.equal(a.run('server.rev'),2)
+  assert.equal(a.run('JSON.parse(server.journal).body.entries.length'),1)
+  await a.run('shareCloud(true)')
+  assert.equal(a.run('server.sharing'),true)
+  await a.run('shareCloud(false)')
+  assert.equal(a.run('server.sharing'),false)
+  await a.run('server.rev++;server.journal=JSON.stringify({...db,manualWeek:7});syncCloud()')
+  assert.equal(a.run('db.manualWeek'),7)
+  assert.equal(a.run('cloudBase().rev'),3)
+ }
+})
+test('v18 • en cas de divergence, aucune des deux copies ne remplace l’autre',async()=>{
+ const a=connected(historical)
+ await a.run('syncCloud()')
+ assert.equal(a.run('server.rev'),1)
+ await a.run('server.rev++;server.journal=JSON.stringify({...db,manualWeek:2});db.manualWeek=3;save();syncCloud()')
+ assert.equal(a.run('cloud.conflict.rev'),2)
+ assert.equal(a.run('JSON.parse(server.journal).manualWeek'),2)
+ assert.equal(a.stored().manualWeek,3)
+ a.run('cloudPanel()')
+ assert.match(a.element('sheet').innerHTML,/Récupérer la copie en ligne/)
+ assert.equal(a.run('cloudDecision(null,"any",2)'),'conflict')
+ await a.run('server.rev++;syncCloud(true,"save")')
+ assert.equal(a.run('server.rev'),3)
+ assert.equal(a.run('JSON.parse(server.journal).manualWeek'),2)
+})
+test('v18 • consultation séparée, rendu échappé et aucun secret dans le résumé',async()=>{
+ const a=connected(historical)
+ a.run(`db.profile={name:"<Nom>",aim:"privé"};db.sessions[0].note="confidentiel";save()
+ gUpdate({binding:"secret"});scaleUpdate({binding:"secret"})`)
+ await a.run('syncCloud()')
+ assert.doesNotMatch(a.run('server.journal'),/secret|simulated/)
+ assert.doesNotMatch(a.run('JSON.stringify(server.summary)'),/privé|confidentiel|secret|simulated/)
+ const before=a.dump()
+ await a.run(`server.partner={slot:"recomp",details:server.summary};viewPartner()`)
+ const view=a.element('sheet').innerHTML
+ assert.match(view,/Consultation · Recomposition/)
+ assert.match(view,/&lt;Nom&gt;/)
+ assert.match(view,/80 kg × 6/)
+ assert.doesNotMatch(view,/startSession|openSession|manageGarmin|saveProfile|<Nom>/)
+ assert.deepEqual(a.dump(),before)
+ await a.run('server.partner=null;viewPartner()')
+ assert.equal(a.run('cloud.peer'),null)
+})
+test('v18 • une copie distante attend la fin de la saisie',async()=>{
+ const a=connected(historical)
+ await a.run('syncCloud()')
+ await a.run('server.rev++;server.journal=JSON.stringify({...db,manualWeek:4});state.session={dirty:true};syncCloud()')
+ assert.notEqual(a.run('db.manualWeek'),4)
+ assert.match(a.run('cloud.error'),/Termine/)
+ await a.run('state.session=null;syncCloud()')
+ assert.equal(a.run('db.manualWeek'),4)
 })
