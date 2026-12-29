@@ -1,5 +1,5 @@
 /* Stats Stats — cache hors ligne et mise à jour choisie par l’utilisateur. */
-const CACHE = 'stats-stats-v2.2-studio-movements-r5';
+const CACHE = 'stats-stats-v2.3-weekly';
 const ASSETS = [
   './',
   './index.html',

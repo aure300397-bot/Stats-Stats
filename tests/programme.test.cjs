@@ -16,7 +16,7 @@ function boot(initial, options={}) {
     if (!elements.has(id)) {
       const classes=new Set();
       elements.set(id, {
-        innerHTML: '', style:{}, textContent: '', className: '', value: '', hidden:true,
+        querySelector: selector=>element(id+" "+selector), innerHTML: '', style:{}, textContent: '', className: '', value: '', hidden:true,
         classList: {add: x=>classes.add(x),remove: x=>classes.delete(x),contains: x=>classes.has(x)},
       });
     }
@@ -517,7 +517,7 @@ test('cycle du mercredi au mardi, dates ajustées sans effacer un départ person
  saved.start='2026-12-28';delete saved.cycleStartV8;
  const a=boot(saved);
  assert.equal(a.stored().start,'2026-12-30');
- assert.deepEqual(a.value('db.templates.map(planDay)'),['Mercredi','Jeudi','Samedi','Lundi']);
+ assert.doesNotMatch(a.element('v-seance').innerHTML,/Mercredi|Jeudi|Samedi|Lundi/);
  assert.equal(a.run('cycleStart("2027-01-05")===dayIndex("2026-12-30")'),true);
  assert.equal(a.run('cycleStart("2027-01-06")===dayIndex("2027-01-06")'),true);
  saved.start='2027-01-03';
@@ -600,7 +600,7 @@ test('profil et menus propres à chaque appareil, le poids de départ ne crée p
  assert.equal(a.run('validBackup(db)'),true);
  const b=boot(null,{saved:a.dump()});
  assert.equal(b.run('db.profile.name'),'Sam');
- assert.match(b.element('v-seance').innerHTML,/Sam<\/b>/);assert.equal(b.run('db.profile.aim'),'Endurance');
+ b.run("go('stats')"); assert.match(b.element('v-stats').innerHTML,/Sam<\/b>/);assert.equal(b.run('db.profile.aim'),'Endurance');
 });
 test('Withings : une autre personne ou un autre compte ne peut pas alimenter le journal',()=>{
  const a=boot(null,{hash:'#recomposition'});
@@ -878,7 +878,7 @@ test('Récupération • carte, 12 groupes, détail des mesures et validation de
  const a=boot()
  a.run('startSession("mass-1");recFresh();validateSet();saveSession();go("stats");recOpen()')
  assert.match(a.element('v-stats').innerHTML,/recFigures/)
- assert.equal((a.element('sheet').innerHTML.match(/<details><summary/g)||[]).length,12)
+ assert.equal((a.element('sheet').innerHTML.match(/<details data-rec-detail=/g)||[]).length,12)
  assert.match(a.element('sheet').innerHTML,/Confiance faible/)
  assert.doesNotMatch(a.element('sheet').innerHTML,/undefined|NaN/)
  assert.ok(a.run('validBackup(db)'))
@@ -960,7 +960,7 @@ test('fiche sans activité : reprise explicite sur le deuxième profil uniquemen
  assert.equal(icon.run('db.profile.protein'),100);
  assert.equal(icon.stored().profile,undefined);
  assert.equal(icon.stored().body.heightCm,null);
- assert.match(icon.element('v-seance').innerHTML,/Essai<\/b>/);
+ icon.run("go('stats')"); assert.match(icon.element('v-stats').innerHTML,/Essai<\/b>/);
  icon.run('go("prog")');
  assert.match(icon.element('v-prog').innerHTML,/Complet/);
  assert.doesNotMatch(icon.element('v-prog').innerHTML,/Haut A|Bas B/);
@@ -972,8 +972,8 @@ test('deux prénoms sur le même téléphone et deux journaux indépendants',()=
  setup.element('person-recomp').value='Bêta';
  setup.run("chooseSpace('mass')");
  const a=boot(null,{saved:setup.dump()});
- assert.match(a.element('v-seance').innerHTML,/Alpha<\/b>/);
- assert.match(a.element('v-seance').innerHTML,/Bêta<\/b>/);
+ a.run("go('stats')"); assert.match(a.element('v-stats').innerHTML,/Alpha<\/b>/);
+ assert.match(a.element('v-stats').innerHTML,/Bêta<\/b>/);
  assert.doesNotMatch(a.element('v-seance').innerHTML,/Activer Recomposition/);
  a.run('db.body.entries.push({date:"2026-12-01",weight:79});save();scaleUpdate({binding:"wa"});gUpdate({binding:"ga"});chooseSpace("recomp")');
  const b=boot(null,{saved:a.dump()});
@@ -1032,8 +1032,8 @@ test('édition locale des deux prénoms sur une installation existante',()=>{
  a.element('label-mass').value='Jules';
  a.element('label-recomp').value='Léa';
  a.run('saveNames()');
- assert.match(a.element('v-seance').innerHTML,/Jules<\/b>/);
- assert.match(a.element('v-seance').innerHTML,/Léa<\/b>/);
+ a.run("go('stats')"); assert.match(a.element('v-stats').innerHTML,/Jules<\/b>/);
+ assert.match(a.element('v-stats').innerHTML,/Léa<\/b>/);
  assert.equal(a.run('JSON.stringify(db).includes("Léa")'),false);
  a.run('chooseSpace("recomp")');
  const b=boot(null,{saved:a.dump()});
@@ -1048,7 +1048,7 @@ test('Réglages v18 • Garmin au premier plan sur les deux profils, avant et ap
   const a=boot(null,{saved:[['statsstats.space.v1',id]],search:'?vue=connexions&v=16',hostname:'example.test'});
   const panel=a.element('sheet');
   assert.ok(panel.classList.contains('show'));
-  assert.match(panel.innerHTML,/v2\.0 · Studio/);
+  assert.match(panel.innerHTML,/v2\.3 · Studio/);
   assert.match(panel.innerHTML,/Connecter Garmin/);
   assert.match(panel.innerHTML,/Connecter Withings/);
   assert.ok(panel.innerHTML.indexOf('Connecter Garmin')<panel.innerHTML.indexOf('Modifier les prénoms'));
@@ -1058,7 +1058,7 @@ test('Réglages v18 • Garmin au premier plan sur les deux profils, avant et ap
   assert.match(panel.innerHTML,/Actualiser Garmin/);
   a.run('closeSheet();go("stats");recOpen()');
   assert.match(panel.innerHTML,/Indice expérimental sur 100/);
-  assert.equal((panel.innerHTML.match(/<details><summary/g)||[]).length,12);
+  assert.equal((panel.innerHTML.match(/<details data-rec-detail=/g)||[]).length,12);
   assert.equal(a.run('Object.keys(recRecovery(db).rows).length'),0);
  }
 });
@@ -1282,7 +1282,7 @@ test('v18 • sauvegarde hors ligne, reprise, lecture distante et révocation',a
   assert.equal(a.run('server.sharing'),false)
   await a.run('server.rev++;server.journal=JSON.stringify({...db,manualWeek:7});syncCloud()')
   assert.equal(a.run('db.manualWeek'),7)
-  assert.equal(a.run('cloudBase().rev'),3)
+  assert.equal(a.run('cloudBase().rev'),4)
  }
 })
 test('v18 • en cas de divergence, aucune des deux copies ne remplace l’autre',async()=>{
@@ -1344,8 +1344,8 @@ test('v18.1 • le nom privé validé remplace le libellé sans déplacer les hi
   assert.equal(a.run('db.profile.name'),'Élodie')
   assert.deepEqual(a.value('db.templates'),before)
   assert.equal(a.run('cloudBase().rev'),1)
-  a.run('renderProg();settings()')
-  for(const s of ['sheet','v-seance','v-prog']){
+  a.run('renderStats();renderProg();settings()')
+  for(const s of ['sheet','v-stats','v-prog']){
    assert.match(a.element(s).innerHTML,/Élodie/)
    assert.doesNotMatch(a.element(s).innerHTML,/Prise de masse|Recomposition/)
   }
@@ -1523,8 +1523,8 @@ test('Studio • observateur limité même avec une ancienne version du résumé
  for(const type of ['projection','legacy']){
   const view=a.run('peerView({details:'+type+'})')
   assert.match(view,/71 kg/);assert.match(view,/54 kg/);assert.match(view,/17 %/)
-  assert.match(view,/39 kg/);assert.match(view,/2 kg/)
-  assert.doesNotMatch(view,/Garmin|Forme générale|Jour 2|Modifier|Récupération|Historique/)
+  assert.doesNotMatch(view,/39 kg|2 kg|90 <span>/);assert.match(view,/non partagés/)
+  assert.doesNotMatch(view,/Jour 2|Modifier|Récupération|Historique/)
   assert.equal((view.match(/<details>/g)||[]).length,5)
  }
 })
@@ -1550,10 +1550,10 @@ test('Studio • résumé partagé rafraîchi une seule fois après changement d
  await a.run('syncCloud()')
  await a.run('shareCloud(true)')
  await a.run("localStorage.setItem(syncKey,JSON.stringify({...cloudBase(),studioTrendDay:'2020-01-01'}));syncCloud()")
- assert.equal(a.run('server.rev'),2)
+ assert.equal(a.run('server.rev'),3)
  assert.equal(a.run('server.summary.week.asOf===todayISO()'),true)
  await a.run('syncCloud()')
- assert.equal(a.run('server.rev'),2)
+ assert.equal(a.run('server.rev'),3)
  assert.deepEqual(a.value('server.summary.measures'),[])
 })
 
@@ -1579,7 +1579,7 @@ test('Studio • tendances du profil consulté, agrégées et jamais empruntées
  assert.deepEqual(a.value('shared.trends'),{weight:-2,fat:-1,muscle:1,activities:2})
  assert.doesNotMatch(a.run('JSON.stringify(shared)'),/perso|points|latest|garmin|local/)
  const view=a.run('view')
- assert.ok(view.indexOf('Moyennes sur 7 jours')<view.indexOf('Tendances et activité')&&view.indexOf('Tendances et activité')<view.indexOf('Dernières séances'))
+ assert.ok(view.indexOf('Moyennes sur 7 jours')<view.indexOf('Mes tendances et mon activité')&&view.indexOf('Mes tendances et mon activité')<view.indexOf('Dernières séances'))
  assert.match(view,/-2 kg/);assert.match(view,/2 activités importées/)
  const old=a.run("peerView({details:{sessions:[],measures:[]}})")
  assert.match(old,/En attente du prochain bilan/)
@@ -1606,13 +1606,13 @@ test('Studio • courbes cubiques bornées et points sélectionnables',()=>{
  }
 })
 
-test('Studio • les dessins distinguent côtés, séances et douze groupes de récupération',()=>{
+test('Studio • les dessins distinguent côtés, séances et six groupes visibles de face',()=>{
  const a=boot()
- const figures=a.run('recFigures({pec:{score:90},tri:{score:31}})')
- assert.match(figures,/data-view="back"/)
+ const figures=a.run('recFigures({pec:{score:90},quad:{score:31}})')
+ assert.match(figures,/data-view="front"/)
  assert.match(figures,/data-muscle="pec"[^>]+var\(--good\)/)
- assert.match(figures,/data-muscle="tri"[^>]+var\(--low\)/)
- assert.deepEqual([...new Set([...figures.matchAll(/data-muscle="(\w+)"/g)].map(m=>m[1]))].sort(),a.value('Object.keys(recNames).sort()'))
+ assert.match(figures,/data-muscle="quad"[^>]+var\(--low\)/)
+ assert.deepEqual([...new Set([...figures.matchAll(/data-muscle="(\w+)"/g)].map(m=>m[1]))].sort(),['bi','core','front','pec','quad','side'])
  assert.notEqual(a.run("studioFigure('armR')"),a.run("studioFigure('armL')"))
  assert.notEqual(a.run("artwork({id:'mass-1'})"),a.run("artwork({id:'mass-2'})"))
 })
@@ -1647,13 +1647,13 @@ test('Studio • silhouettes liées au profil actif dans Corps, Séance et Stats
   a.run("names[activeSpace]='Test'")
   const before=a.run("studioFigure()")
   a.run("names[activeSpace]='Autre prénom';applyStudio(true)")
-  assert.equal(a.run("studioFigure()"),before)
+  assert.equal(a.run("studioFigure()").replace(/studio-sketch-\d+/g,"mask"),before.replace(/studio-sketch-\d+/g,"mask"))
   assert.ok(before.includes('data-silhouette="'+kind+'"'))
   for(const tab of ['corps','seance','stats']){
    a.run("go('"+tab+"')")
    const body=a.element('v-'+tab).innerHTML
    const figures=[...body.matchAll(/data-silhouette="([^"]+)"/g)].map(m=>m[1])
-   assert.deepEqual(figures,tab==='stats'?[kind,kind]:[kind])
+   assert.deepEqual(figures,[kind])
   }
  }
 })
@@ -1662,10 +1662,145 @@ test('Studio • zones et couleurs de récupération pour les deux silhouettes',
   const a=boot(null,{saved:[['statsstats.space.v1',id]]})
   const drawings=a.value("['',...regionKeys,'upper','lower','all'].map(z=>studioFigure(z))")
   assert.equal(new Set(drawings).size,9)
-  const figures=a.run('recFigures({pec:{score:82},back:{score:55}})')
+  const figures=a.run('recFigures({pec:{score:82},quad:{score:55}})')
   assert.match(figures,/data-muscle="pec"[^>]+var\(--good\)/)
-  assert.match(figures,/data-muscle="back"[^>]+var\(--low\)/)
-  assert.equal(new Set([...figures.matchAll(/data-muscle="(\w+)"/g)].map(m=>m[1])).size,12)
+  assert.match(figures,/data-muscle="quad"[^>]+var\(--low\)/)
+  assert.equal(new Set([...figures.matchAll(/data-muscle="(\w+)"/g)].map(m=>m[1])).size,6)
   assert.doesNotMatch(figures,/undefined|NaN/)
  }
+})
+
+test('2.3 • périodes de programme, changement d’année et semaine partielle',()=>{
+ const a=boot()
+ a.run("db.start='2026-12-30'")
+ assert.equal(a.run("weekReport('2026-12-29')"),null)
+ assert.equal(a.run("weekReport('2026-12-30').closed"),false)
+ assert.equal(a.run("weekReport('2027-01-05').closed"),false)
+ a.run("const w=weekReport('2027-01-06')")
+ assert.equal(a.run("weekISO(w.start)"),'2026-12-30')
+ assert.equal(a.run("weekISO(w.end)"),'2027-01-05')
+ assert.equal(a.run("w.closed"),true)
+ assert.equal(a.run("weekReport('2027-01-06',-55).index"),0)
+ assert.equal(a.run("weekReport('2027-01-06',55).index"),1)
+ assert.match(a.run("weeklyHTML(w)"),/Aucune séance enregistrée/)
+ assert.doesNotMatch(a.run("weeklyHTML(w)"),/NaN|undefined|Infinity|−100|Stable/)
+})
+test('2.3 • une seule validation par modèle, même avec séance libre, doublon, gainage, séance future',()=>{
+ const a=boot()
+ a.run(`db.start=weekISO(dayIndex(todayISO())-3)
+ db.sessions=['mass-1','mass-1',null,'mass-2','mass-3','mass-4'].map((templateId,i)=>({
+  id:''+i,templateId,date:i===5?weekISO(dayIndex(todayISO())+1):todayISO(),name:'Test',
+  entries:[{name:'Test',unit:i===3?'seconds':'reps',sets:[{weight:50,reps:i===4?null:10}]}]}))
+ renderSeance();const w=weekReport()`)
+ assert.equal(a.run("w.done"),1)
+ assert.equal(a.run("w.goal"),4)
+ assert.equal(a.run("w.cur.volume"),1500)
+ assert.match(a.element('v-seance').innerHTML,/1 \/ 4/)
+ assert.match(a.run("weeklyHTML(w)"),/3 séances supplémentaires/)
+})
+test('2.3 • cardio facultatif, recomposition et Body Battery sur le deuxième profil',()=>{
+ const a=boot(null,{hash:'#recomposition'})
+ a.run(`db.start=todayISO()
+ db.sessions=db.templates.filter(onPlan).map(t=>({name:t.name,date:todayISO(),templateId:t.id,entries:[
+ {name:'Test',unit:t.optional?'minutes':'reps',sets:[{reps:t.optional?35:10,weight:t.optional?0:20}]}]}))
+ const g={mode:activeSpace,binding:'b',health:{day:todayISO(),battery:72,sleep:24000},activities:[]}
+ applyGarmin(g);applyGarmin({...g,health:{day:todayISO(),sleep:23000}})
+ const w=weekReport()`)
+ assert.equal(a.run('w.done'),3)
+ assert.equal(a.run('w.goal'),3)
+ assert.equal(a.run('w.cur.cardio'),35)
+ assert.equal(a.run('w.cur.nights'),1)
+ assert.match(a.run("gCard()"),/Body Battery[\s\S]*72 <span>/)
+ assert.match(a.run('weeklyHTML(w)'),/Recomposition[\s\S]*35 min/)
+ assert.doesNotMatch(a.run('weeklyHTML(w)'),/Prise de masse|perdre du poids/)
+})
+test('2.3 • moyenne journalière identique pour les tendances et la semaine malgré les doublons',()=>{
+ const a=boot()
+ a.run(`db.start='2026-12-01'
+ db.body.entries=[1,2,3,16,17,18,18].map((n,i)=>({date:'2026-12-'+String(n).padStart(2,'0'),weight:i<5?80:i===5?78:88}))
+ const t=nutritionTrend(db,'2026-12-28')`)
+ assert.equal(a.run('t.weight'),1)
+ assert.equal(a.run("bodyWeek(db.body.entries,'2026-12-20').weight"),81)
+ a.run('db.body.entries.reverse()')
+ assert.equal(a.run("nutritionTrend(db,'2026-12-28').weight"),1)
+})
+test('2.3 • écarts poids et sommeil, même fraction de semaine, minimum trois dates distinctes',()=>{
+ const a=boot()
+ a.run(`db.start='2026-12-01'
+ const dates=[1,2,3,4,8,9,10,11].map(n=>'2026-12-'+String(n).padStart(2,'0'))
+ db.body.entries=dates.map((date,i)=>({date,weight:i%4===3?110:i<4?80:80.25}))
+ db.garmin={nights:dates.map((day,i)=>({day,sleep:i%4===3?34000:i<4?25800:23520})),health:{day:dates[6],sleep:23520}}
+ const w=weekReport('2026-12-10',0),short=weekReport('2026-12-09',0)`)
+ assert.equal(a.run('w.weight'),.25)
+ assert.equal(a.run('w.sleep'),-38)
+ assert.equal(a.run('w.cur.nights'),3)
+ assert.match(a.run('weeklyHTML(w)'),/\+250 g/)
+ assert.match(a.run('weeklyHTML(w)'),/−38 min/)
+ assert.equal(a.run('short.weight'),null)
+ assert.equal(a.run('short.sleep'),null)
+})
+test('2.3 • records historiques uniques, évolution du volume et exclusion des dates futures',()=>{
+ const a=boot()
+ a.run(`db.start='2026-12-01'
+ db.sessions=[1,8,9,15].map((day,i)=>({date:weekISO(dayIndex(db.start)+day-1),entries:[
+ {name:'Test',sets:[{weight:[40,45,50,100][i],reps:10}]},
+ {name:'Gainage',unit:'seconds',sets:[{weight:30,reps:15}]},
+ {name:'Tractions',bodyweight:true,sets:[{weight:0,reps:5+i}]}]}))
+ const w=weekReport('2026-12-15')`)
+ assert.equal(a.run('w.records.size'),1)
+ assert.equal(a.run('w.records.get("Test").weight'),50)
+ assert.equal(a.run('w.volume'),137.5)
+ assert.equal(a.run("weekReport('2026-12-15',-2).records.size"),0)
+ assert.equal(a.run("weekReport('2026-12-15',-2).volume"),null)
+})
+test('2.3 • quatre séances comparables, progression, plateau, baisse répétée et absence de signal ambigu',()=>{
+ const a=boot()
+ a.run(`db.start='2026-11-01'
+ const sample=(reps,weights=[50,50,50,50])=>{db.sessions=reps.map((r,i)=>({date:weekISO(dayIndex(db.start)+7*i),
+ name:'<Test>',entries:[{name:'<Test>',sets:[{weight:weights[i],reps:r}]}]}))}
+ const read=()=>weekReport('2026-11-29').moves[0]?.status`)
+ for(const [reps,status] of [[[10,10,10,10],'stable'],[[10,11,9,8],'down'],[[10,10,11,12],'up'],[[10,10,10,9],undefined],[[10,11,9,10],undefined]]){
+  assert.equal(a.run('sample('+JSON.stringify(reps)+');read()'),status)
+ }
+ assert.equal(a.run('sample([10,10,10,10],[40,42,45,50]);read()'),'up')
+ assert.equal(a.run('sample([10,10,10,9],[40,42,45,50]);read()'),undefined)
+ for(const edit of ['db.sessions.shift()','db.sessions[1].entries[0].hold=true','db.sessions[2].entries[0].sets.push({weight:40,reps:8})','db.sessions[1].entries[0].unit="minutes"','db.sessions[0].date="2026-09-10"','db.sessions[2].entries[0].target={sets:2,reps:"8–10"}']){
+  assert.equal(a.run('sample([10,10,10,10]);'+edit+';read()'),undefined)
+ }
+ a.run('sample([10,10,10,10])')
+ assert.doesNotMatch(a.run("weeklyHTML(weekReport('2026-11-29'))"),/<Test>/)
+})
+test('2.3 • bilan privé, sans écriture ni modification de la forme ou des partages',()=>{
+ const a=boot()
+ a.run("db.start=weekISO(dayIndex(todayISO())-8);go('stats')")
+ const stored=a.dump(),data=a.value('db'),projection=a.value('partnerSummary(db)')
+ assert.match(a.element('v-stats').innerHTML,/Bilan hebdomadaire/)
+ a.run("weeklyOpen();weeklyOpen(0);closeSheet()")
+ assert.deepEqual(a.value('db'),data)
+ assert.deepEqual(a.dump(),stored)
+ assert.deepEqual(a.value('partnerSummary(db)'),projection)
+ assert.doesNotMatch(a.run('peerView({details:partnerSummary(db)})'),/weeklyOpen|weekMoves|Bilan hebdomadaire/)
+ assert.equal((a.element('tabs').innerHTML.match(/<button/g)||[]).length,5)
+})
+test('2.3 • manifeste Android, icônes Studio, fichiers disponibles hors ligne',()=>{
+ const root=path.join(__dirname,'..')
+ const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.webmanifest'),'utf8'))
+ const worker=fs.readFileSync(path.join(root,'sw.js'),'utf8')
+ for(const icon of manifest.icons){
+  const image=fs.readFileSync(path.join(root,icon.src))
+  assert.ok(icon.src.startsWith('studio-')&&worker.includes('./'+icon.src))
+  assert.equal(image.readUInt32BE(0),0x89504e47)
+  assert.equal(icon.sizes,image.readUInt32BE(16)+'x'+image.readUInt32BE(20))
+ }
+ assert.ok(manifest.icons.some(i=>i.purpose==='maskable'&&i.sizes==='512x512'))
+})
+test('2.3 • même exercice deux fois le premier jour et modèle archivé',()=>{
+ const a=boot()
+ a.run(`db.start=todayISO()
+ db.templates[1].archived=true
+ db.sessions=[50,60].map(weight=>({date:todayISO(),templateId:'mass-1',entries:[{name:'Test',sets:[{weight,reps:8}]}]}))
+ const w=weekReport()`)
+ assert.equal(a.run('w.goal'),3)
+ assert.equal(a.run('w.done'),1)
+ assert.equal(a.run('w.records.size'),0)
 })

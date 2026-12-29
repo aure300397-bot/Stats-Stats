@@ -2,6 +2,21 @@
 
 Application mobile autonome de musculation et nutrition. [Ouvrir la version GitHub Pages](https://aure300397-bot.github.io/Stats-Stats/).
 
+## v2.3 · Bilan hebdomadaire
+
+Dans **Stats → Moyennes sur 7 jours**, touche **Bilan hebdomadaire**. L’entrée apparaît au démarrage du programme. Elle ouvre la dernière semaine terminée, ou la première semaine en cours. Les flèches permettent de parcourir les semaines depuis la date de départ, y compris au-delà de onze semaines. En mode manuel, les dates remplacent le numéro du cycle. Les moyennes affichées au-dessus restent glissantes sur sept jours.
+
+Le bilan est recalculé localement pour le profil actif. Il ne modifie ni le journal, ni la forme, ni les charges. Il ne fait pas partie des données envoyées à l’observateur. Il utilise les séances, les mesures et les nuits encore disponibles. Une correction du journal, une nouvelle synchronisation ou un changement du programme actif peut donc modifier les bilans antérieurs.
+
+- Une séance prévue est validée une seule fois par semaine pour chaque modèle actif obligatoire avec au moins une série en répétitions. Les séances supplémentaires restent dans le journal et dans le volume. Les dates colorées indiquent toutes les séances enregistrées.
+- Le volume additionne les charges saisies multipliées par les répétitions. Il exclut les durées. Le cardio en minutes est affiché séparément. Le volume évolue aussi avec le nombre de séances et le choix des mouvements.
+- Chaque mouvement avec charge peut compter pour un record par semaine si son meilleur 1RM estimé dépasse son record antérieur. Sa première date sert de référence. Les mouvements au poids du corps et les exercices identifiés comme assistés sont exclus.
+- **Sur 4 séances** retient les exercices pratiqués sur la période avec quatre dates comparables, une charge uniforme par séance, un nombre de séries et une cible identiques. Une interruption de plus de 21 jours, une série manquante ou un maintien volontaire exclut la comparaison. À charge identique, quatre totaux égaux donnent « Stable ». Une baisse exige deux totaux consécutifs inférieurs aux deux premiers. Pour progresser, il faut plus de répétitions à charge égale ou une charge supérieure sans perdre de répétitions entre la première et la dernière séance. Le détail reste replié et les cas ambigus sont omis.
+- Pour chaque indicateur corporel, les doubles pesées sont moyennées par date, y compris dans les tendances sur 14 jours. Un écart hebdomadaire exige au moins trois dates par période, ou trois nuits pour le sommeil. Une semaine incomplète est comparée aux mêmes jours de la précédente. Le profil de recomposition met en avant la masse grasse et les performances sans fixer de cible de poids.
+- Le conseil est une règle de lecture des observations. Une diminution du sommeil moyen d’au moins 30 minutes passe avant les variations d’exercice. Aucun lien de causalité n’est déduit. Les seuils de comparaison sont des choix d’affichage.
+
+Le cache hors ligne passe à `stats-stats-v2.3-weekly`. Aucun changement de schéma, de service externe ou de consentement. Tests avec `node --test tests/*.cjs`.
+
 ## v2.1 · Croquis vivant et tableau de bord
 Les cartes des profils se trouvent dans Stats. Le partenaire peut partager séparément son score de forme et ses indicateurs Garmin depuis Réglages → Compte et synchronisation. Le chargement indique le service en cours.
 

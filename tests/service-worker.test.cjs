@@ -45,7 +45,7 @@ const request=url=>({url:new URL(url,base).href,method:'GET',mode:'navigate'});
 
 test('installation : copie hors ligne et attente sans activation forcée',async()=>{
   const sw=boot();await sw.dispatch('install');
-  assert.equal(sw.requests.length,7);
+  assert.equal(sw.requests.length,9);
   assert.ok(sw.requests.every(r=>r.cache==='reload'));
   assert.equal(sw.counts().skips,0);
   await sw.dispatch('message',{data:{type:'SKIP_WAITING'}});

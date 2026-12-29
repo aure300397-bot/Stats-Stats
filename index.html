@@ -742,6 +742,51 @@ nav.tabs button.on svg{color:var(--button);background:var(--blue)}
 .hero .focus{display:grid;grid-template-columns:minmax(0,1fr)}
 .hero .focus>span{grid-area:1/1}
 .hero .focus [aria-hidden]{visibility:hidden;pointer-events:none}
+
+/* Studio · bilan de la semaine */
+.weeklyLink{width:100%;display:flex;align-items:center;text-align:left;gap:12px;border-top:1px solid var(--border);padding:14px 0 0;margin-top:18px;font-size:15px;line-height:1.35}
+.weeklyLink>span:first-child{width:38px;height:38px;display:grid;place-items:center;flex:none;border-radius:13px;color:var(--accent);background:#ffffff12}
+.weeklyLink>span+span{flex:1}
+.weeklyLink small,.weekly small{display:block;color:var(--muted);font-size:12px;line-height:1.45;margin-top:3px}
+.weeklyLink>svg{color:var(--accent);flex:none}
+.weekly{max-width:520px;margin:auto;padding-bottom:10px;font-size:14px;overflow-wrap:anywhere;line-height:1.45}
+.weekly .kicker{padding-right:34px}
+.weekly h2{margin:5px 0 10px;letter-spacing:-.04em}
+.weekNav,.weekStrip>div,.weekly summary,.weekRecords>div,.weekMoves>div{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.weekNav{font-size:14px;margin-bottom:12px;text-align:center}
+.weekNav button{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--surface-2);color:var(--accent)}
+.weekNav button:first-child svg{transform:rotate(180deg)}
+.weekNav button:disabled{opacity:.35;cursor:default}
+.weekStrip{background:var(--paper);color:#fff7fa;border-radius:16px;padding:15px 16px}
+.weekStrip strong{display:block;font-size:17px;letter-spacing:-.4px}
+.weekStrip small{color:#f1d8e6}
+.weekStrip>div{margin-top:12px;gap:2px}
+.weekStrip span{color:#e8cedb;font-size:11px;text-align:center;flex:1}
+.weekStrip span b{display:grid;place-items:center;aspect-ratio:1;width:min(100%,34px);border-radius:50%;margin:4px auto 0;color:white;background:#ffffff0b;font-size:14px}
+.weekStrip .trained b{background:#ffcee3;color:var(--paper)}
+.weekStrip .future b{background:none;color:#bfa5b2}
+.weekAdvice{margin:16px 0 12px;line-height:1.5}
+.weekAdvice b{display:block;color:var(--accent);margin-bottom:4px}
+.weekAdvice div{font-weight:650;margin-bottom:3px}.weekAdvice p{margin:8px 0 0}.weekAdvice p b{display:inline;margin-right:5px}
+.weekly summary{padding:9px 0;list-style:none;cursor:pointer;min-height:46px;font-weight:650}
+.weekly summary::-webkit-details-marker{display:none}
+.weekly summary svg{flex:none}
+.weekly details[open] summary svg{transform:rotate(90deg)}
+.weekRecords{border-top:1px solid var(--border)}
+.weekRecords>div{padding-bottom:10px;font-size:13px}
+.weekRecords b{white-space:nowrap}
+.weeklyMetrics{border-block:1px solid var(--border);padding:6px 0;margin:0 0 8px}
+.weeklyMetrics>div{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.95fr);align-items:center;gap:4px;padding:7px 0;font-size:13px}
+.weeklyMetrics span{color:var(--muted)}
+.weeklyMetrics b,.weekly em{text-align:right}
+.weekly em{font-size:13px;font-style:normal;color:var(--accent);font-weight:600}
+.weekMoves{margin-top:15px;border-radius:14px;background:var(--surface-2);padding:0 12px}
+.weekMoves summary span{margin-left:auto;font-size:12px;color:var(--accent)}
+.weekMoves>div{flex-wrap:wrap;border-top:1px solid var(--border);padding:10px 0;gap:3px}
+.weekMoves small{width:100%}.weekMoves>small{padding-bottom:12px}
+.weekMoves .wk-up{color:var(--good)}.weekMoves .wk-down,.weekMoves .wk-stable{color:var(--medium)}
+@media(max-width:360px){.weeklyMetrics>div,.weekly em{font-size:12px}.weekStrip{padding:12px}.weekNav{font-size:13px}}
+
 </style>
 <!--
 Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
@@ -1322,6 +1367,17 @@ function recentBodyDay(date,asOf=todayISO()){
  const age=dayIndex(asOf)-dayIndex(date)
  return age>=0&&age<7
 }
+function dailyMeans(rows,read){
+ const days=new Map()
+ for(const row of rows){
+  const value=read(row)
+  if(!Number.isFinite(value))continue
+  const bucket=days.get(row.date)||{sum:0,count:0}
+  bucket.sum+=value;bucket.count++
+  days.set(row.date,bucket)
+ }
+ return Array.from(days.values(),d=>d.sum/d.count)
+}
 function bodyWeek(entries,asOf=todayISO()){
  const days=new Map()
  for(const e of entries){
@@ -1330,7 +1386,8 @@ function bodyWeek(entries,asOf=todayISO()){
   days.get(e.date).push(e)
  }
  const mean=values=>values.length?values.reduce((a,b)=>a+b,0)/values.length:null
- const byDay=read=>Array.from(days.values(),rows=>mean(rows.map(read).filter(Number.isFinite))).filter(Number.isFinite)
+ const weekRows=Array.from(days.values()).flat()
+ const byDay=read=>dailyMeans(weekRows,read)
  const latest=[...days.keys()].sort().reverse().flatMap(date=>days.get(date).slice().reverse()).find(e=>Number.isFinite(e.muscle))
  const muscleUnit=bodyUnit(latest,'muscle')
  const avg={asOf,muscleUnit,counts:{}}
@@ -1357,11 +1414,11 @@ function weekStats(data){
  const imc=Number.isFinite(weight)&&Number.isFinite(h)&&h>0?Math.round(weight*1e5/(h*h))/10:null
  return {asOf,weight,imc,muscle,muscleUnit,fat,days:counts.weight}
 }
-function weekCard(w){
+function weekCard(w,footer=''){
  const metrics=[['Poids','weight',' kg'],['IMC','imc',''],['Muscle','muscle',w.muscleUnit==='kg'?' kg':' %'],['Masse grasse','fat',' %']]
  return `<section class="card peerWeek"><h2>Moyennes sur 7 jours</h2>
  ${w.asOf!==todayISO()?'<small>Bilan du '+esc(w.asOf?fmtDate(w.asOf):'—')+' · En attente de synchronisation</small>':''}
- ${gMetrics(metrics.map(([label,k,u])=>[label,Number.isFinite(w[k])?human(w[k])+u:'—']))}</section>`
+ ${gMetrics(metrics.map(([label,k,u])=>[label,Number.isFinite(w[k])?human(w[k])+u:'—']))}${footer}</section>`
 }
 function lastSessionsCard(sessions){
  const workload=e=>e.sets.map(v=>(v.weight?human(v.weight)+' kg × ':'')+human(v.reps)+(entryUnit(e)==='minutes'?' min':entryUnit(e)==='seconds'?' s':'')).join(' · ')
@@ -1713,7 +1770,7 @@ function foodList(){
 function nutritionTrend(data=db,today=todayISO()){
  const end=dayIndex(today),rows=(data.body?.entries||[]).filter(r=>dayIndex(r.date)<=end&&dayIndex(r.date)>end-28);
  const metric=get=>{
-  const sample=(start,finish)=>Object.values(Object.fromEntries(rows.filter(r=>dayIndex(r.date)>end-start&&dayIndex(r.date)<=end-finish&&Number.isFinite(get(r))).map(r=>[r.date,get(r)])));
+  const sample=(start,finish)=>dailyMeans(rows.filter(r=>dayIndex(r.date)>end-start&&dayIndex(r.date)<=end-finish),get);
   const recent=sample(14,0),prior=sample(28,14);
   const mean=v=>v.reduce((a,b)=>a+b,0)/v.length;
   return recent.length>=3&&prior.length>=3?Math.round((mean(recent)-mean(prior))*10)/10:null
@@ -2034,7 +2091,7 @@ function applyStudio(night,persist=true){
 }
 applyStudio(studioNight,false)
 function settings(){
- openSheet(`<h2>Réglages <small class="muted small">v2.2 · Studio</small></h2>
+ openSheet(`<h2>Réglages <small class="muted small">v2.3 · Studio</small></h2>
  <label class="recToggle nightToggle">Mode nuit<input type="checkbox" role="switch" ${studioNight?'checked':''} onchange="applyStudio(this.checked)"></label>
  ${profilePanel()}${cloudLink()}
  <div class="eyebrow">Connexions</div>
@@ -2207,8 +2264,8 @@ function renderSeance(){
  const next=list.indexOf(core[(core.findIndex(t=>t.id===last?.templateId)+1)%Math.max(1,core.length)]||list[0]);
  const chosen=list.find(t=>t.id===state.pick)||list[next];
  const startDay=cycleStart();
- const log=recent.filter(s=>dayIndex(s.date)>=startDay&&dayIndex(s.date)<startDay+7);
- const count=recomp?core.filter(t=>log.some(s=>s.templateId===t.id&&s.entries.some(e=>entryUnit(e)==='reps'&&e.sets.some(v=>v.reps>0)))).length:log.length;
+ const log=weekLog(recent,startDay,dayIndex(todayISO()));
+ const completed=completedPlan(core,log),count=completed.size;
  const hero=chosen?`<article class="hero">
    ${artwork(chosen)}
    <div class="story"><div class="kicker"><i></i>${chosen===list[next]?(todayISO()<db.start?'Départ le '+fmtDate(db.start):'Prochaine séance'):'Séance au choix'}</div>
@@ -2216,15 +2273,15 @@ function renderSeance(){
    <div class="facts">${icon('seance',17)} ${chosen.exercises.length} ${chosen.optional?'phases':'exercices'} <span></span>${recomp?icon('clock',15)+' '+esc(chosen.duration):icon('layers',15)+' '+stageCount(chosen)+' séries'}</div>
    <button class="launch" onclick="startSession('${chosen.id}')">${icon('play',16)} Démarrer</button></div>
  </article>
- <div class="pickers">${list.map((t,i)=>`<button aria-pressed="${t===chosen}" onclick="state.pick='${t.id}';renderSeance()"><small>${t.optional?'Option':String(i+1).padStart(2,'0')} ${log.some(s=>s.templateId===t.id)?'✓':''}</small>${esc(t.name)}</button>`).join('')}</div>`:'';
+ <div class="pickers">${list.map((t,i)=>`<button aria-pressed="${t===chosen}" onclick="state.pick='${t.id}';renderSeance()"><small>${t.optional?'Option':String(i+1).padStart(2,'0')} ${(t.optional?log.some(s=>s.templateId===t.id):completed.has(t.id))?'✓':''}</small>${esc(t.name)}</button>`).join('')}</div>`:'';
  el.innerHTML=`<div class="row between homehead"><div class="ttl">Entraînement</div>${weekBadge()}</div>
  <div class="board"><div><button id="syncWarning" class="link" onclick="cloudPanel()" ${linked()&&(cloud.error||cloud.conflict)?'':'hidden'}>${cloud.conflict?'Deux copies à vérifier · Ouvrir':'Synchro en attente · Détails'}</button>${hero}
  <div class="row between caption"><h2>Au programme</h2><button class="link" onclick="go('prog')">Modifier ${icon('more',15)}</button></div>
  ${chosen?`<div class="panel">${exerciseRows(chosen)}</div>`:''}
  ${others.map(t=>`<button class="recent" onclick="startSession('${escAttr(t.id)}')"><div><b>${esc(t.name)}</b><small>${esc(templateSummary(t))}</small></div>${icon('play',16)}</button>`).join('')}
  <button class="btn ghost free" onclick="startSession(null)">${icon('plus',17)} Séance libre</button></div>
- <div class="side"><div class="card"><div class="row between"><h2>${recomp?'Musculation':'Cette semaine'}</h2><b class="blue">${count} / ${recomp?3:4}</b></div>
- <div class="bars">${(recomp?[0,1,2]:[0,1,2,3]).map(i=>`<i class="${i<count?'hit':''}"></i>`).join('')}</div>
+ <div class="side"><div class="card"><div class="row between"><h2>${recomp?'Musculation':'Cette semaine'}</h2><b class="blue">${count} / ${core.length}</b></div>
+ <div class="bars">${core.map((_,i)=>`<i class="${i<count?'hit':''}"></i>`).join('')}</div>
  <small>${recomp?'Du':log.reduce((a,s)=>a+s.entries.reduce((b,e)=>b+e.sets.filter(x=>x.reps>0).length,0),0)+' séries · du'} ${fmtDate(new Date(startDay*86400000).toISOString().slice(0,10)).slice(0,5)} au ${fmtDate(new Date((startDay+6)*86400000).toISOString().slice(0,10)).slice(0,5)}</small>${recomp?recompOverview(log):''}</div>
  <button class="fuel" onclick="go('nutrition')">${icon('nutrition')}<div><b>Nutrition</b><small>Collations, repas et menus types</small></div>${icon('arrow')}</button>
  <div class="row between caption"><h2>Historique</h2><span class="muted small">${recent.length} séance${recent.length===1?'':'s'}</span></div>
@@ -2834,13 +2891,213 @@ function deleteTemplate(id){if(!confirm('Supprimer cette séance type ? (l\'hist
 /* ============================================================
    VUE STATS / PROGRESSION
    ============================================================ */
+// Bilan privé, calculé à la demande à partir du journal ouvert.
+function weekLog(sessions,start,until){
+ return sessions.filter(s=>{
+  const d=dayIndex(s.date)
+  return d>=start&&d<start+7&&d<=until&&s.entries.some(e=>e.sets.some(v=>v.reps>0))
+ })
+}
+function completedPlan(core,log){
+ const done=new Set(log.filter(s=>s.entries.some(e=>entryUnit(e)==='reps'&&e.sets.some(v=>v.reps>0))).map(s=>s.templateId))
+ return new Set(core.filter(t=>done.has(t.id)).map(t=>t.id))
+}
+function weekISO(day){return new Date(day*86400000).toISOString().slice(0,10)}
+function weekWindow(today,offset){
+ const origin=dayIndex(db.start),now=dayIndex(today)
+ if(!Number.isFinite(origin)||now<origin)return null
+ const current=Math.floor((now-origin)/7)
+ const index=Number.isInteger(offset)?Math.max(0,Math.min(current,current+offset)):Math.max(0,current-1)
+ const start=origin+index*7,end=Math.min(start+6,now)
+ return {start,end,offset:index-current,index,closed:index<current}
+}
+function weekSample(start,end){
+ const log=weekLog(db.sessions,start,end)
+ const body=bodyWeek(db.body.entries.filter(e=>dayIndex(e.date)>=start),weekISO(end))
+ const nights=recNights(db.garmin,db.garmin?.health).filter(n=>dayIndex(n.day)>=start&&dayIndex(n.day)<=end&&n.sleep>0)
+ const sleep=nights.length?nights.reduce((n,x)=>n+x.sleep,0)/nights.length:null
+ const entries=log.flatMap(s=>s.entries)
+ const volume=entries.reduce((v,e)=>v+exVolume(e.sets,entryUnit(e)),0)
+ const cardio=entries.filter(e=>entryUnit(e)==='minutes').reduce((n,e)=>n+e.sets.reduce((sum,v)=>sum+(v.reps||0),0),0)
+ return {log,volume,cardio,body,sleep,nights:nights.length}
+}
+// Comparer les répétitions sur un nombre constant de séries à charge uniforme.
+// Les variantes, séries mixtes, pauses et maintiens volontaires interrompent la comparaison.
+function fourSessions(rows){
+ if(rows.length<4)return null
+ const four=rows.slice(-4),first=four[0],last=four[3]
+ if(four.some((r,i)=>!r.valid||r.key!==first.key||(i&&r.day-four[i-1].day>21)))return null
+ const sameWeight=four.every(r=>r.weight===first.weight)
+ const reps=last.reps-first.reps,kg=last.weight-first.weight
+ let status,change
+ if(sameWeight&&four.every(r=>r.reps===first.reps)){
+  status='stable';change='Stable'
+ }else if(sameWeight&&reps<0&&Math.max(four[2].reps,last.reps)<Math.min(first.reps,four[1].reps)){
+  status='down';change='−'+Math.abs(reps)+' rép.'
+ }else if((sameWeight&&reps>0)||(kg>0&&reps>=0)){
+  status='up';change=kg?'+'+human(kg)+' kg':'+'+reps+' rép.'
+ }else return null
+ return {status,change,four}
+}
+function weekExercises(start,end){
+ const history=new Map(),best=new Map(),records=new Map(),metadata=new Map()
+ const sessions=db.sessions.filter(s=>dayIndex(s.date)<=end).sort((a,b)=>a.date.localeCompare(b.date)||(a.startedAt||0)-(b.startedAt||0))
+ for(const s of sessions){
+  const day=dayIndex(s.date)
+  for(const e of s.entries){
+   const sets=e.sets.filter(v=>v.reps>0)
+   if(!sets.length)continue
+   const name=e.name,count=sets.length,weight=sets[0].weight??0
+   if(!metadata.has(name))metadata.set(name,exerciseMeta(name))
+   const meta=metadata.get(name),bw=e.bodyweight??meta.bodyweight??false
+   const reps=sets.reduce((n,v)=>n+v.reps,0)
+   const strength=(e.unit||e.target?.unit||meta.unit||'reps')==='reps'&&!/assist[ée]/i.test(name)
+   if(strength&&!bw){
+    const top=bestSet(sets),before=best.get(name)
+    if(top&&top.e>(before?.score||0)){
+     // Comme à l’enregistrement, la première date établit la référence.
+     if(day>=start&&before&&day>before.first)records.set(name,top)
+     best.set(name,{first:before?.first??day,score:top.e})
+    }
+   }
+   if(day<start-3*21)continue
+   if(!history.has(name))history.set(name,[])
+   const rows=history.get(name)
+   if(rows.at(-1)?.day===day){rows.at(-1).valid=false;continue}
+   const valid=strength&&!e.hold&&(bw||weight>0)&&sets.every(v=>(v.weight??0)===weight)&&(!e.target?.sets||count>=e.target.sets)
+   const key=JSON.stringify([bw,count,e.target?.reps||'',e.target?.sets||0])
+   rows.push({day,weight,reps,count,key,valid})
+  }
+ }
+ const moves=[]
+ for(const [name,rows] of history){
+  if(rows.at(-1).day<start)continue
+  const result=fourSessions(rows)
+  if(result)moves.push({name,...result})
+ }
+ return {records,moves}
+}
+function weekReport(today=todayISO(),offset){
+ const w=weekWindow(today,offset)
+ if(!w)return null
+ const {start,end}=w,cur=weekSample(start,end),prev=weekSample(start-7,end-7)
+ const core=db.templates.filter(t=>onPlan(t)&&!t.optional&&!t.archived)
+ const done=completedPlan(core,cur.log).size
+ const {records,moves}=weekExercises(start,end)
+ const delta=k=>cur.body.counts[k]>=3&&prev.body.counts[k]>=3?cur.body[k]-prev.body[k]:null
+ const sleep=cur.nights>=3&&prev.nights>=3?Math.round((cur.sleep-prev.sleep)/60):null
+ const volume=cur.volume&&prev.volume?Math.round(1000*(cur.volume/prev.volume-1))/10:null
+ return {...w,cur,goal:core.length,done,records,moves,sleep,volume,weight:delta('weight'),fat:delta('fat')}
+}
+function weekRange(w){
+ const first=weekISO(w.start),last=weekISO(w.start+6)
+ const date=(iso,year)=>new Date(iso+'T12:00:00Z').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:year?'numeric':undefined,timeZone:'UTC'})
+ return date(first,first.slice(0,4)!==last.slice(0,4))+' – '+date(last,true)
+}
+function weekCaption(w){
+ const n=w.records.size
+ if(!w.cur.log.length)return 'Aucune séance enregistrée'
+ const line=w.goal?w.done+'/'+w.goal+' séances':w.cur.log.length+' séance'+(w.cur.log.length>1?'s':'')
+ return line+(n?' · '+n+' record'+(n>1?'s':''):'')
+}
+function weeklyButton(){
+ const w=weekReport()
+ if(!w)return ''
+ return `<button class="weeklyLink" onclick="weeklyOpen()" aria-controls="sheet">
+ <span>${icon('prog',21)}</span><span><b>${w.closed?'Bilan hebdomadaire':'Semaine en cours'}</b>
+ <small>${fmtShort(weekISO(w.start))} – ${fmtShort(weekISO(w.start+6))} · ${weekCaption(w)}</small></span>${icon('more',18)}</button>`
+}
+function weekPriority(w){
+ const down=w.moves.find(m=>m.status==='down'),stable=w.moves.find(m=>m.status==='stable')
+ if(!w.cur.log.length)return w.closed?'À la reprise, note ta première séance pour retrouver un point de comparaison.':'Le bilan se complète à chaque séance enregistrée.'
+ if(w.sleep!=null&&w.sleep<=-30)return 'Tu as dormi '+Math.abs(w.sleep)+' min de moins par nuit en moyenne. Observe ton énergie à la prochaine séance.'
+ if(down)return 'Sur « '+down.name+' », tu as fait moins de répétitions deux fois de suite. Vérifie le réglage et le temps de repos.'
+ if(stable)return 'Sur « '+stable.name+' », le résultat est identique depuis quatre séances. Observe si l’effort te paraît plus facile.'
+ if(w.goal&&w.done<w.goal)return 'Reprends avec la prochaine séance du programme, à ton rythme.'
+ return recomp?'Garde ton rythme et regarde si tes répétitions progressent à charge égale.':'Garde ce rythme et compare tes répétitions à charge égale à la prochaine séance.'
+}
+function weekMetrics(w){
+ const c=w.cur,rows=[]
+ const signed=(n,u)=>n==null?'':n===0?'Stable':(n>0?'+':'−')+human(Math.abs(n))+' '+u
+ const row=(label,value,delta='')=>rows.push(`<div><span>${label}</span><b>${value}</b><em>${delta}</em></div>`)
+ if(c.volume)row('Volume',human(Math.round(c.volume*10)/10)+' kg',signed(w.volume,'%'))
+ if(c.cardio)row('Cardio',human(c.cardio)+' min')
+ if(c.sleep)row('Sommeil · '+c.nights+' nuit'+(c.nights>1?'s':''),gDuration(c.sleep),signed(w.sleep,'min'))
+ const body=k=>{
+  const count=c.body.counts[k]
+  if(!count)return
+  const fat=k==='fat'
+  const delta=w[k]==null?null:fat?Math.round(w[k]*10)/10:Math.round(w[k]*1000)
+  row((fat?'Masse grasse':'Poids')+' · '+count+' j',human(Math.round(c.body[k]*100)/100)+(fat?' %':' kg'),signed(delta,fat?'pt':'g'))
+ }
+ if(recomp)body('fat')
+ body('weight')
+ if(!recomp)body('fat')
+ if(!rows.length)return ''
+ return `<div class="weeklyMetrics">${rows.join('')}</div>
+ <small>Écarts avec ${w.closed?'la semaine précédente':'les mêmes jours de la semaine précédente'}. Pour comparer les moyennes, il faut au moins trois jours ou nuits par période.</small>`
+}
+function weekMovements(w){
+ const flags=w.moves.filter(m=>m.status!=='up')
+ const row=m=>{
+  const last=m.four.at(-1),weighted=last.weight>0
+  const trail=m.four.map(r=>human(r.reps)).join(' → ')
+  const load=new Set(m.four.map(r=>r.weight)).size===1?(weighted?' à '+human(last.weight)+' kg':' au poids du corps'):''
+  return `<div><b>${esc(m.name)}</b><em class="wk-${m.status}">${esc(m.change)}</em>
+  <small>${last.count} série${last.count>1?'s':''}${load} · ${trail} rép. ${load?'':'<br>'+m.four.map(r=>human(r.weight)).join(' → ')+' kg'}</small></div>`
+ }
+ if(!w.moves.length)return ''
+ return `<details class="weekMoves"><summary>Sur 4 séances <span>${flags.length?flags.length+' à suivre':w.moves.length+' en progrès'}</span>${icon('more',16)}</summary>
+ ${[...flags,...w.moves.filter(m=>m.status==='up')].map(row).join('')}
+ <small>Chaque nombre correspond au total de répétitions d’une séance. Seuls les résultats comparables avec une tendance nette sont affichés.</small></details>`
+}
+function weeklyHTML(w){
+ const n=w.records.size,extra=w.cur.log.length-w.done
+ const days=Array.from({length:7},(_,i)=>{
+  const d=w.start+i,iso=weekISO(d),sessions=w.cur.log.filter(s=>s.date===iso)
+  const label=fmtShort(iso)+(sessions.length?' · '+sessions.map(s=>s.name).join(', '):'')
+  return `<span class="${sessions.length?'trained':d>w.end?'future':''}" aria-label="${esc(label)}" title="${esc(label)}">
+  ${['D','L','M','M','J','V','S'][new Date(d*86400000).getUTCDay()]}<b>${Number(iso.slice(-2))}</b></span>`
+ }).join('')
+ const records=n?`<details class="weekRecords"><summary>${n} record${n>1?'s':''} · 1RM estimé ${icon('more',15)}</summary>
+ ${Array.from(w.records,([name,s])=>`<div><span>${esc(name)}</span><b>${human(s.weight)} kg × ${s.reps}</b></div>`).join('')}</details>`:''
+ const title=w.closed?'Bilan de la semaine':'Semaine en cours'
+ const count=w.goal?`${w.done} / ${w.goal} séance${w.goal>1?'s prévues':' prévue'}`:'Séances enregistrées'
+ const best=[...w.records.keys()][0]||w.moves.find(m=>m.status==='up')?.name
+ const highlight=best?(n?'Nouveau record':'En progrès')+' · '+best:''
+ const focus=recomp?'fat':'weight'
+ const change=w[focus]
+ const value=change==null?null:Math.abs(recomp?Math.round(change*10)/10:Math.round(change*1000))
+ const unit=recomp?(value>1?' points':' point'):' g'
+ const trend=value==null?'':(recomp?'Masse grasse moyenne':'Poids moyen')+(value===0?' stable.':
+  ' en '+(change>0?'hausse':'baisse')+' de '+human(value)+unit+'.')
+ return `<article class="weekly" role="region" aria-label="Bilan hebdomadaire">
+ <div class="kicker">${esc(displayName(activeSpace))} · ${recomp?'Recomposition':'Prise de masse'}</div>
+ <h2>${title}${w.closed&&!db.manualWeek&&w.index<11?' '+(w.index+1):''}</h2>
+ <div class="weekNav">
+ <button aria-label="Semaine précédente" ${!w.index?'disabled':''} onclick="weeklyOpen(${w.offset-1})">${icon('more',17)}</button>
+ <b aria-live="polite">${weekRange(w)}</b>
+ <button aria-label="Semaine suivante" ${!w.offset?'disabled':''} onclick="weeklyOpen(${w.offset+1})">${icon('more',17)}</button></div>
+ <section class="weekStrip"><strong>${w.cur.log.length?count:'Aucune séance enregistrée'}</strong>
+ ${extra?'<small>'+extra+' séance'+(extra>1?'s supplémentaires':' supplémentaire')+'</small>':''}
+ <div>${days}</div></section>
+ <div class="weekAdvice">${highlight?'<div>'+esc(highlight)+'</div>':''}${trend&&w.cur.log.length?esc(trend):''}
+ <p><b>${w.closed?'Priorité':'À retenir'}</b> ${esc(weekPriority(w))}</p></div>
+ ${records}${weekMetrics(w)}${weekMovements(w)}
+ </article>`
+}
+function weeklyOpen(offset){
+ const w=weekReport(todayISO(),offset)
+ if(w)openSheet(weeklyHTML(w))
+}
+
 function renderStats(){
   const el=document.getElementById('v-stats');
   const names=allExerciseNames().filter(n=>exerciseHistory(n).length);
   let html=`<div class="seshead"><div><div class="ttl">Progression</div>
     <div class="dt">${esc(displayName(activeSpace))} · ${db.sessions.length} séance${db.sessions.length>1?'s':''}</div></div></div>`;
 
-  html+=profileSelector(true)+weekCard(weekStats(db))+recCard()+gCard()+nutritionContext()+lastSessionsCard(lastFive(db.sessions));
+  html+=profileSelector(true)+weekCard(weekStats(db),weeklyButton())+recCard()+gCard()+nutritionContext()+lastSessionsCard(lastFive(db.sessions));
   if(!names.length){
     html+=`<div class="card empty"><div class="big">${icon('stats',36)}</div><h3>Pas encore de données</h3>
       <p>Enregistre quelques séances et tes courbes de progression apparaîtront ici, exercice par exercice.</p></div>`;
