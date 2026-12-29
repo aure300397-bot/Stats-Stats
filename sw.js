@@ -1,5 +1,5 @@
 /* Stats Stats — cache hors ligne et mise à jour choisie par l’utilisateur. */
-const CACHE = 'stats-stats-v2.0-studio';
+const CACHE = 'stats-stats-v2.1-studio-sketch';
 const ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,8 @@ const ASSETS = [
   './studio-192.png',
   './studio-512.png',
   './studio-android.png',
-  './studio-touch.png'
+  './studio-touch.png',
+  './masculine.png','./feminine.png'
 ];
 
 self.addEventListener('install', e => {
@@ -16,7 +17,8 @@ self.addEventListener('install', e => {
     const legacyInstall = (await caches.keys()).includes('stats-stats-v1');
     // L’application doit être disponible hors ligne avant l’activation.
     await cache.add(new Request('./index.html', {cache: 'reload'}));
-    await Promise.all(ASSETS.filter(u => u !== './index.html').map(u =>
+    await Promise.all(['./masculine.png','./feminine.png'].map(u=>cache.add(new Request(u,{cache:'reload'}))));
+    await Promise.all(ASSETS.filter(u => u !== './index.html' && !['./masculine.png','./feminine.png'].includes(u)).map(u =>
       cache.add(new Request(u, {cache: 'reload'})).catch(() => {})));
     // Une mise à jour attend que la saisie en cours soit terminée.
     // L’ancienne app n’a pas de bouton : activer ce premier passage sans recharger sa page.

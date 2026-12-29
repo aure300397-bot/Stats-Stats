@@ -656,6 +656,58 @@ nav.tabs button.on svg{color:var(--button);background:var(--blue)}
 .recFigures{background:none;gap:1%}.recFigures svg{width:49%}.recBoard{grid-template-columns:43% 1fr}
 .scanner .mesh,.sessionScan .mesh{filter:none}
 .trend .chart .line{stroke-width:2}.trend .chart .dot{stroke:none}.trend .chart .chosen{fill:white;stroke:#c65187;stroke-width:2}
+
+/* Studio 2.1 · croquis éditorial et zones tactiles liées aux données existantes */
+.scanner{aspect-ratio:360/300}
+.scanner.regional{aspect-ratio:360/326}
+.scanner .studio-sketch{inset:2% 0;width:100%;height:96%;z-index:0;pointer-events:none}
+.sketch-base{opacity:.83}
+.sketch-hit{pointer-events:all;cursor:pointer;touch-action:manipulation}
+.sketch-marker circle:first-child{fill:#4b293d;fill-opacity:.82;stroke:#ead3df;stroke-width:1.6}
+.sketch-marker circle:last-child{fill:#ead3df}
+.sketch-marker.active circle:first-child{fill:#f4a8cc;stroke:#fff1f7;stroke-width:2.5;fill-opacity:1}
+.sketch-marker.active circle:last-child{fill:#fff4f8}
+#v-corps .readout{z-index:1;left:3.3%;width:26.3%;border:1px solid transparent;border-radius:12px;padding:7px 5px;text-align:left}
+#v-corps .readout.r-muscle,#v-corps .readout.r-fat,#v-corps .readout.r-armL,#v-corps .readout.r-legL{left:auto;right:3.3%;text-align:right}
+#v-corps .readout.r-muscle strong,#v-corps .readout.r-fat strong,#v-corps .readout.r-armL strong,#v-corps .readout.r-legL strong{margin-left:auto}
+#v-corps .readout[aria-pressed=true]{background:#ffffff10;border-color:#ffc0d476}
+#v-corps .readout[aria-pressed=true] span{color:#fff7fa}
+#v-corps .readout strong{font-size:clamp(17px,5.5cqw,30px)}
+#v-corps .readout span{font-size:clamp(10px,3.2cqw,16px)}
+.regional .r-armR,.regional .r-armL{top:29%}
+.regional .r-torso{top:48%}
+.regional .r-legR,.regional .r-legL{top:73%}
+.sessionScan .studio-sketch .sketch-base{opacity:.75}
+.anatomy .sketch-base{filter:brightness(.46) sepia(.28) saturate(.72);opacity:.66}
+:root[data-studio=night] .anatomy .sketch-base{filter:none;opacity:.76}
+.recFigures .studio-sketch{min-width:0}
+.sheet .recFigures .studio-sketch{width:44%;max-height:225px}
+
+.scanner .studio-sketch{width:44%;height:92%;inset:4% auto auto 28%;overflow:hidden}
+.studio-sketch{overflow:hidden;aspect-ratio:1/2}
+.recFigures .studio-sketch,.sheet .recFigures .studio-sketch{width:auto;height:160px;max-width:100%;max-height:160px}
+.sheet .recFigures .studio-sketch{height:300px;max-height:300px}
+.anatomy .sketch-base{filter:grayscale(.45) contrast(1.12);opacity:.88}
+.sketch-marker circle:first-child{stroke-width:2}
+#v-corps .scanner .readout{padding-inline:3px}
+#v-corps .scanner .readout span{font-size:clamp(9px,3cqw,15px)}
+.studioBoot{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#fff9f9;color:#47293a;font:600 14px/1.5 system-ui;text-align:center;padding:24px}
+.studioBoot[hidden]{display:none}
+.studioBoot img{width:80px;height:80px;border-radius:24px;box-shadow:0 10px 24px #47293a18}
+.studioBoot strong{font:800 24px/1.25 system-ui;letter-spacing:-1.3px;margin:12px 0 28px}
+.studioBoot i{display:block;width:182px;height:5px;border-radius:9px;overflow:hidden;background:#efdde6}
+.studioBoot i:after{content:'';display:block;width:45%;height:100%;border-radius:8px;background:linear-gradient(90deg,#ad5578,#795586);animation:studioWait 1.15s ease-in-out infinite alternate}
+.studioBoot span{margin-top:14px;font-size:13px;font-weight:500;max-width:290px}
+@keyframes studioWait{to{transform:translateX(122%)}}
+@media(prefers-reduced-motion:reduce){.studioBoot i:after{animation:none;width:100%}}
+:root[data-studio=night] .studioBoot{background:#1b121b;color:#fff3f7}
+
+.peerWeek .gMetrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:0}
+.peerWeek small{color:var(--muted)}
+.peerWeek h2,.recentStats h2,#peerView .card h2{margin:0 0 12px}
+#peerView .portrait h2{margin:3px 0}
+#peerView .recentStats{margin-bottom:18px}
+#v-stats .people{margin-bottom:14px}
 </style>
 <!--
 Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
@@ -753,7 +805,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
 </head>
-<body>
+<body><div id="studioBoot" class="studioBoot" role="status" aria-live="polite"><img src="studio-192.png" alt=""><strong>stats stats</strong><i></i><span>Ouverture du journal…</span></div>
 <header>
   <div class="brand"><img alt="" src="studio-192.png" width="42" height="42"><span>stats stats</span></div>
   <div class="h-date" id="hdate"></div>
@@ -782,6 +834,23 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <div class="toast" id="toast"></div>
 
 <script>
+const startupTasks=new Map([['boot','Ouverture du journal…']])
+let starting=true
+function startupStep(key,label){
+ if(!starting)return
+ if(label)startupTasks.set(key,label)
+ else startupTasks.delete(key)
+ const el=document.getElementById('studioBoot')
+ const msg=startupTasks.get('device')||startupTasks.get('cloud')||startupTasks.get('boot')
+ el.hidden=!msg
+ if(msg)el.querySelector('span').textContent=msg
+ else starting=false
+}
+function finishStartup(){startupTasks.clear();startupStep('boot')}
+window.addEventListener('pageshow',e=>{if(e.persisted)finishStartup()})
+window.addEventListener('error',finishStartup,{once:true})
+setTimeout(finishStartup,12000)
+
 /* ============================================================
    STATS, STATS — suivi musculation (stockage local et cloud facultatif)
    ============================================================ */
@@ -877,12 +946,12 @@ function saveNames(){
  }catch{return toast('Stockage indisponible sur ce téléphone.')}
  closeSheet();render();toast('Prénoms enregistrés')
 }
-function profileSelector(){
- return `<div class="people" role="group" aria-label="Changer de profil">${slots.map((id,i)=>{
+function profileSelector(stats=false){
+ return `<div class="people" role="group" aria-label="${stats?'Consulter les statistiques':'Changer de profil'}">${slots.map((id,i)=>{
   const current=id===activeSpace,remote=linked()&&!current
   const name=remote?String(cloud.peer?.name||'Partenaire'):displayName(id)
   const photo=current?db.photo:remote?cloud.peer?.photo:readLocal(journalKey(id))?.photo
-  return `<button class="person ${id}" aria-pressed="${current}" aria-label="${current?'Modifier':'Ouvrir'} ${esc(name)}" onclick="chooseSpace('${id}')">${avatar(photo,remote||names[id]?Array.from(name)[0]?.toUpperCase():i+1)}<span><b>${esc(name)}</b><small>${linked()?(current?'Mon profil':'Consultation'):(current?'Mon profil':'Ouvrir')}</small></span></button>`
+  return `<button class="person ${id}" aria-pressed="${current}" aria-label="${stats?'Consulter':current?'Modifier':'Ouvrir'} ${esc(name)}" onclick="${stats?'observeProfile':'chooseSpace'}('${id}')">${avatar(photo,remote||names[id]?Array.from(name)[0]?.toUpperCase():i+1)}<span><b>${esc(name)}</b><small>${linked()?(current?'Mon profil':'Consultation'):(current?'Mon profil':'Ouvrir')}</small></span></button>`
  }).join('')}</div>`
 }
 const localScope=recomp?'.recomp':'';
@@ -1048,7 +1117,7 @@ async function fingerprint(raw){
 }
 function markCloud(user,rev,hash,studioTrendDay=null){
  checkAccount(user)
- localStorage.setItem(syncKey,JSON.stringify({id:user.id,rev,hash,at:Date.now(),studioTrendDay}))
+ localStorage.setItem(syncKey,JSON.stringify({id:user.id,rev,hash,at:Date.now(),studioTrendDay,studioVersion:21}))
  cloud.conflict=null
 }
 function journalRaw(){
@@ -1110,7 +1179,7 @@ async function cloudExchange(user,manual,resolve){
  }
  checkAccount(user)
  if(raw!==journalRaw())throw Error('changed')
- if(action==='ok'&&base?.studioTrendDay!==todayISO()&&status.sharing===true)action='save'
+ if(action==='ok'&&(base?.studioTrendDay!==todayISO()||base?.studioVersion!==21)&&status.sharing===true)action='save'
  if(action==='read'){
   const remote=await rpc(user,'read')
   const digest=await fingerprint(remote.journal)
@@ -1134,6 +1203,7 @@ async function syncCloud(manual=false,resolve=null){
  if(!linked())return
  if(cloud.busy){cloud.again=true;return}
  cloud.busy=true;cloud.error=''
+ startupStep('cloud','Synchronisation du journal…')
  try{
   if(navigator.onLine===false)throw Error('network')
   const run=async()=>cloudExchange(await currentSession(),manual,resolve)
@@ -1141,6 +1211,7 @@ async function syncCloud(manual=false,resolve=null){
   else await run()
  }catch(e){resetPeer();cloud.error=cloudFailure(e)}
  finally{
+  startupStep('cloud')
   cloud.busy=false
   if(cloudVisible()&&!document.querySelector?.('#cloudPass:focus,#cloudEmail:focus'))cloudPanel()
   refreshCards()
@@ -1150,11 +1221,11 @@ async function syncCloud(manual=false,resolve=null){
 }
 async function shareCloud(enable){
  if(cloud.busy)return toast('Synchronisation en cours.')
- if(enable&&!confirm('Autoriser l’autre compte à consulter ton prénom, ta photo, tes cinq dernières séances avec leurs charges, tes moyennes corporelles sur sept jours, tes tendances corporelles et le nombre d’activités importées sur sept jours ?'))return
+ if(enable&&!confirm('Autoriser l’autre compte à consulter ton prénom, ta photo, tes cinq dernières séances avec leurs charges, tes moyennes sur sept jours (poids, IMC, muscle, masse grasse), tes tendances corporelles et le nombre d’activités importées sur sept jours ?'+(db.shareVitals21===true?' Le partage de ta forme et de tes mesures Garmin est également activé.':'')))return
  cloud.busy=true
  try{
   const u=await currentSession()
-  if(enable&&cloudBase()?.studioTrendDay!==todayISO()){
+  if(enable){
    // Ne pas réactiver le partage d’un ancien aperçu détaillé.
    const base=cloudBase(),raw=journalRaw()
    checkAccount(u)
@@ -1199,7 +1270,8 @@ function cloudPanel(){
  <button class="btn ghost" onclick="syncCloud(true,\'save\')">Garder ce téléphone</button></section>`:''}
  <button class="btn" onclick="syncCloud(true)">Synchroniser maintenant</button>
  <div class="eyebrow">Partage du profil</div>
- <p class="desc">L’autre compte peut consulter le prénom, la photo, les cinq dernières séances avec leurs charges, les moyennes corporelles sur sept jours, les tendances corporelles et le nombre d’activités importées sur sept jours si tu autorises le partage. Tu peux retirer cet accès à tout moment. Une copie déjà consultée peut avoir été conservée.</p>
+ ${cloud.sharing===true?`<button class="btn ghost" onclick="toggleVitals()">${db.shareVitals21===true?'Ne plus partager':'Partager'} ma forme et mes indicateurs Garmin</button><small>La modification prend effet après synchronisation. Les tracés et les activités détaillées restent privés.</small>`:''}
+ <p class="desc">L’autre compte peut consulter le prénom, la photo, les cinq dernières séances avec leurs charges, les moyennes du poids, de l’IMC, du muscle et de la masse grasse sur sept jours, les tendances corporelles et le nombre d’activités importées sur sept jours si tu autorises le partage. Tu peux retirer cet accès à tout moment. Une copie déjà consultée peut avoir été conservée.</p>
  ${cloud.sharing===true?'<button class="btn ghost" onclick="shareCloud(false)">Retirer l’accès à mon profil</button>':
  ready&&cloud.sharing===false?'<button class="btn ghost" onclick="shareCloud(true)">Autoriser la consultation</button>':'<p class="help">Synchronise ton journal pour gérer le partage.</p>'}
  <button class="link" onclick="logoutCloud()">Se déconnecter de ce téléphone</button></div>`
@@ -1245,44 +1317,76 @@ function lastFive(sessions){
  return sessions.slice().reverse().sort((a,b)=>String(b.date).localeCompare(String(a.date))||
   (Number(b.startedAt)||0)-(Number(a.startedAt)||0)).slice(0,5)
 }
-function partnerSummary(data){
- // Tendances agrégées du seul journal partagé, sans identifiant ni date d’activité.
+function weekStats(data){
+ const {asOf,weight,fat,muscle,muscleUnit,counts}=bodyWeek(data.body.entries)
+ const h=data.body.heightCm
+ const imc=Number.isFinite(weight)&&Number.isFinite(h)&&h>0?Math.round(weight*1e5/(h*h))/10:null
+ return {asOf,weight,imc,muscle,muscleUnit,fat,days:counts.weight}
+}
+function weekCard(w){
+ const metrics=[['Poids','weight',' kg'],['IMC','imc',''],['Muscle','muscle',w.muscleUnit==='kg'?' kg':' %'],['Masse grasse','fat',' %']]
+ return `<section class="card peerWeek"><h2>Moyennes sur 7 jours</h2>
+ ${w.asOf!==todayISO()?'<small>Bilan du '+esc(w.asOf?fmtDate(w.asOf):'—')+' · En attente de synchronisation</small>':''}
+ ${gMetrics(metrics.map(([label,k,u])=>[label,Number.isFinite(w[k])?human(w[k])+u:'—']))}</section>`
+}
+function lastSessionsCard(sessions){
+ const workload=e=>e.sets.map(v=>(v.weight?human(v.weight)+' kg × ':'')+human(v.reps)+(entryUnit(e)==='minutes'?' min':entryUnit(e)==='seconds'?' s':'')).join(' · ')
+ return `<section class="card recentStats"><h2>Dernières séances</h2><div class="recTable">
+ ${sessions.slice(0,5).map(s=>`<details><summary><span>${esc(s.name||'Séance')}<small>${esc(fmtDate(s.date))}</small></span><b>${s.entries.length} ex.</b>${icon('more',16)}</summary>
+ ${s.entries.map(e=>`<p class="recDetails"><b>${esc(e.name)}</b><br>${workload(e)||'—'}</p>`).join('')}</details>`).join('')||'<p class="help">Aucune séance enregistrée.</p>'}</div></section>`
+}
+function sharedHealth(data){
+ const h=data.garmin?.health
+ const health=h?Object.fromEntries(['day','battery','score','sleep','hrv','rest'].map(k=>[k,h[k]??null])):null
+ return {score:recRecovery(data).form.score,health}
+}
+function partnerSummary(data,local=false){
  const t=nutritionTrend(data)
- const {asOf,weight,fat,water,bone,muscle,muscleUnit,counts}=bodyWeek(data.body.entries)
  return {name:data.profile?.name||'',photo:validPhoto(data.photo)?data.photo:null,
-  measures:[], // Versions antérieures à Studio : aucune mesure individuelle.
+  measures:[],week:weekStats(data),
+  ...(local||data.shareVitals21===true?{vitals:sharedHealth(data)}:{}),
   trends:{weight:t.weight,fat:t.fat,muscle:t.muscle,activities:t.activities},
-  week:{asOf,weight,fat,water,bone,muscle,muscleUnit,days:counts.weight},
   sessions:lastFive(data.sessions).map(s=>({date:s.date,name:s.name,
    entries:s.entries.map(e=>({name:e.name,unit:entryUnit(e),sets:e.sets.map(({weight,reps})=>({weight,reps}))}))}))
  }
 }
 function peerView(peer){
- const d=peer.details
- const day=s=>/^\d{4}-\d\d-\d\d$/.test(String(s))?fmtDate(String(s)):'—'
- // Compatibilité avec les résumés déjà en ligne au moment de la mise à jour.
- const sessions=d.week?d.sessions.slice(0,5):lastFive(d.sessions)
- const w=d.week||bodyWeek(d.measures||[])
- const fresh=w.asOf===todayISO()
- const metrics=[['Poids','weight'],['Muscle','muscle'],['Masse grasse','fat'],['Masse hydrique','water'],['Masse osseuse','bone']]
-  .filter(([,k])=>Number.isFinite(w[k])).map(([label,k])=>[label,human(w[k])+' '+bodyUnit(w,k)])
- const workload=e=>e.sets.map(v=>(v.weight?human(v.weight)+' kg × ':'')+human(v.reps)+(e.unit==='minutes'?' min':e.unit==='seconds'?' s':'')).join(' · ')
- const name=String(d.name||'Partenaire')
+ const d=peer.details,w=d.week||bodyWeek(d.measures||[]),v=d.vitals
+ const score=Number.isFinite(v?.score)&&v.score>=0&&v.score<=100?v.score:null
+ const h=v?.health, name=String(d.name||'Partenaire')
+ const missing=v?'Aucune donnée disponible.':'Indicateurs non partagés ou en attente de synchronisation.'
  return `<section id="peerView"><div class="portrait">${avatar(d.photo,name[0])}<div>
  <div class="kicker">Consultation · Lecture seule</div><h2>${esc(name)}</h2></div></div>
- <p class="help">Dernière synchronisation · ${cloudTime(peer.changed)}</p>
- <div class="card peerWeek"><h2>Moyennes sur 7 jours</h2>
- ${!fresh?'<small>Bilan au '+day(w.asOf)+' · En attente de synchronisation</small>':''}
- ${Number.isInteger(w.days)&&w.days>0?'<small>Poids · '+w.days+' j / 7</small>':''}
- ${metrics.length?gMetrics(metrics):'<p>Aucune mesure sur cette période.</p>'}</div>
+ <p class="help">${peer.local?'Journal local':'Dernière synchronisation · '+esc(cloudTime(peer.changed))}</p>
+ ${weekCard(w)}
+ <section class="card"><h2>Forme générale</h2>${score==null?'<p class="help">'+missing+'</p>':formView({score,causes:[],hasWork:false,hasToday:false},true)}</section>
+ <section class="card gCard"><h2>Garmin</h2>${h&&/^\d{4}-\d\d-\d\d$/.test(h.day)?gHealth(h,{enabled:false}):'<p class="help">'+missing+'</p>'}</section>
  ${nutritionContext(d.trends??null,true)}
- <h2>Dernières séances · ${sessions.length}</h2><div class="recTable">
- ${sessions.map(s=>`<details><summary><span>${esc(s.name||'Séance')}<small>${day(s.date)}</small></span><b>${s.entries.length} ex.</b>${icon('more',16)}</summary>
- ${s.entries.map(e=>`<p class="recDetails"><b>${esc(e.name)}</b><br>${workload(e)}</p>`).join('')}</details>`).join('')}</div>
+ ${lastSessionsCard(d.week?(d.sessions||[]):lastFive(d.sessions||[]))}
  <button class="btn ghost" onclick="closeSheet()">Revenir à mon profil</button></section>`
 }
+function observeProfile(id){
+ if(!slots.includes(id))return
+ if(id===activeSpace){renderStats();return}
+ if(linked())return viewPartner()
+ const other=readLocal(journalKey(id))
+ if(!other?.body||!Array.isArray(other.sessions))return toast('Aucun journal local pour ce profil. Ouvre-le dans Réglages.')
+ const details=partnerSummary(other,true)
+ details.name=displayName(id)
+ openSheet(peerView({local:true,details}))
+}
+async function toggleVitals(){
+ if(!linked()||cloud.busy||cloud.sharing!==true)return
+ const enable=db.shareVitals21!==true
+ if(enable&&!confirm('Partager avec ton partenaire ton score de forme et tes dernières mesures Garmin (Body Battery, durée et score de sommeil, VFC, fréquence au repos et date) ?'))return
+ db.shareVitals21=enable
+ save()
+ clearTimeout(cloud.timer)
+ await syncCloud(true)
+ if(cloud.error||cloud.conflict)toast('Partage inchangé en ligne jusqu’à la prochaine synchronisation réussie.')
+}
 function refreshCards(){
- document.querySelectorAll('.people').forEach(el=>{el.outerHTML=profileSelector()})
+ document.querySelectorAll('.people').forEach(el=>{el.outerHTML=profileSelector(!!el.closest('#v-stats'))})
  const warning=document.getElementById('syncWarning')
  if(warning){
   warning.hidden=!linked()||!cloud.conflict&&!cloud.error
@@ -1586,7 +1690,7 @@ function nutritionTrend(data=db,today=todayISO()){
 }
 function nutritionContext(t,peer=false){
  if(!peer)t=nutritionTrend()
- const title=peer?'Tendances et activité':'Mes tendances et mon activité'
+ const title='Mes tendances et mon activité'
  const head='<section class="card nutritionContext"><strong>'+title+'</strong>'
  if(!t)return head+'<small>En attente du prochain bilan partagé.</small></section>'
  const delta=(n,u)=>!Number.isFinite(n)?'—':(n>0?'+':'')+human(n||0)+' '+u
@@ -1650,93 +1754,169 @@ function storePortions(parts){
 function savePortions(){const r=foodRecord();if(!r)return toast('Vérifie les quantités.');if(storePortions(r.portions))toast('Portions mémorisées pour ce profil et ce type de journée')}
 function resetPortions(){if(storePortions(null))toast('Portions proposées rétablies')}
 
-// Silhouette interactive. La droite du sujet se trouve à gauche de l’écran.
-// Les silhouettes suivent le profil actif. Coordonnées communes aux zones de
-// Corps, au programme et aux douze indicateurs de récupération de face et de dos.
-function studioFigure(zone='',back=false,rows=null){
- const female=activeSpace==='recomp',report=!!rows
- const chalk=report?'var(--muted)':'#ffedde'
- const pastel=report?'var(--faint)':'#ffc0d4'
- const paper=report?'var(--surface-2)':'#efc1cf'
- const stroke=(d,w=1,c=chalk,alpha=1)=>`<path d="${d}" stroke="${c}" stroke-width="${w}" opacity="${alpha}" fill="none"/>`
- const tint=(d,c,alpha)=>`<path d="${d}" fill="${c}" opacity="${alpha}"/>`
- // Bras et jambes sont dessinés séparément pour teinter une zone sans
- // superposer de découpes au contour au repos.
- const model=female?{
-  head:'M-7 39C-8 35 -13 31 -12 23C-12 15 -7 11 1 11C10 10 14 17 12 26C11 32 7 37 6 40',
-  shoulder:'M-7 39C-6 47 -10 48 -22 52Q-33 54 -33 65',
-  arm:'C-35 74 -33 84 -39 103C-44 112 -44 125 -49 138C-53 145 -55 151 -53 157Q-51 166 -49 160L-48 151Q-44 156 -44 151L-44 139C-41 130 -32 118 -31 107Q-26 93 -25 80',
-  waist:'C-20 89 -16 99 -20 111C-25 122 -33 137 -33 153',
-  leg:'C-33 172 -25 189 -23 205C-23 213 -28 221 -27 234C-26 248 -20 261 -20 275Q-21 282 -29 288Q-35 293 -30 294Q-24 295 -14 290Q-10 289 -12 282L-12 270C-11 249 -5 241 -8 223Q-10 214 -8 204C-5 187 -4 165 0 151',
-  crown:'M-8 13Q-14 3 -5 3C4 0 11 5 7 12Q-1 16 -8 13Z',
-  hair:'M-12 29Q-17 11 -2 12Q11 10 12 26M-13 23Q-6 20 1 14M-7 13Q-12 6 -4 3Q5 2 7 10M-5 9Q-14 1 -18 13M4 13Q15 11 15 23',
-  shadows:'M-31 63Q-33 81 -39 105L-34 96ZM-18 104Q-32 137 -32 155Q-26 136 -20 128ZM-30 151Q-33 168 -23 190L-27 169ZM-22 212Q-31 233 -19 257L-23 235Z',
-  studies:'M-10 47C-22 54 -34 48 -35 71M-31 59Q-40 95 -38 100M-30 82L-31 101Q-33 117 -46 137M-49 140L-54 157M-23 76Q-16 99 -21 113M-15 101C-20 119 -39 134 -33 166M-30 146Q-35 164 -22 202M-5 159Q-4 182 -10 210M-22 210Q-34 229 -20 266M-7 222Q-5 240 -13 273M-21 277L-32 292',
-  accent:'M-29 55Q-36 59 -34 76M-44 119L-49 136M-21 115Q-31 135 -33 149M-27 225Q-28 236 -23 251M-12 278L-12 288',
-  gesture:'M-39 97Q-52 146 -56 156M-16 108Q-43 146 -31 175M-25 185L-22 208M-23 205C-42 249 -12 253 -22 280M-37 297L-9 291',
-  front:{front:'M-19 54Q-30 53 -31 65Q-26 63 -23 70Z',side:'M-31 62Q-34 66 -32 78L-26 72L-27 65Z',pec:'M-1 63Q-13 59 -20 61L-24 76Q-14 82 -1 78Z',bi:'M-26 75Q-35 74 -36 101Q-27 98 -26 75Z',core:'M-1 83Q-12 83 -14 81Q-12 108 -1 124Z',quad:'M-29 141C-33 161 -25 186 -20 199Q-10 190 -5 156Q-18 155 -29 141Z'},
-  rear:{rear:'M-19 54Q-28 52 -31 63L-26 71L-18 64Z',side:'M-31 61Q-34 72 -32 78L-26 72L-27 65Z',back:'M-1 43Q-7 50 -18 54L-24 75C-14 96 -20 105 -17 118L-2 110Z',tri:'M-26 75Q-35 74 -36 101Q-27 98 -26 75Z',glute:'M-2 126Q-15 119 -25 127Q-31 136 -30 148Q-13 157 -3 149Z',ham:'M-6 155Q-18 160 -30 150Q-28 174 -20 200L-11 192Z',calf:'M-21 213Q-32 234 -17 255Q-7 233 -12 215Z'}
- }:{
-  head:'M-9 37C-10 32 -14 28 -13 19Q-13 5 -1 6C11 4 15 11 13 22Q13 30 9 37',
-  shoulder:'M-9 37Q-8 43 -19 46L-33 50Q-43 51 -45 66',
-  arm:'C-46 77 -46 87 -51 101C-58 110 -57 124 -62 137C-68 146 -68 150 -65 158Q-62 166 -60 160L-59 150Q-54 155 -55 150L-56 138C-53 129 -43 119 -41 105Q-34 94 -33 78',
-  waist:'C-30 94 -21 102 -24 117Q-27 135 -32 151',
-  leg:'C-36 169 -30 184 -28 205C-27 214 -34 219 -32 236C-31 249 -25 262 -25 274Q-26 281 -37 289Q-42 293 -36 294Q-29 295 -17 290L-15 288L-16 272C-14 257 -8 239 -12 222Q-14 213 -11 197C-7 184 -6 166 0 151',
-  crown:'',
-  hair:'M-13 23L-14 13Q-11 6 -5 6L-7 4Q-1 6 3 4Q9 2 13 10L13 19M-10 16Q3 10 11 13M-16 18Q-12 4 1 7M-9 9L5 4',
-  shadows:'M-44 66Q-46 84 -51 103L-42 86ZM-33 78L-28 95L-24 111L-26 85ZM-30 148Q-38 169 -28 194L-28 168ZM-28 214Q-37 228 -26 254L-26 236Z',
-  studies:'M-15 45Q-32 52 -38 52Q-49 58 -46 79M-42 63Q-51 93 -49 99M-33 77L-40 104Q-46 126 -58 136M-63 136L-66 157M-30 81Q-18 111 -25 119M-24 110Q-28 142 -35 161M-29 149Q-38 169 -28 199M-4 162Q-4 174 -14 205M-28 209Q-41 229 -25 266M-12 220Q-6 240 -17 271M-26 277L-40 293',
-  accent:'M-29 49Q-44 49 -46 68M-55 111L-60 131M-30 145Q-36 158 -32 177M-31 222Q-34 234 -28 250M-16 276L-15 287',
-  gesture:'M-52 99Q-57 118 -65 152M-22 116Q-41 165 -30 180M-29 182L-26 206M-27 203C-44 236 -20 253 -25 282M-46 296L-13 292',
-  front:{front:'M-24 53Q-36 49 -40 62Q-34 62 -32 72Z',side:'M-40 59Q-46 67 -43 77L-35 73L-35 65Z',pec:'M-1 62Q-12 56 -24 59L-31 74Q-19 83 -1 78Z',bi:'M-35 76Q-44 71 -47 100Q-36 96 -35 76Z',core:'M-1 84Q-12 85 -18 82Q-16 113 -1 126Z',quad:'M-28 142Q-35 168 -23 199Q-10 197 -6 154Q-20 152 -28 142Z'},
-  rear:{rear:'M-23 53Q-38 48 -41 63L-34 74L-23 62Z',side:'M-41 60Q-46 66 -43 77L-35 73L-35 65Z',back:'M-1 40Q-11 50 -22 52L-31 75Q-21 94 -21 116L-2 107Z',tri:'M-35 76Q-44 72 -47 100Q-36 96 -35 76Z',glute:'M-2 126Q-16 118 -24 129L-29 147Q-14 154 -3 147Z',ham:'M-6 153Q-19 157 -29 151Q-31 170 -21 201L-14 193Z',calf:'M-26 214Q-37 235 -21 255Q-11 239 -15 215Z'}
+// Les quatre croquis partagent un même atlas transparent. Les chemins ci-dessous
+// sont des zones de mesure, de sélection et de récupération, pas un nouveau modèle de calcul.
+// Coordonnées en pixels de l'atlas (1200 × 600), relatives au centre du sujet.
+let studioFigureSerial=0
+const studioSketchModels={
+ "masculine": {
+  "front": {
+   "center": 173,
+   "regions": {
+    "armR": "M-54 121 Q-83 126 -89 153 L-90 180 Q-97 201 -105 221 L-115 286 L-119 320 Q-121 339 -116 357 L-94 369 L-82 351 L-86 319 L-77 285 L-64 243 L-47 192 L-49 160Z",
+    "armL": "M54 121 Q83 126 88 153 L89 180 Q96 201 104 221 L114 286 L118 320 Q120 339 115 357 L94 369 L82 351 L86 319 L77 285 L64 243 L47 192 L49 160Z",
+    "torso": "M-54 121 Q-35 111 -21 103 L-18 83 L18 83 L21 103 Q35 111 54 121 L49 160 L47 192 Q43 221 54 278 Q29 288 0 287 Q-29 288 -54 278 Q-43 221 -47 192 L-49 160Z",
+    "legR": "M0 287 Q-29 288 -54 278 Q-74 312 -77 380 L-93 598 H-1 L0 330Z",
+    "legL": "M0 287 Q29 288 54 278 Q74 312 77 380 L93 598 H1 L0 330Z"
+   },
+   "markers": {
+    "armR": [
+     -76,
+     204
+    ],
+    "armL": [
+     76,
+     204
+    ],
+    "torso": [
+     0,
+     225
+    ],
+    "legR": [
+     -37,
+     397
+    ],
+    "legL": [
+     37,
+     397
+    ]
+   },
+   "muscles": {
+    "front": [
+     "M42 126 C60 119 76 129 75 153 Q70 166 57 178 Q56 148 42 126Z",
+     "M-42 126 C-60 119 -76 129 -75 153 Q-70 166 -57 178 Q-56 148 -42 126Z"
+    ],
+    "side": [
+     "M64 127 C86 134 92 152 85 187 Q78 179 73 168 C79 154 79 139 64 127Z",
+     "M-64 127 C-86 134 -92 152 -85 187 Q-78 179 -73 168 C-79 154 -79 139 -64 127Z"
+    ],
+    "pec": [
+     "M4 145 Q28 137 47 141 Q55 153 55 174 C47 189 24 198 7 191 Q0 178 4 145Z",
+     "M-4 145 Q-28 137 -47 141 Q-55 153 -55 174 C-47 189 -24 198 -7 191 Q-0 178 -4 145Z"
+    ],
+    "bi": [
+     "M70 176 C86 181 87 209 91 230 Q74 227 66 206 C60 194 59 181 70 176Z",
+     "M-70 176 C-86 181 -87 209 -91 230 Q-74 227 -66 206 C-60 194 -59 181 -70 176Z"
+    ],
+    "core": [
+     "M4 201 Q20 201 34 194 C31 222 35 252 16 267 L5 271 Q1 236 4 201Z",
+     "M-4 201 Q-20 201 -34 194 C-31 222 -35 252 -16 267 L-5 271 Q-1 236 -4 201Z"
+    ],
+    "quad": [
+     "M8 315 C19 298 42 292 55 292 C72 332 66 377 61 410 Q56 441 43 431 C35 400 24 399 21 370 Q16 335 8 315Z",
+     "M-8 315 C-19 298 -42 292 -55 292 C-72 332 -66 377 -61 410 Q-56 441 -43 431 C-35 400 -24 399 -21 370 Q-16 335 -8 315Z"
+    ]
+   },
+   "washes": {
+    "armL": "M53 124 C79 117 94 145 91 176 C90 202 108 224 112 253 Q117 292 122 313 Q129 344 101 363 L88 344 C104 304 78 281 72 246 C58 219 52 201 53 179 Q57 153 53 124Z",
+    "armR": "M-53 124 C-79 117 -94 145 -91 176 C-90 202 -108 224 -112 253 Q-117 292 -122 313 Q-129 344 -101 363 L-88 344 C-104 304 -78 281 -72 246 C-58 219 -52 201 -53 179 Q-57 153 -53 124Z",
+    "legL": "M7 325 Q20 294 50 287 C78 315 74 374 61 410 C55 434 86 461 76 501 Q64 547 71 562 L90 584 L44 586 C44 554 37 525 27 498 Q20 472 25 447 C30 425 7 367 7 325Z",
+    "legR": "M-7 325 Q-20 294 -50 287 C-78 315 -74 374 -61 410 C-55 434 -86 461 -76 501 Q-64 547 -71 562 L-90 584 L-44 586 C-44 554 -37 525 -27 498 Q-20 472 -25 447 C-30 425 -7 367 -7 325Z",
+    "torso": "M0 109 Q24 109 47 125 C42 149 59 176 47 210 Q37 242 52 272 Q0 296 -52 272 Q-37 242 -47 210 C-59 176 -42 149 -47 125 Q-24 109 0 109Z"
+   }
+  }
+ },
+ "feminine": {
+  "front": {
+   "center": 756,
+   "regions": {
+    "armR": "M-42 124 Q-65 128 -70 152 L-70 184 Q-78 209 -87 233 L-96 278 L-103 315 Q-104 335 -99 350 L-80 361 L-72 347 L-77 321 L-69 287 L-54 244 L-44 213 L-40 172Z",
+    "armL": "M42 124 Q65 128 70 152 L70 184 Q78 209 87 233 L96 278 L103 315 Q104 335 99 350 L80 361 L72 347 L77 321 L69 287 L54 244 L44 213 L40 172Z",
+    "torso": "M-42 124 Q-26 114 -16 105 L-14 88 L14 88 L16 105 Q26 114 42 124 L40 172 L44 213 L34 239 Q40 246 47 251 Q31 266 0 265 Q-31 266 -47 251 Q-40 246 -34 239 L-44 213 L-40 172Z",
+    "legR": "M0 265 Q-31 266 -47 251 Q-68 289 -70 341 L-80 598 H-2 L0 320Z",
+    "legL": "M0 265 Q31 266 47 251 Q68 289 70 341 L80 598 H2 L0 320Z"
+   },
+   "markers": {
+    "armR": [
+     -65,
+     204
+    ],
+    "armL": [
+     65,
+     204
+    ],
+    "torso": [
+     0,
+     227
+    ],
+    "legR": [
+     -34,
+     386
+    ],
+    "legL": [
+     34,
+     386
+    ]
+   },
+   "muscles": {
+    "front": [
+     "M35 131 C51 126 64 139 60 158 Q54 168 47 175 C48 158 43 143 35 131Z",
+     "M-35 131 C-51 126 -64 139 -60 158 Q-54 168 -47 175 C-48 158 -43 143 -35 131Z"
+    ],
+    "side": [
+     "M52 130 C70 132 77 151 71 177 L65 189 C61 174 68 148 52 130Z",
+     "M-52 130 C-70 132 -77 151 -71 177 L-65 189 C-61 174 -68 148 -52 130Z"
+    ],
+    "pec": [
+     "M3 158 C15 155 28 148 38 151 C41 162 47 179 36 190 Q18 196 4 189 Q1 178 3 158Z",
+     "M-3 158 C-15 155 -28 148 -38 151 C-41 162 -47 179 -36 190 Q-18 196 -4 189 Q-1 178 -3 158Z"
+    ],
+    "bi": [
+     "M59 174 Q69 179 73 207 Q76 224 80 231 C67 227 57 209 54 191 Q53 179 59 174Z",
+     "M-59 174 Q-69 179 -73 207 Q-76 224 -80 231 C-67 227 -57 209 -54 191 Q-53 179 -59 174Z"
+    ],
+    "core": [
+     "M3 207 Q17 206 25 203 C22 221 30 242 16 251 L4 257 Q1 237 3 207Z",
+     "M-3 207 Q-17 206 -25 203 C-22 221 -30 242 -16 251 L-4 257 Q-1 237 -3 207Z"
+    ],
+    "quad": [
+     "M9 306 C18 291 41 282 55 281 C73 318 60 373 52 412 Q47 431 39 421 C31 397 23 389 19 356 Q15 326 9 306Z",
+     "M-9 306 C-18 291 -41 282 -55 281 C-73 318 -60 373 -52 412 Q-47 431 -39 421 C-31 397 -23 389 -19 356 Q-15 326 -9 306Z"
+    ]
+   },
+   "washes": {
+    "armL": "M46 129 C65 126 78 151 73 179 C71 208 87 221 91 250 Q97 287 105 316 Q110 339 93 358 L78 340 Q88 310 73 279 C60 253 49 216 45 189 Q41 151 46 129Z",
+    "armR": "M-46 129 C-65 126 -78 151 -73 179 C-71 208 -87 221 -91 250 Q-97 287 -105 316 Q-110 339 -93 358 L-78 340 Q-88 310 -73 279 C-60 253 -49 216 -45 189 Q-41 151 -46 129Z",
+    "legL": "M8 312 Q17 275 45 266 C69 291 74 356 54 409 C46 430 68 452 65 486 Q57 528 57 555 Q59 572 78 581 L44 588 C37 568 43 543 30 509 Q20 480 26 447 C30 416 8 371 8 312Z",
+    "legR": "M-8 312 Q-17 275 -45 266 C-69 291 -74 356 -54 409 C-46 430 -68 452 -65 486 Q-57 528 -57 555 Q-59 572 -78 581 L-44 588 C-37 568 -43 543 -30 509 Q-20 480 -26 447 C-30 416 -8 371 -8 312Z",
+    "torso": "M0 113 Q20 115 38 128 C33 153 51 174 40 206 Q28 230 44 252 Q0 276 -44 252 Q-28 230 -40 206 C-51 174 -33 153 -38 128 Q-20 115 0 113Z"
+   }
+  }
  }
- const {head,shoulder,arm,waist,leg,crown,hair,shadows,studies,accent,gesture}=model
- const split=female?39:37
- const armRoot=female?'M-33 65':'M-45 66',hip=female?'M-33 153':'M-32 151'
- const body=shoulder+arm+waist+leg
- const pencil=female?[
-  'M-14 48Q-36 53 -35 67L-37 96M-34 74Q-34 85 -42 106M-30 98Q-30 117 -46 139M-22 87Q-14 98 -24 121M-24 124C-46 159 -22 192 -24 214M-26 174Q-24 182 -23 192M-6 164Q-6 198 -12 214M-11 207Q-4 223 -8 238M-23 228Q-30 250 -20 272M-15 287L-28 292',
-  'M-3 45C-14 54 -30 45 -33 65M-32 58C-38 78 -30 82 -42 112L-50 143M-33 86L-29 91M-25 79Q-16 96 -20 113M-15 109Q-39 141 -32 160M-33 153Q-32 182 -22 193M-11 194Q-6 233 -13 262M-26 219C-34 240 -15 270 -22 281L-31 291'
- ]:[
-  'M-4 41C-18 50 -44 44 -47 69M-42 61Q-49 90 -53 98L-58 126M-39 94L-42 112M-29 90Q-19 99 -25 127M-27 123Q-41 159 -31 180M-29 158Q-36 170 -25 204M-10 184Q-9 199 -14 207M-26 208Q-40 237 -23 263M-12 222Q-8 246 -17 265M-25 278L-39 294',
-  'M-8 44Q-42 48 -46 62M-46 66C-45 87 -55 109 -59 115M-35 77Q-38 101 -50 120L-55 129M-20 100Q-26 119 -25 131M-30 136Q-38 155 -29 191M-6 174Q-14 191 -10 222M-27 202C-27 224 -46 209 -24 276M-13 247Q-19 269 -15 288L-29 293'
- ]
- const upper=shoulder+(female?'Q-25 66 -25 80':'Q-34 66 -33 78')+waist+'L0 151L0 '+split+'Z'
- const isActive=(part,section)=>!report&&(zone===part||zone===section||zone==='all')
- function side(left){
-  const suffix=left?'R':'L'
-  const lit=isActive('arm'+suffix,'upper'),base=isActive('torso','upper'),lower=isActive('leg'+suffix,'lower')
-  const parts=back?model.rear:model.front
-  const drape=report?'':[
-   base?tint(upper,'#ffaecb',.61):'',
-   lit?tint(armRoot+arm+(female?'Q-25 66 -33 65Z':'Q-34 66 -45 66Z'),'#ffaecb',.65):'',
-   lower?tint(hip+leg+'Z','#ffaecb',.68):''
-  ].join('')
-  const muscles=report?Object.entries(parts).map(([id,path])=>`<path data-muscle="${id}" d="${path}" fill="${recColor(rows[id]?.score)}" stroke="var(--surface)" stroke-width="1.25"/>`).join(''):''
-  return `<g transform="scale(${left?1:-1} 1)">
-   ${tint(body+'L0 '+split+'Z',paper,report?1:.06)}
-   ${drape}
-   ${!report?tint(shadows,pastel,left ? .24:.12):''}
-   ${muscles}
-   ${stroke(studies,report?1:.93,pastel,report ? .37:left ? .78:.63)}
-   ${!report?stroke(gesture,.78,chalk,left ? .53:.32)+stroke(pencil[left?0:1],.82,pastel,left ? .67:.68):''}
-   ${stroke(body,report?1.95:1.33,chalk,left ? .99:.86)}
-   ${stroke(accent,report?1:2.45,chalk,left ? .87:.6)}
-  </g>`
- }
- const nape=female?'M-7 39Q-2 45 4 39M-4 47L-2 52':'M-9 36Q-3 44 6 38M-7 43L-3 51'
- const arc=female?'M-22 53Q-6 58 -2 57M2 57L17 54':'M-28 52Q-12 52 -3 56M1 56L21 52'
- return `<svg class="${report?'anatomy':'mesh'}" data-silhouette="${female?'feminine':'masculine'}" data-view="${back?'back':'front'}" aria-hidden="true" viewBox="-76 0 152 300"><g stroke-linecap="round" stroke-linejoin="round">
- ${side(true)}${side(false)}
- <g transform="rotate(${back?0:female?5:-4} 0 39)">
- ${tint(head+'Z',paper,report?1:.11)}
- ${crown?tint(crown,pastel,.28)+stroke(crown,1.3):''}
- ${stroke(head,1.55)}${stroke(hair,1.05,pastel,.73)}
- ${back?tint(head+'Z',chalk,.36):stroke(nape,1.02,chalk,.8)}
- </g>
- ${!report?stroke(arc,.86,pastel,.72)+stroke('M-34 296Q-1 293 39 296M-43 298L18 296',.77,pastel,.41):''}
- </g></svg>`
+}
+function studioFigure(zone='',back=false,rows=null,interaction=''){
+ const kind=activeSpace==='recomp'?'feminine':'masculine',report=rows!==null
+ const model=studioSketchModels[kind].front
+ const maskId='studio-sketch-'+(++studioFigureSerial)
+ const img=(extra='')=>`<image href="${kind}.png" x="-150" y="0" width="300" height="600" preserveAspectRatio="xMidYMid meet" ${extra}/>`
+ const active=(id)=>zone===id||zone==='all'||(zone==='upper'&&!id.startsWith('leg'))||(zone==='lower'&&id.startsWith('leg'))
+ const regionPaths=Object.entries(model.regions||{})
+ const musclePaths=Object.entries(model.muscles)
+ const color=report?musclePaths.map(([id,paths])=>paths.map(d=>`<path data-muscle="${id}" d="${d}" fill="${recColor(rows[id]?.score)}" fill-opacity="${rows[id]?.score==null ? .13 : .57}"/>`).join('')).join(''):
+ regionPaths.filter(([id])=>active(id)).map(([id,d])=>`<path data-region-selected="${id}" d="${interaction==='body'?model.washes[id]:d}" fill="url(#${maskId}-rose)"/>`).join('')
+ const bodyHits=interaction==='body'?regionPaths.map(([id,d])=>`<path class="sketch-hit" data-body-zone="${id}" d="${d}" onclick="selectBody('${id}')" fill="transparent" stroke="transparent" stroke-width="8"/>`).join(''):''
+ const muscleHits=interaction==='recovery'?musclePaths.map(([id,paths])=>paths.map(d=>`<path class="sketch-hit" data-rec-zone="${id}" d="${d}" onclick="studioSelectMuscle('${id}')" fill="transparent" stroke="transparent" stroke-width="7"/>`).join('')).join(''):''
+ const markers=interaction==='body'&&zone?Object.entries(model.markers||{}).map(([id,[x,y]])=>`<g class="sketch-marker ${zone===id?'active':''}" transform="translate(${x} ${y})" pointer-events="none"><circle r="13"/><circle r="4.8"/></g>`).join(''):''
+ return `<svg class="${report?'anatomy':'mesh'} studio-sketch" data-silhouette="${kind}" data-view="front" aria-hidden="true" viewBox="-150 0 300 600">
+  <defs><linearGradient id="${maskId}-rose" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#f38da9" stop-opacity=".36"/><stop offset=".24" stop-color="#fc7fac" stop-opacity=".65"/><stop offset=".62" stop-color="#f783b5" stop-opacity=".59"/><stop offset=".9" stop-color="#ffa4c4" stop-opacity=".46"/><stop offset="1" stop-color="#ffc0d4" stop-opacity=".16"/></linearGradient><filter id="${maskId}-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${report?4.5:interaction==='body'?6:2.5}"/></filter><mask id="${maskId}" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="-150" y="0" width="300" height="600" style="mask-type:alpha">${img()}</mask></defs>
+  ${img('class="sketch-base"')}
+  <g mask="url(#${maskId})"><g filter="url(#${maskId}-soft)">${color}</g></g>
+  ${markers}${bodyHits}${muscleHits}
+ </svg>`
+}
+function studioSelectMuscle(id){
+ const detail=document.querySelector('.sheet .recTable [data-rec-detail="'+id+'"]')
+ if(detail){detail.open=true;detail.scrollIntoView({block:'nearest',behavior:'smooth'})}
 }
 function artwork(t){
  return `<div class="sessionScan">${studioFigure(t.id==='rc-full'||t.id==='rc-cardio'?'all':t.id==='rc-upper'||t.id==='mass-1'||t.id==='mass-3'?'upper':'lower')}</div>`
@@ -1826,7 +2006,7 @@ function applyStudio(night,persist=true){
 }
 applyStudio(studioNight,false)
 function settings(){
- openSheet(`<h2>Réglages <small class="muted small">v2.0 · Studio</small></h2>
+ openSheet(`<h2>Réglages <small class="muted small">v2.1 · Studio</small></h2>
  <label class="recToggle nightToggle">Mode nuit<input type="checkbox" role="switch" ${studioNight?'checked':''} onchange="applyStudio(this.checked)"></label>
  ${profilePanel()}${cloudLink()}
  <div class="eyebrow">Connexions</div>
@@ -1913,7 +2093,7 @@ function renderSeance(){
  </article>
  <div class="pickers">${list.map(t=>`<button aria-pressed="${t===chosen}" onclick="state.pick='${t.id}';renderSeance()"><small>${t.optional?'Option':esc(planDay(t).slice(0,3))} ${log.some(s=>s.templateId===t.id)?'✓':''}</small>${esc(t.name)}</button>`).join('')}</div>`:'';
  el.innerHTML=`<div class="row between homehead"><div class="ttl">Entraînement</div>${weekBadge()}</div>
- <div class="board"><div>${profileSelector()}<button id="syncWarning" class="link" onclick="cloudPanel()" ${linked()&&(cloud.error||cloud.conflict)?'':'hidden'}>${cloud.conflict?'Deux copies à vérifier · Ouvrir':'Synchro en attente · Détails'}</button>${hero}
+ <div class="board"><div><button id="syncWarning" class="link" onclick="cloudPanel()" ${linked()&&(cloud.error||cloud.conflict)?'':'hidden'}>${cloud.conflict?'Deux copies à vérifier · Ouvrir':'Synchro en attente · Détails'}</button>${hero}
  <div class="row between caption"><h2>Au programme</h2><button class="link" onclick="go('prog')">Modifier ${icon('more',15)}</button></div>
  ${chosen?`<div class="panel">${exerciseRows(chosen)}</div>`:''}
  ${others.map(t=>`<button class="recent" onclick="startSession('${escAttr(t.id)}')"><div><b>${esc(t.name)}</b><small>${esc(templateSummary(t))}</small></div>${icon('play',16)}</button>`).join('')}
@@ -2535,7 +2715,7 @@ function renderStats(){
   let html=`<div class="seshead"><div><div class="ttl">Progression</div>
     <div class="dt">${esc(displayName(activeSpace))} · ${db.sessions.length} séance${db.sessions.length>1?'s':''}</div></div></div>`;
 
-  html+=recCard()+gCard()+nutritionContext();
+  html+=profileSelector(true)+weekCard(weekStats(db))+recCard()+gCard()+nutritionContext()+lastSessionsCard(lastFive(db.sessions));
   if(!names.length){
     html+=`<div class="card empty"><div class="big">${icon('stats',36)}</div><h3>Pas encore de données</h3>
       <p>Enregistre quelques séances et tes courbes de progression apparaîtront ici, exercice par exercice.</p></div>`;
@@ -2830,7 +3010,7 @@ function renderCorps(){
  ${regional?`<div class="zoneChoice" role="group" aria-label="Composition par zone en kg"><button aria-pressed="${!state.fatByZone}" onclick="switchRegions(false)">Muscle</button><button aria-pressed="${!!state.fatByZone}" onclick="switchRegions(true)">Masse grasse</button></div>`:''}
  <div class="weekStatus" aria-live="polite">${selected?`<b>Mesure du ${fmtDate(selected.date)}</b><button class="link" onclick="showBodyDate(null)">Moyenne 7 j ↩</button>`:`<b>Moyenne sur 7 jours</b><span>${fmtShort(new Date((dayIndex(today)-6)*86400000).toISOString().slice(0,10))} – ${fmtShort(today)}</span>`}</div>
  <div class="scanner ${regional?'regional':''}">
-  ${studioFigure(regional?key:'')}${regionKeys.map(k=>`<button class="bodyHit hit-${k}" aria-label="Suivre la zone · ${bodyLabels[k]}" onclick="selectBody('${k}')"></button>`).join('')}
+  ${studioFigure(regional?key:'',false,null,'body')}
   ${keys.map(readout).join('')}
  </div>
  ${!regional&&rows.some(e=>e.water!=null||e.bone!=null)?`<div class="mineral">${['water','bone'].filter(k=>rows.some(e=>e[k]!=null)).map(k=>`<button aria-pressed="${key===k}" onclick="selectBody('${k}')">${titles[k]}<small>${last[k]!=null?human(last[k])+' kg':'—'}</small>${coverage(k)}</button>`).join('')}</div>`:''}
@@ -3072,18 +3252,18 @@ async function pullScale(manual=false){
  const p=scalePrefs();
  if(!p.enabled||!manual&&!scaleAllowed(p,Date.now()))return;
  if(!scaleFree())return manual&&toast(state.session?'Termine ta séance avant de synchroniser':'Vérifie ta connexion et ferme les saisies');
- scaleBusy=true;
+ startupStep('device','Connexion à Withings…');scaleBusy = true;
  try{
   const subtle=window.crypto.subtle;
   const pair=await subtle.generateKey({...scaleRSA,modulusLength:2048,publicExponent:new Uint8Array([1,0,1])},true,['wrapKey','unwrapKey']);
   const pub=scale64(await subtle.exportKey('spki',pair.publicKey));
   const key=scale64(await subtle.exportKey('pkcs8',pair.privateKey));
-  if(!scaleFree()||!scalePrefs().enabled){scaleBusy=false;return}
+  if(!scaleFree()||!scalePrefs().enabled){scaleBusy=false;startupStep('device');return}
   localStorage.setItem(SCALE_PENDING,JSON.stringify({key,until:Date.now()+300000,tab:state.tab}));
   scaleUpdate({attempt:Date.now(),tried:Date.now(),error:null});
   window.location.replace(relayURL('/',true)+'#pull='+pub)
  }catch{
-  scaleBusy=false;localStorage.removeItem(SCALE_PENDING);toast('Synchronisation impossible sur ce navigateur')
+  scaleBusy=false;startupStep('device');localStorage.removeItem(SCALE_PENDING);toast('Synchronisation impossible sur ce navigateur')
  }
 }
 function normalizeScale(rows){
@@ -3190,7 +3370,7 @@ async function initScale(){
  if(hash==='withings-data' || hash.startsWith('withings-data=')){
   if(!pending||!scalePrefs().enabled)return;
   localStorage.removeItem(SCALE_PENDING);
-  scaleBusy=true;
+  startupStep('device','Intégration des pesées Withings…');scaleBusy = true;
   let message;
   try{
    const n=await receiveScale(hash.slice('withings-data='.length),pending);
@@ -3199,7 +3379,7 @@ async function initScale(){
    const error=['auth','storage','profile'].includes(e.message)?e.message:'unavailable';
    try{scaleUpdate({error})}catch{}
    message=error==='auth'?'Renouvelle l’accès dans Réglages → Withings':'Withings indisponible · réessaie dans Réglages'
-  }finally{scaleBusy=false}
+  }finally{scaleBusy=false;startupStep('device')}
   if(!state.session&&!hasPendingAppChanges()){
    state.tab=['seance','corps','stats','nutrition','prog'].includes(pending.tab)?pending.tab:'corps';
    state.bodyDate=null;render()
@@ -3304,17 +3484,17 @@ function gDue(p,now){
 async function pullGarmin(manual=false){
  if(scaleBusy||!gPrefs().enabled||!manual&&!gDue(gPrefs(),Date.now()))return
  if(!scaleFree())return manual&&toast('Ferme la séance et vérifie ta connexion')
- scaleBusy=true
+ startupStep('device','Connexion à Garmin…');scaleBusy = true
  try{
   const c=window.crypto.subtle
   const pair=await c.generateKey({...scaleRSA,modulusLength:2048,publicExponent:new Uint8Array([1,0,1])},true,['wrapKey','unwrapKey'])
   const pub=scale64(await c.exportKey('spki',pair.publicKey)),key=scale64(await c.exportKey('pkcs8',pair.privateKey))
-  if(!scaleFree()||!gPrefs().enabled){scaleBusy=false;return}
+  if(!scaleFree()||!gPrefs().enabled){scaleBusy=false;startupStep('device');return}
   const known=(db.garmin?.activities||[]).filter(a=>a.points.length).slice(0,20).map(a=>a.id)
   localStorage.setItem(G_PENDING,JSON.stringify({key,until:Date.now()+300000,tab:state.tab}))
   gUpdate({tried:Date.now(),error:null})
   window.location.replace(relayURL('/garmin',true)+'#pull='+[pub,...known].join(','))
- }catch{scaleBusy=false;localStorage.removeItem(G_PENDING);toast('Synchronisation Garmin impossible')}
+ }catch{scaleBusy=false;startupStep('device');localStorage.removeItem(G_PENDING);toast('Synchronisation Garmin impossible')}
 }
 async function initGarmin(hash){
  const loc=window.location
@@ -3332,7 +3512,7 @@ async function initGarmin(hash){
  try{pending=JSON.parse(localStorage.getItem(G_PENDING))}catch{}
  localStorage.removeItem(G_PENDING)
  if(!pending||!gPrefs().enabled)return toast('Relance Garmin dans les réglages de ton appareil habituel')
- scaleBusy=true
+ startupStep('device','Intégration des données Garmin…');scaleBusy = true
  let message
  try{
   const result=await readPacket(hash.slice(12),pending)
@@ -3343,7 +3523,7 @@ async function initGarmin(hash){
  }catch(e){
   const error=['auth','profile','storage','limit'].includes(e.message)?e.message:'unavailable'
   gUpdate({error});message='Garmin · '+gError(error)
- }finally{scaleBusy=false}
+ }finally{scaleBusy=false;startupStep('device')}
  if(!state.session&&!hasPendingAppChanges())go(['seance','corps','stats','nutrition','prog'].includes(pending.tab)?pending.tab:'stats')
  toast(message)
 }
@@ -3842,19 +4022,19 @@ function recSetRir(i,button){
 
 
 function recColor(n){return n==null?'var(--unknown)':n>=82?'var(--good)':n>=60?'var(--medium)':'var(--low)'}
-function recFigures(rows){
- return `<span class="recFigures">${studioFigure('',false,rows)}${studioFigure('',true,rows)}</span>`
+function recFigures(rows,interactive=false){
+ return `<span class="recFigures">${studioFigure('',false,rows,interactive?'recovery':'')}</span>`
 }
 const recList=report=>Object.values(report.rows).sort((a,b)=>a.score-b.score)
 const recFmt=x=>Number(x.toFixed(2)).toLocaleString('fr-FR')
-function formView(f){
+function formView(f,shared=false){
  if(f.score==null)return '<span class="formEmpty">Enregistre une séance ou synchronise Garmin pour obtenir ta première estimation.</span>'
  const label=f.score>=90?'Très bonne forme':f.score>=82?'En forme':f.score>=60?'Forme moyenne':f.score>=40?'Fatigue marquée':'Fatigue importante'
  const info=f.causes.join(' · ')||'Aucun signe marqué de fatigue dans les données disponibles'
  const source=!f.hasToday?'Sans mesure Garmin du jour':!f.hasWork?'Garmin seul · sans séance récente':'Séances et Garmin'
  return `<span class="formBoard" style="--ink:${recColor(f.score)};--fill:${f.score}%">
  <span class="formGauge"><span><strong>${f.score}</strong><small>/100</small></span></span>
- <span class="formInfo"><b>${label}</b><span>${info}</span><small>${source}</small></span></span>`
+ <span class="formInfo"><b>${label}</b><span>${shared?'Bilan partagé':info}</span><small>${shared?'Au dernier relevé':source}</small></span></span>`
 }
 
 function recCard(){
@@ -3875,13 +4055,13 @@ function recOpen(){
  ${formView(report.form)}
  <p class="help">${report.form.learned?'Estimation ajustée à ton historique.':'Estimation initiale. Les ajustements dépendent de tes réponses et de tes performances comparables.'} Le ressenti saisi avant une séance sert aux suivantes.</p>
  <h2>Récupération musculaire</h2>
- <p class="desc">Indice expérimental sur 100. Plus il est haut, moins le modèle estime de fatigue résiduelle. Ton ressenti reste prioritaire.</p>
- ${recFigures(rows)}
+ <p class="desc">Indice expérimental sur 100. Plus il est haut, moins le modèle estime de fatigue résiduelle. Ton ressenti reste prioritaire. Touche un muscle de face ou choisis un des 12 groupes dans la liste.</p>
+ ${recFigures(rows,true)}
  <div class="recLegend"><span>0–59</span><span>60–81</span><span>82–100</span><span>Sans donnée</span></div>
  <div class="recTable">${ids.map(id=>{
   const r=rows[id],stat=learn.stats[id]
   const last=r?.log[0],age=last?.estimated?fmtDate(last.date):last?.age<1?'moins de 1 h':last?'il y a '+Math.floor(last.age)+' h':''
-  return `<details><summary style="--ink:${recColor(r?.score)}"><span>${recNames[id]}<small>${last?age+' · ':''}Confiance ${['faible','moyenne','élevée'][stat.confidence]}</small></span><b>${r?.score??'—'}</b>${icon('more',15)}</summary>
+  return `<details data-rec-detail="${id}"><summary style="--ink:${recColor(r?.score)}"><span>${recNames[id]}<small>${last?age+' · ':''}Confiance ${['faible','moyenne','élevée'][stat.confidence]}</small></span><b>${r?.score??'—'}</b>${icon('more',15)}</summary>
   <div class="recDetails">
   ${r?`<b>${recFmt(r.direct)} séries directes · ${recFmt(r.indirect)} indirectes pondérées</b>
   <p>Fatigue divisée par deux en ${Math.round(stat.half)} h dans le modèle.</p>
@@ -4035,6 +4215,7 @@ if(awaitingChoice){
  wireScale();wireCloud()
 }
 
+setTimeout(()=>startupStep('boot'),350)
 /* PWA : mise à jour explicite, sans rechargement pendant une saisie. */
 let appRegistrationPromise=null,updateReloadRequested=false;
 let hadAppController=!!navigator.serviceWorker?.controller;

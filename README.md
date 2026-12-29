@@ -2,6 +2,12 @@
 
 Application mobile autonome de musculation et nutrition. [Ouvrir la version GitHub Pages](https://aure300397-bot.github.io/Stats-Stats/).
 
+## v2.1 · Croquis vivant et tableau de bord
+Les cartes des profils se trouvent dans Stats. Le partenaire peut partager séparément son score de forme et ses indicateurs Garmin depuis Réglages → Compte et synchronisation. Le chargement indique le service en cours.
+
+
+Chaque profil affiche sa silhouette de face, dans un cadre indépendant. Les cinq zones corporelles sont tactiles. La récupération utilise des dégradés sur six groupes visibles de face. Les douze groupes restent accessibles dans la liste. Les calculs sont inchangés.
+
 ## v2.0 · Studio
 
 La version 2.0 succède à la v18.3 et ouvre la nouvelle numérotation de Stats Stats.
@@ -36,13 +42,13 @@ Ouvre ton profil habituel sur le téléphone contenant ton journal, puis exporte
 
 La première connexion associe le prénom enregistré en privé à ton journal. Aucun nom ni adresse des membres ne figure dans le code public. Voir les [contrôles d’accès et limites](supabase/README.md).
 
-Une fois connecté, la seconde carte donne accès à la consultation en ligne du partenaire. Chacun active ou retire le partage de son côté. Avec Studio, le partenaire consulte en lecture seule les cinq séances les plus récentes, leurs exercices et charges ainsi que les moyennes sur sept jours du poids, du muscle, de la masse grasse, de l’eau et des os. Les trois évolutions et le nombre d’activités importées figurent aussi dans le résumé. Si la dernière synchronisation date d’un autre jour, la date du bilan apparaît. La consultation n’utilise jamais les connexions de l’autre compte. La photo et les données de santé ne sont pas publiques. Le propriétaire de la base dispose d’un accès administrateur.
+Une fois connecté, la seconde carte donne accès à la consultation en ligne du partenaire. Chacun active ou retire le partage de son côté. Avec Studio, le partenaire consulte en lecture seule les cinq séances les plus récentes, leurs exercices et charges ainsi que les moyennes sur sept jours du poids, de l’IMC, du muscle et de la masse grasse. Les trois évolutions et le nombre d’activités importées figurent aussi dans le résumé. Si la dernière synchronisation date d’un autre jour, la date du bilan apparaît. La consultation n’utilise jamais les connexions de l’autre compte. La photo et les données de santé ne sont pas publiques. Le propriétaire de la base dispose d’un accès administrateur.
 
 Les modifications sont sauvegardées localement puis synchronisées après enregistrement, à la réouverture et au retour du réseau. Si les deux copies ont changé, l’application suspend la synchronisation et propose de choisir. Une sauvegarde JSON peut être exportée avant ce choix. Le journal local reste accessible sur cet appareil après déconnexion.
 
 ## Deux profils sur le même téléphone en mode local
 
-Au premier lancement, saisis les deux prénoms puis touche le profil à ouvrir. Le profil 1 suit le programme Prise de masse. Le profil 2 suit le programme Recomposition. Sur une installation existante, ouvre **Réglages → Modifier les prénoms**. Un appui sur la carte de l’autre personne depuis **Séance** ou **Réglages** change de profil. Touche la carte active pour modifier ta fiche. L’icône retrouve le dernier profil choisi sur ce téléphone.
+Au premier lancement, saisis les deux prénoms puis touche le profil à ouvrir. Le profil 1 suit le programme Prise de masse. Le profil 2 suit le programme Recomposition. Sur une installation existante, ouvre **Réglages → Modifier les prénoms**. Un appui sur la carte de l’autre personne depuis **Réglages** change de profil. Touche la carte active pour modifier ta fiche. L’icône retrouve le dernier profil choisi sur ce téléphone.
 
 Les deux journaux restent séparés sur ce navigateur. Chaque profil garde ses séances, ses charges, ses mesures, ses objectifs et ses réglages de synchronisation. Les prénoms restent locaux et les sauvegardes personnelles incluent le prénom du profil exporté. Les journaux ne sont pas recopiés entre téléphones. Les deux sont consultables par toute personne ayant accès au navigateur. Les profils locaux ne constituent pas une authentification.
 
