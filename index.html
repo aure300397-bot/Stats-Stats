@@ -708,6 +708,40 @@ nav.tabs button.on svg{color:var(--button);background:var(--blue)}
 #peerView .portrait h2{margin:3px 0}
 #peerView .recentStats{margin-bottom:18px}
 #v-stats .people{margin-bottom:14px}
+/* Studio 2.2 */
+.hero .focus{line-height:1.32;min-height:2.64em;max-width:62%;font-size:clamp(12px,3.55vw,16px)}
+.hero .story h1{font-size:clamp(30px,9vw,48px)}
+.motion{display:block;width:40px;height:40px;flex:none;padding:3px;border-radius:13px;color:var(--accent);background:var(--surface-2);border:1px solid var(--border)}
+.move{gap:9px}
+.move>div{min-width:0}
+.moveTitle{display:flex;align-items:center;gap:12px;margin:6px 0}
+.moveTitle h2{flex:1;min-width:0;overflow-wrap:anywhere;font-size:clamp(20px,5.9vw,29px);line-height:1.12}
+.motion.large{width:clamp(68px,21vw,94px);height:auto;padding:5px;border-radius:20px;background:linear-gradient(145deg,#ffffff18,#ffffff06)}
+#v-corps .scanner{aspect-ratio:360/300}
+#v-corps .scanner.regional{aspect-ratio:360/326}
+#v-corps .scanner .readout{
+ width:27%;padding:2cqw 1.65cqw;border:1px solid #ffdeed38;border-radius:3.6cqw;
+ background:linear-gradient(135deg,#fff5fa15,#ffffff04),#27122266;box-shadow:0 4px 12px #23111b26;
+ font-variant-numeric:tabular-nums
+}
+#v-corps .scanner .readout[aria-pressed=true]{border-color:#ffbcd7;background:linear-gradient(130deg,#a95678aa,#59334b);box-shadow:0 3px 14px #f382b526}
+#v-corps .scanner .readout span{font-size:clamp(9px,3.05cqw,16px);line-height:1.2}
+#v-corps .scanner .readout strong{font-size:clamp(15px,5.15cqw,30px);margin:1cqw 0}
+#v-corps .scanner .readout:is(.r-muscle,.r-fat,.r-armL,.r-legL) strong{margin-left:auto}
+#v-corps .scanner .coverage{font-size:clamp(9px,2.7cqw,14px);color:#f2d4e2}
+.daysMeter{display:flex;gap:.65cqw;margin-top:1.25cqw}
+.daysMeter i{height:3px;flex:1;border-radius:3px;background:#fff2}
+.daysMeter i.hit{background:#ffbed8}
+.scanner:not(.regional) .readout{top:29%}
+.scanner:not(.regional) .readout:is(.r-imc,.r-fat){top:71%}
+#v-corps .regional .readout:is(.r-armR,.r-armL){top:19%}
+#v-corps .regional .readout.r-torso{top:50%}
+#v-corps .regional .readout:is(.r-legR,.r-legL){top:81%}
+/* Superposer les libellés de référence dans une seule cellule réserve
+   la hauteur du plus long, même avec une police agrandie. */
+.hero .focus{display:grid;grid-template-columns:minmax(0,1fr)}
+.hero .focus>span{grid-area:1/1}
+.hero .focus [aria-hidden]{visibility:hidden;pointer-events:none}
 </style>
 <!--
 Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
@@ -1927,15 +1961,9 @@ const LEGACY_TEMPLATE_IDS=['tpl-ua','tpl-la','tpl-ub','tpl-lb', ...OCTOBER.map(t
 const cycleIds=SEED_TEMPLATES.map(t=>t.id);
 const onPlan=t=>cycleIds.includes(t?.id);
 const dayIndex=iso=>Date.parse(iso+'T00:00:00Z')/86400000;
-const weekNames=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
 function cycleStart(today=todayISO()){
  const start=dayIndex(db.start);
  return start+7*Math.max(0,Math.floor((dayIndex(today)-start)/7))
-}
-function planDay(t){
- const slot=cycleIds.indexOf(t.id);
- if(slot<0)return t.day;
- return weekNames[(dayIndex(db.start)+4+(recomp?[0,2,4,6]:[0,1,3,5])[slot])%7]||t.day
 }
 function cycleWeek(){
   const elapsed=Math.floor((dayIndex(todayISO())-dayIndex(db.start))/7)+1;
@@ -2006,7 +2034,7 @@ function applyStudio(night,persist=true){
 }
 applyStudio(studioNight,false)
 function settings(){
- openSheet(`<h2>Réglages <small class="muted small">v2.1 · Studio</small></h2>
+ openSheet(`<h2>Réglages <small class="muted small">v2.2 · Studio</small></h2>
  <label class="recToggle nightToggle">Mode nuit<input type="checkbox" role="switch" ${studioNight?'checked':''} onchange="applyStudio(this.checked)"></label>
  ${profilePanel()}${cloudLink()}
  <div class="eyebrow">Connexions</div>
@@ -2065,8 +2093,105 @@ function timerSheet(){
  openSheet(`<h2>Repos</h2><div id="watch" class="watch"></div><div class="chips">${[60,75,90,120,150,180].map(n=>`<button class="chip" onclick="startTimer(${n})">${n} s</button>`).join('')}</div>
  <button class="btn ghost" onclick="startTimer(0)">Arrêter le minuteur</button>`);tick()
 }
+// Studio 2.2. Repères vectoriels de mouvement, coordonnées sur une grille de 64.
+// Les noms enregistrés servent de clés de progression, seuls les libellés changent.
+function movementTitle(x){
+ const key=String(x.name).toLowerCase();
+ if(key==='rowing assis à la poulie'||key==='tirage horizontal serré')return 'Tirage horizontal assis · Prise neutre serrée (poignée en V)';
+ if(key==='leg curl assis')return 'Leg curl assis · Ischio-jambiers';
+ if(key==='leg curl machine (ischios)')return 'Leg curl machine · Ischio-jambiers';
+ if(key==='leg extension (quads)')return 'Leg extension · Quadriceps';
+ if(key==='curl haltères banc incliné')return 'Curl haltères assis sur banc incliné';
+ if(key==='curl marteau haltères')return 'Curl marteau · Prise neutre';
+ if(key==='rear delt')return 'Oiseau machine · Arrière d’épaule';
+ return x.label||x.name
+}
+// Grille 64 × 64. Tête, épaule, hanche, genou, cheville, pointe du pied,
+// coude, main. Les vues de face (F) sont symétriques autour de x=32.
+// Longueurs de référence : buste 17, cuisse et jambe 13, bras et avant-bras 10.
+const movements=[
+ [/couché/,'9 36 17 36 34 36 47 39 48 52 54 52 18 26 19 16','M4 41H38M10 41V53M33 41V53M43 55H58','chest','disc'],
+ [/développé incliné/,'12 17 17 23 28 36 41 36 44 49 50 49 20 14 25 6','M5 16L25 41H37M28 41V52M16 52H51','chest','disc'],
+ [/développé assis/,'19 12 19 20 20 37 33 37 34 50 40 50 28 24 37 20','M13 16V42H30M20 42V53M11 53H48M37 15V26L49 32V53','chest'],
+ [/vertical/,'32 19 32 27 32 44 40 47 41 58 45 58 49 24 49 14','M10 14H54M32 4V14M19 48H45M32 48V59','backF'],
+ [/tractions/,'32 11 32 19 32 36 36 48 39 60 43 60 49 15 44 6','M9 6H55','backF'],
+ [/rowing avec/,'46 13 40 19 27 30 25 43 16 53 22 53 36 28 46 30','M18 45L50 19M30 35V56M12 56H51','back','disc'],
+ [/rowing|horizontal/,'14 19 15 27 17 44 29 39 41 44 44 39 20 36 30 34','M8 49H25M16 49V55M9 55H56M30 34L55 39V55M40 49L47 35','back','grip'],
+ [/rear delt/,'32 10 32 18 32 35 39 43 40 55 44 55 49 17 59 19','M5 24V9H59V24M22 60H42M32 40V56','shoulderF'],
+ [/pec fly/,'32 10 32 18 32 35 39 43 40 55 44 55 49 21 43 13','M21 39H43M32 39V56M11 26V9H21M53 26V9H43','chestF'],
+ [/latérales/,'32 8 32 16 32 33 36 46 38 59 43 59 49 17 59 20','','shoulderF','weight'],
+ [/leg curl/,'16 12 18 20 21 37 34 37 27 48 32 51 19 30 28 34','M10 17L15 42H32M20 42V56M10 56H34M36 40L28 49','ham','roller'],
+ [/leg extension/,'16 12 18 20 21 37 34 37 47 35 47 29 19 30 28 34','M10 17L15 42H32M20 42V56M10 56H34M34 41L44 39','quad','roller'],
+ [/mollets assis/,'19 10 19 18 20 35 33 35 34 48 39 52 23 27 32 30','M10 40H28M18 40V56M10 56H51M37 54H48M31 31H39V12','calf','disc'],
+ [/mollets à/,'9 20 14 26 24 40 33 30 42 21 48 18 16 36 26 38','M5 24L21 46H32M39 9L58 28M28 54L56 32M36 12L42 6M36 6H42V12','calf'],
+ [/presse à/,'10 23 15 29 26 42 29 29 41 24 45 19 16 39 26 41','M5 29L22 48H34M38 12L55 29M31 54L58 32','quads'],
+ [/mollets/,'27 7 27 15 27 32 27 45 27 57 32 61 34 22 43 18','M43 8V56M22 62H48','calf'],
+ [/squat/,'35 15 29 22 20 36 33 35 29 48 36 48 20 27 27 20','M11 51H51','quads','bar'],
+ [/roumain|rdl|soulevé/,'43 20 36 24 20 30 25 42 23 55 30 55 37 34 37 44','M12 58H53','posterior','disc'],
+ [/fente/,'31 11 29 19 24 35 37 38 36 51 42 51 31 29 31 39','M3 39H13M7 39V54M4 54H52','quads','disc','18 47 9 37 5 37'],
+ [/hip thrust/,'10 23 17 27 34 27 47 27 47 40 54 40 26 23 35 20','M4 32H22M12 32V43M5 43H59','glutes','hip'],
+ [/relevés/,'23 18 23 26 23 43 36 42 49 41 54 39 16 19 17 9','M8 9H39','abs'],
+ [/crunch/,'34 21 27 25 21 40 34 40 35 53 41 53 35 31 39 22','M13 45H33M20 45V56M10 56H49M39 22L51 13V56','abs','disc'],
+ [/planche|gainage/,'54 31 46 32 29 35 16 37 4 41 5 45 46 42 56 42','M3 47H60','abs'],
+ [/pompe/,'54 28 46 29 30 33 17 36 5 41 6 46 39 36 45 44','M3 48H60','chest'],
+ [/dips/,'36 11 33 18 28 34 32 46 20 51 15 49 24 23 32 29','M19 31H44M40 31V56M12 56H50','triceps'],
+ [/triceps au/,'30 8 30 16 30 33 33 46 35 59 40 59 23 9 15 15','','triceps','disc'],
+ [/triceps/,'24 9 22 17 19 34 21 47 20 60 26 60 26 26 35 30','M35 30L50 6H57V60H41','triceps','grip'],
+ [/curl.*inclin/,'13 10 17 17 26 32 39 32 43 45 49 45 16 27 25 23','M6 13L22 37H36M27 37V49M11 49H52','biceps','weight'],
+ [/curl marteau/,'23 8 23 16 23 33 24 46 23 59 30 59 26 26 36 24','','biceps','hammer'],
+ [/curl/,'32 8 32 16 32 33 36 46 38 59 43 59 46 24 52 16','','bicepsF','weight'],
+ [/vélo/,'40 9 34 15 22 27 34 32 29 44 35 44 41 22 51 22','M12 29H23L29 44H48L52 22H47M10 57H56M29 44L49 27','quads','bike'],
+ [/marche|escalier/,'34 9 32 17 28 34 40 39 38 52 44 51 41 22 48 15','M6 60L56 51','quads','walk','18 42 10 52 15 57'],
+ [/échauffement|endurance|cardio|calme/,'','', 'pulse']
+];
+function movementIcon(name,large=false){
+ const key=String(name).toLowerCase();
+ const [,coords,frame,target,prop,far]=movements.find(([match])=>match.test(key))||[];
+ const ink='var(--text)',hot='currentColor';
+ const line=(d,w=4,c=ink,o=1)=>`<path d="${d}" stroke="${c}" stroke-width="${w}" opacity="${o}"/>`;
+ const dot=(x,y,r,c=ink)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="none"/>`;
+ const svg=body=>`<svg aria-hidden="true" class="motion${large?' large':''}" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+ if(!target)return svg(line('M10 32H54M11 23V41M18 18V46M46 18V46M53 23V41',5,hot));
+ if(target==='pulse'){
+  const wave=key.includes('échauffement')?'M6 34H17L22 29 28 39 35 22 42 34H58':key.includes('continue')?'M6 34H16L22 23 29 44 36 23 43 34H58':'M6 34H14L21 23 27 40 34 30 39 34H58';
+  return svg(line('M32 55C24 50 4 35 6 20C8 8 23 5 32 17C41 5 56 8 58 20C60 35 40 50 32 55Z',3)+line(wave,3,hot))
+ }
+ const [hx,hy,s,t,x,y,k,l,a,b,f,g,e,j,u,v]=coords.split(' ').map(Number);
+ const front=target.endsWith('F'), muscle=target.replace(/F$/,'');
+ const active=(...groups)=>groups.includes(muscle)?hot:ink;
+ const mirror=d=>front?d+`<g transform="translate(64 0) scale(-1 1)">${d}</g>`:d;
+ const segment=(x,y,a,b,w,c=ink)=>line('M'+x+' '+y+'L'+a+' '+b,w,c);
+ const disc=(x,y)=>dot(x,y,4.6)+dot(x,y,2,'var(--surface)');
+ let out=frame?line(frame,2.7,ink,.5):'';
+ if(prop==='bike')out+=line('M5 46a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M38 46a10 10 0 1 0 20 0a10 10 0 1 0 -20 0',2.5,ink,.6);
+ if(far)out+=line('M'+x+' '+y+'L'+far,4,ink,.7);
+ if(prop==='walk')out+=line('M32 17L23 22 16 16',3.3,ink,.7);
+ const mx=(s+x)/2,my=(t+y)/2;
+ out+=segment(hx,hy,s,t,3.2)+dot(hx,hy,3.8);
+ out+=mirror(segment(x+(front?2:0),y,k,l,5,active('quads','posterior'))+
+  segment(k,l,a,b,3.7)+segment(a,b,f,g,3.3)+
+  (muscle==='calf'?segment(.8*k+.2*a,.8*l+.2*b,.25*k+.75*a,.25*l+.75*b,5,hot):''));
+ out+=segment(x,y,mx,my,6,active('abs'))+segment(mx,my,s,t,7,active('back','chest'));
+ if(front)out+=segment(s-7,t,s+7,t,5.5,active('back','chest'));
+ if(['posterior','glutes','quads'].includes(muscle))out+=dot(x,y,3.8,hot);
+ const shoulder=front?s+7:s;
+ out+=mirror(segment(shoulder,t,e,j,4.2,active('biceps','triceps'))+segment(e,j,u,v,3.5)+
+  (muscle==='shoulder'?segment(shoulder,t,(shoulder+e)/2,(t+j)/2,5.5,hot):''));
+ if(muscle==='ham'||muscle==='quad')out+=segment(x+1,y+(muscle==='ham'?1.5:-1.5),k-1,l+(muscle==='ham'?1.5:-1.5),3.7,hot);
+ if(prop==='hip')out+=disc(34,21)+dot(x,y,3.7,hot);
+ if(prop==='bar')out+=disc(s-2,t+1);
+ if(prop==='disc')out+=disc(u,v);
+ if(prop==='grip')out+=segment(u,v-3,u,v+3,3);
+ if(prop==='roller'){
+  out+=dot(a-2,b+(muscle==='ham'?1:3),3.3);
+  const arrow=muscle==='ham'?'M55 35Q55 50 38 51M43 45L38 51 44 56':'M39 57Q55 54 55 39M49 45L55 39 60 46';
+  out+=line(arrow,3,hot)
+ }
+ if(prop==='weight'||prop==='hammer')out+=mirror(`<g transform="translate(${u} ${v}) rotate(${prop==='hammer'?90:0})">${line('M-3 0H3',2)}${line('M-3 -3V3M3 -3V3',3)}</g>`);
+ return svg(out)
+}
 function exerciseRows(t){
- return stage(t).exercises.map((x,i)=>`<div class="move"><span class="ord">${String(i+1).padStart(2,'0')}</span><div><b>${esc(x.label||x.name)}</b><small>${esc([proposal(x,t)?.hint??x.hint,x.rest?'Repos '+x.rest:''].filter(Boolean).join(' · '))}</small></div><strong>${x.targetSets?esc(targetLabel(x)).replace('×',' × '):'Libre'}</strong></div>`).join('')
+ return stage(t).exercises.map(x=>`<div class="move">${movementIcon(x.name)}<div><b>${esc(movementTitle(x))}</b><small>${esc([proposal(x,t)?.hint??x.hint,x.rest?'Repos '+x.rest:''].filter(Boolean).join(' · '))}</small></div><strong>${x.targetSets?esc(targetLabel(x)).replace('×',' × '):'Libre'}</strong></div>`).join('')
 }
 function latestSessions(){return db.sessions.slice().reverse().sort((a,b)=>b.date.localeCompare(a.date))}
 function recentRows(recent){
@@ -2087,11 +2212,11 @@ function renderSeance(){
  const hero=chosen?`<article class="hero">
    ${artwork(chosen)}
    <div class="story"><div class="kicker"><i></i>${chosen===list[next]?(todayISO()<db.start?'Départ le '+fmtDate(db.start):'Prochaine séance'):'Séance au choix'}</div>
-   <h1>${esc(chosen.name)}</h1><div class="focus">${esc(chosen.focus)}</div>
+   <h1>${esc(chosen.name)}</h1><div class="focus">${list.map(t=>`<span${t===chosen?'':' aria-hidden="true"'}>${esc(t.focus)}</span>`).join('')}</div>
    <div class="facts">${icon('seance',17)} ${chosen.exercises.length} ${chosen.optional?'phases':'exercices'} <span></span>${recomp?icon('clock',15)+' '+esc(chosen.duration):icon('layers',15)+' '+stageCount(chosen)+' séries'}</div>
    <button class="launch" onclick="startSession('${chosen.id}')">${icon('play',16)} Démarrer</button></div>
  </article>
- <div class="pickers">${list.map(t=>`<button aria-pressed="${t===chosen}" onclick="state.pick='${t.id}';renderSeance()"><small>${t.optional?'Option':esc(planDay(t).slice(0,3))} ${log.some(s=>s.templateId===t.id)?'✓':''}</small>${esc(t.name)}</button>`).join('')}</div>`:'';
+ <div class="pickers">${list.map((t,i)=>`<button aria-pressed="${t===chosen}" onclick="state.pick='${t.id}';renderSeance()"><small>${t.optional?'Option':String(i+1).padStart(2,'0')} ${log.some(s=>s.templateId===t.id)?'✓':''}</small>${esc(t.name)}</button>`).join('')}</div>`:'';
  el.innerHTML=`<div class="row between homehead"><div class="ttl">Entraînement</div>${weekBadge()}</div>
  <div class="board"><div><button id="syncWarning" class="link" onclick="cloudPanel()" ${linked()&&(cloud.error||cloud.conflict)?'':'hidden'}>${cloud.conflict?'Deux copies à vérifier · Ouvrir':'Synchro en attente · Détails'}</button>${hero}
  <div class="row between caption"><h2>Au programme</h2><button class="link" onclick="go('prog')">Modifier ${icon('more',15)}</button></div>
@@ -2178,7 +2303,7 @@ function targetLabel(x){return `${x.targetSets}×${x.targetReps||'?'}${x.unit&&x
 function templateSummary(t){
   const count=t.exercises.reduce((n,x)=>n+(x.targetSets||0),0);
   const volume=t.exercises.length&&t.exercises.every(x=>x.targetSets)?`${count} séries`:`${t.exercises.length} exercices`;
-  return [planDay(t),t.optional?'Facultatif':'',t.kind==='circuit'?`${t.rounds||3} tours + escalier / gainage`:volume,t.duration].filter(Boolean).join(' · ');
+  return [t.optional?'Facultatif':'',t.kind==='circuit'?`${t.rounds||3} tours + escalier / gainage`:volume,t.duration].filter(Boolean).join(' · ');
 }
 function exVolume(sets,unit='reps'){return unit==='reps'?sets.reduce((a,s)=>a+((s.weight||0)*(s.reps||0)),0):0;}
 
@@ -2305,7 +2430,7 @@ function reviewWorkout(){
  const s=state.session,n=doneCount(s);
  if(!n)return toast('Valide d’abord une série');
  openSheet(`<h2>Bilan · ${esc(s.name)}</h2><p class="desc">${n} séries validées. Seules les séries cochées seront enregistrées.</p>
- ${s.entries.map((e,i)=>!e.sets.some(x=>x.reps)?'':`<div class="summaryset"><b>${esc(e.label||e.name)}</b><small>${e.sets.filter(v=>v.reps>0).map(v=>setText(e,v)).join('  ·  ')}</small>${recGrade(e.sets.at(-1)?.rir)?`<small>RIR · ${e.sets.at(-1).rir===3?'3+':e.sets.at(-1).rir}</small>`:''}${reviewNext(e,i)}</div>`).join('')}
+ ${s.entries.map((e,i)=>!e.sets.some(x=>x.reps)?'':`<div class="summaryset"><b>${esc(movementTitle(e))}</b><small>${e.sets.filter(v=>v.reps>0).map(v=>setText(e,v)).join('  ·  ')}</small>${recGrade(e.sets.at(-1)?.rir)?`<small>RIR · ${e.sets.at(-1).rir===3?'3+':e.sets.at(-1).rir}</small>`:''}${reviewNext(e,i)}</div>`).join('')}
  <label class="gReview">Effort global de la séance · facultatif
  <select onchange="state.session.effort=Number(this.value)||null;remember()"><option value="">Choisir un ressenti</option>${Array.from({length:10},(_,i)=>`<option value="${i+1}" ${s.effort===i+1?'selected':''}>${i+1}/10 ${({1:'· Très facile',5:'· Modéré',8:'· Difficile',10:'· Maximal'})[i+1]||''}</option>`).join('')}</select></label>
  <button class="btn" onclick="closeSheet();saveSession()">${icon('check')} Enregistrer la séance</button>
@@ -2333,7 +2458,7 @@ function guided(s){
    <div class="moveTop"><div class="row between"><span class="kicker">Exercice ${i+1} / ${s.entries.length}</span>
    <div class="row jump"><button aria-label="Précédent" ${i===0?'disabled':''} onclick="switchMove(${i-1})">${icon('back')}</button>
    <button aria-label="Suivant" ${i===s.entries.length-1?'disabled':''} onclick="switchMove(${i+1})">${icon('arrow')}</button></div></div>
-   <h2>${esc(e.label||e.name)}</h2>
+   <div class="moveTitle">${movementIcon(e.name,true)}<h2>${esc(movementTitle(e))}</h2></div>
    <div class="guide">${esc([e.target?.reps?e.target.reps+' '+unitLabel(unit):'',e.auto?.hint??e.hint,e.target?.rest?'Repos '+e.target.rest:''].filter(Boolean).join(' · '))||'Saisie libre'}</div></div>
    <div class="inside">
    ${e.auto?`<button class="autoTip" onclick="stepSheet()" aria-label="Régler la progression automatique">${icon('stats',17)}<span>${esc(e.auto.note)}</span><b>${stepFor(e.name)?'Palier '+kg(stepFor(e.name)):'Manuel'} ${icon('tune',15)}</b></button>`:''}
@@ -2357,7 +2482,7 @@ function guided(s){
  ${(s.recovery||s.form)?'<button class="link recEdit" onclick="recSurvey(true)">Ressenti de début de séance</button>':''}
  ${s.notes?`<p class="help">${esc(s.notes)}</p>`:''}
  ${s.entries.length?`<div class="caption"><h2>Ordre de passage</h2><small>Choisis un autre exercice si la machine est prise.</small></div>`:''}
- ${s.entries.map((x,k)=>`<div class="lineup ${k===i?'current':''}"><button onclick="switchMove(${k})"><b>${esc(x.label||x.name)}</b><small>${x.sets.filter(v=>v.reps).length} / ${x.sets.length} séries</small></button><button class="delx" aria-label="Retirer cet exercice" onclick="rmExercise(${k})">×</button></div>`).join('')}
+ ${s.entries.map((x,k)=>`<div class="lineup ${k===i?'current':''}"><button onclick="switchMove(${k})"><b>${esc(movementTitle(x))}</b><small>${x.sets.filter(v=>v.reps).length} / ${x.sets.length} séries</small></button><button class="delx" aria-label="Retirer cet exercice" onclick="rmExercise(${k})">×</button></div>`).join('')}
  <button class="btn ghost free" onclick="openAddExercise()">+ Ajouter un exercice</button>
  ${count?'<button class="btn free" onclick="reviewWorkout()">Bilan de séance</button>':''}</div>`
 }
@@ -2436,7 +2561,7 @@ function plannedEntry(x,t){
 }
 function stepSheet(){
  const e=state.session.entries[state.focus],step=stepFor(e.name);
- openSheet(`<h2>Progression automatique</h2><p class="desc">${esc(e.label||e.name)} · ${esc(e.target.reps)} répétitions</p>
+ openSheet(`<h2>Progression automatique</h2><p class="desc">${esc(movementTitle(e))} · ${esc(e.target.reps)} répétitions</p>
  <p class="desc">Une fois toutes les séries réussies au maximum à la même charge, la séance suivante démarre un palier plus haut. Si tu manquais de marge, choisis « Garder la charge » au bilan.</p>
  <label class="fld"><span>Palier en kg${byHand(e.name)?' par main':''} · 0 pour désactiver la hausse</span>
  <input id="loadStep" type="number" step="0.01" min="0" max="25" inputmode="decimal" value="${step}"></label>
@@ -2537,7 +2662,7 @@ function seanceLogHTML(s){
     const isPR=best&&best.e>pr&&pr>0;
     return `<div class="exblock">
       <div class="exhead">
-        <div><div class="name">${esc(e.label||e.name)}</div>
+        <div><div class="name">${esc(movementTitle(e))}</div>
           <div class="sub">${esc(sub)}</div></div>
         <div class="row" style="gap:8px">
           ${isPR?'<span class="prflag">RECORD</span>':''}
@@ -3004,7 +3129,7 @@ function renderCorps(){
  const coverage=k=>selected?'':`<small class="coverage">${count(k)} j / 7</small>`
  const readout=k=>{
   const value=bodyValue(last,k,parts);
-  return `<button type="button" class="readout r-${k}" aria-pressed="${key===k}" onclick="selectBody('${k}')"><span>${bodyLabels[k]}</span><strong>${human(value)}${value!=null?`<em>${bodyUnit(last,k)}</em>`:''}</strong>${coverage(k)}</button>`
+  return `<button type="button" class="readout r-${k}" aria-pressed="${key===k}" onclick="selectBody('${k}')"><span>${bodyLabels[k]}</span><strong>${human(value)}${value!=null?`<em>${bodyUnit(last,k)}</em>`:''}</strong>${coverage(k)}${selected?'':`<div class="daysMeter" aria-hidden="true">${Array.from({length:7},(_,i)=>`<i class="${i<count(k)?'hit':''}"></i>`).join('')}</div>`}</button>`
  };
  el.innerHTML=title+`<div class="seg bodyTabs" role="group" aria-label="Vue corporelle"><button class="${regional?'':'on'}" onclick="selectBody('weight')">Vue globale</button><button class="${regional?'on':''}" onclick="switchRegions(!!state.fatByZone)">Par zone</button></div>
  ${regional?`<div class="zoneChoice" role="group" aria-label="Composition par zone en kg"><button aria-pressed="${!state.fatByZone}" onclick="switchRegions(false)">Muscle</button><button aria-pressed="${!!state.fatByZone}" onclick="switchRegions(true)">Masse grasse</button></div>`:''}
