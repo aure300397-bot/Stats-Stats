@@ -2,6 +2,20 @@
 
 Application mobile autonome de musculation et nutrition. [Ouvrir la version GitHub Pages](https://aure300397-bot.github.io/Stats-Stats/).
 
+## v2.4 · Charge et répétitions du jour
+
+Au lancement, les chiffres verts correspondent à la proposition de la série en cours. Les champs sont modifiables. Une valeur saisie différente retrouve la couleur du texte. Seule la validation d’une série l’ajoute au bilan. Une charge inconnue reste à saisir. Le cardio et les durées sont inchangés.
+
+Le calcul utilise les résultats du profil actif et les estimations de début de séance. Les seuils reprennent les catégories de l’application et constituent des choix de conception. Pour chaque exercice, l’application retient la catégorie la plus prudente entre la forme générale et les muscles principaux évalués (coefficient de sollicitation de 0,75 ou 1).
+
+- À partir de 82/100, la progression décrite ci-dessous est possible. La forme seule ne déclenche aucune hausse.
+- De 60 à 81, en cas de fatigue musculaire légère déclarée ou sans estimation générale, la proposition conserve la charge et les répétitions de la dernière séance comparable, dans la plage prévue.
+- Sous 60 ou en cas de fatigue générale déclarée, de courbatures ou de forte fatigue signalée sur un muscle sollicité, la proposition revient au bas de la plage à charge inchangée. Ajuste librement les valeurs.
+- Un dernier effort déclaré à l’échec ou une interruption de plus de 21 jours sur l’exercice suspend aussi la progression. Les résultats datés dans le futur sont ignorés.
+- Les réponses au questionnaire actualisent les exercices encore intacts. Une correction dans l’historique ne change aucune série. Les suggestions restent dans le brouillon local et sont retirées à l’enregistrement.
+
+Cache hors ligne `stats-stats-v2.4-guidance`. Tests avec `node --test tests/*.cjs`.
+
 ## v2.3 · Bilan hebdomadaire
 
 Dans **Stats → Moyennes sur 7 jours**, touche **Bilan hebdomadaire**. L’entrée apparaît au démarrage du programme. Elle ouvre la dernière semaine terminée, ou la première semaine en cours. Les flèches permettent de parcourir les semaines depuis la date de départ, y compris au-delà de onze semaines. En mode manuel, les dates remplacent le numéro du cycle. Les moyennes affichées au-dessus restent glissantes sur sept jours.
@@ -88,7 +102,7 @@ Les suggestions suivent la dernière séance du cycle enregistrée. Choisis libr
 
 ### Progression automatique
 
-Les quatre séances du cycle utilisent le dernier résultat du même exercice, y compris si le mouvement figure dans deux séances. Les séances libres et les anciens programmes restent séparés.
+Quand la récupération le permet, les séances de musculation du cycle utilisent le dernier résultat du même exercice, y compris si le mouvement figure dans deux séances. Les séances libres et les anciens programmes restent séparés.
 
 - Pour une cible de 3 × 6–8, un résultat de 8, 7 et 6 à 77,5 kg donne une proposition de 8, 7 et 7 à la même charge.
 - Après 3 × 8 à 77,5 kg, la proposition passe à 3 × 6 à 80 kg. Au bilan, touche **Garder la charge** si la marge de répétitions ou l’amplitude était insuffisante.
@@ -111,7 +125,7 @@ La carte Garmin affiche les données du jour disponibles pour le sommeil, la VFC
 
 ## Forme générale et récupération musculaire · v17
 
-Dans **Stats**, la première carte affiche ta **forme générale sur 100** et les deux silhouettes. Touche la carte pour consulter chacun des 12 groupes musculaires. Une zone grise signifie qu’aucune série reconnue n’a été enregistrée pour ce muscle depuis sept jours. La forme générale peut être basse même si les pectoraux ont récupéré. Les deux estimations sont expérimentales. Elles ne valident pas une reprise et ne changent ni les charges ni la rotation du programme.
+Dans **Stats**, la première carte affiche ta **forme générale sur 100** et les deux silhouettes. Touche la carte pour consulter chacun des 12 groupes musculaires. Une zone grise signifie qu’aucune série reconnue n’a été enregistrée pour ce muscle depuis sept jours. La forme générale peut être basse même si les pectoraux ont récupéré. Les deux estimations sont expérimentales. Elles ajustent les suggestions de la séance sans changer la rotation du programme. Elles ne valident pas une reprise.
 
 ### Avant la séance
 

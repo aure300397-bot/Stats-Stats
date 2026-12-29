@@ -314,6 +314,15 @@ test('mode guidé : ne pas valider une charge manquante ou une série non faite'
   assert.equal(a.stored().sessions[0].entries[0].sets.length,1);
 });
 
+// Les scénarios de hausse comparent deux entraînements espacés de 72 h.
+function recover(a){
+  a.run(`{
+   const prev=db.sessions.at(-1),delta=72*recHour;
+   prev.startedAt-=delta;prev.endedAt-=delta;prev.date=recDay(prev.startedAt);
+   for(const e of prev.entries)for(const v of e.sets)v.validatedAt-=delta;
+   save()
+  }`);
+}
 function train(a,id,index,results){
   a.run(`startSession('mass-${id}');switchMove(${index})`);
   for(const [weight,reps] of results){
@@ -326,7 +335,7 @@ test('progression : 3 × 8 à 77,5 puis 80 kg, une seule hausse et aucune série
   const a=boot(historical);
   train(a,1,0,Array(3).fill([77.5,8]));
   assert.match(a.element('sheet').innerHTML,/80 kg/);
-  a.run('saveSession();go("prog")');
+  a.run('saveSession()');recover(a);a.run('go("prog")');
   assert.match(a.element('v-prog').innerHTML,/80 kg · Repos 3 min/);
   const b=boot(a.stored());
   b.run('startSession("mass-1");render();render()');
@@ -341,7 +350,7 @@ test('progression : 3 × 8 à 77,5 puis 80 kg, une seule hausse et aucune série
 test('progression : une seule répétition supplémentaire sur la série la plus faible',()=>{
   const a=boot();
   train(a,1,0,[[77.5,8],[77.5,7],[77.5,6]]);
-  a.run('saveSession();startSession("mass-1")');
+  a.run('saveSession()');recover(a);a.run('startSession("mass-1")');
   for(const n of [8,7,7]){
     assert.deepEqual(a.value('state.input'),{weight:77.5,reps:n});
     a.run('validateSet()');
@@ -354,7 +363,7 @@ test('progression : une séance partielle, des charges mixtes ou une série sous
   for(const sets of [[[70,10],[70,10]],[[75,10],[70,10],[70,10]],[[70,10],[70,10],[70,6]]]){
     const a=boot();
     train(a,2,0,sets);
-    a.run('saveSession();startSession("mass-2")');
+    a.run('saveSession()');recover(a);a.run('startSession("mass-2")');
     assert.equal(a.value('state.input.weight'),70);
   }
 });
@@ -363,7 +372,7 @@ test('progression : ne pas ajouter du poids en même temps qu’une troisième s
   const a=boot();
   a.run('db.manualWeek=2');
   train(a,1,1,[[50,12],[50,12]]);
-  a.run('saveSession();db.manualWeek=3;startSession("mass-1");switchMove(1)');
+  a.run('saveSession()');recover(a);a.run('db.manualWeek=3;startSession("mass-1");switchMove(1)');
   assert.equal(a.value('state.input.weight'),50);
   assert.equal(a.value('state.session.entries[1].sets.length'),3);
 });
@@ -371,7 +380,7 @@ test('progression : ne pas ajouter du poids en même temps qu’une troisième s
 test('progression : le bilan permet de refuser une hausse même après une réouverture',()=>{
   const a=boot();
   train(a,1,0,Array(3).fill([77.5,8]));
-  a.run('toggleHold(0,{setAttribute(){}});saveSession()');
+  a.run('toggleHold(0,{setAttribute(){}});saveSession()');recover(a);
   const b=boot(a.stored());
   b.run('startSession("mass-1")');
   assert.deepEqual(b.value('state.input'),{weight:77.5,reps:8});
@@ -380,7 +389,7 @@ test('progression : le bilan permet de refuser une hausse même après une réou
 test('progression : paliers individuels, réglage avant et après validation, sauvegarde',()=>{
   const a=boot();
   train(a,1,0,Array(3).fill([77.5,8]));
-  a.run('saveSession();startSession("mass-1");stepSheet()');
+  a.run('saveSession()');recover(a);a.run('startSession("mass-1");stepSheet()');
   a.element('loadStep').value='1.25';
   a.run('saveStep()');
   assert.equal(a.value('state.input.weight'),78.75);
@@ -401,7 +410,7 @@ test('progression : distinguer lest, poids du corps et mouvement partagé entre 
     const a=boot();
     a.run('db.manualWeek=1');
     train(a,id,index,Array(count).fill([weight,reps]));
-    a.run(`saveSession();startSession("mass-${nextId}");switchMove(${nextIndex})`);
+    a.run('saveSession()');recover(a);a.run(`startSession("mass-${nextId}");switchMove(${nextIndex})`);
     assert.equal(a.value('state.input.weight'),expected);
   }
 });
@@ -580,7 +589,10 @@ test('recomposition : charges personnelles, effort chronométré et rotation ind
  a.run('validateSet()');
  assert.equal(a.run('doneCount(state.session)'),0);
  a.run('for(let i=0;i<3;i++){changeAmount("weight",12);changeAmount("reps",12);validateSet()}saveSession()');
- assert.equal(a.run('proposal(stage(db.templates[0]).exercises[0],db.templates[0]).weight'),14.5);
+ assert.equal(a.run('proposal(stage(db.templates[0]).exercises[0],db.templates[0]).weight'),12);
+ const rested=boot(null,{saved:a.dump(),hash:'#recomposition'});
+ recover(rested);
+ assert.equal(rested.run('proposal(stage(db.templates[0]).exercises[0],db.templates[0]).weight'),14.5);
  a.run('startSession("rc-cardio");for(let i=0;i<3;i++)validateSet();closeSheet();saveSession()');
  assert.match(a.element('v-seance').innerHTML,/<h1>Bas<\/h1>/);
  assert.match(a.element('v-seance').innerHTML,/30 min/);
@@ -802,7 +814,7 @@ test('Récupération • questionnaire facultatif avant les scores, reprise, cor
  b.run('recSurvey(true);recFresh()')
  assert.ok(b.run('state.session.recovery.groups.every(id=>state.session.recovery.answers[id]===0)'))
 })
-test('Récupération • cinq exercices ciblés, RIR zéro conservé et progression inchangée',()=>{
+test('Récupération • cinq exercices ciblés, RIR zéro conservé et hausse différée',()=>{
  const anchors=[]
  for(let i=1;i<=4;i++){
   const a=boot()
@@ -814,10 +826,12 @@ test('Récupération • cinq exercices ciblés, RIR zéro conservé et progress
  }
  assert.equal(new Set(anchors).size,5)
  const a=boot()
- a.run('db.manualWeek=1;startSession("mass-1");recFresh();changeAmount("reps",8);validateSet();validateSet();recSetRir(0);validateSet();saveSession()')
+ a.run('db.manualWeek=1;startSession("mass-1");recFresh();for(let i=0;i<3;i++){changeAmount("reps",8);if(i===2)recSetRir(0);validateSet()}saveSession()')
  assert.equal(a.stored().sessions[0].entries[0].sets.at(-1).rir,0)
+ recover(a)
  a.run('startSession("mass-1")')
- assert.equal(a.run('state.input.weight'),80)
+ assert.equal(a.run('state.input.weight'),77.5)
+ assert.match(a.run('state.session.entries[0].auto.note'),/échec/)
  assert.equal(a.run('recRecovery(db).rows.pec.log[0].details[0].rir'),0)
 })
 test('Récupération • séries directes et indirectes, décroissance, sept jours, mouvements inconnus',()=>{
@@ -1048,7 +1062,7 @@ test('Réglages v18 • Garmin au premier plan sur les deux profils, avant et ap
   const a=boot(null,{saved:[['statsstats.space.v1',id]],search:'?vue=connexions&v=16',hostname:'example.test'});
   const panel=a.element('sheet');
   assert.ok(panel.classList.contains('show'));
-  assert.match(panel.innerHTML,/v2\.3 · Studio/);
+  assert.match(panel.innerHTML,/v2\.4 · Studio/);
   assert.match(panel.innerHTML,/Connecter Garmin/);
   assert.match(panel.innerHTML,/Connecter Withings/);
   assert.ok(panel.innerHTML.indexOf('Connecter Garmin')<panel.innerHTML.indexOf('Modifier les prénoms'));
@@ -1803,4 +1817,88 @@ test('2.3 • même exercice deux fois le premier jour et modèle archivé',()=>
  assert.equal(a.run('w.goal'),3)
  assert.equal(a.run('w.done'),1)
  assert.equal(a.run('w.records.size'),0)
+})
+
+function readyBench(){
+ const a=boot()
+ train(a,1,0,Array(3).fill([77.5,8]));a.run('saveSession()');recover(a)
+ return a
+}
+test('2.4 • les seuils de forme et du muscle concerné freinent la hausse sans se cumuler',()=>{
+ const a=readyBench()
+ a.run(`const bench=db.templates.find(t=>t.id==='mass-1'),advice=(score,pec)=>proposal(bench.exercises[0],bench,{form:{score},rows:{pec:{score:pec},quad:{score:5}}})`)
+ for(const [score,pec,w,n] of [[82,82,80,6],[81,94,77.5,8],[60,90,77.5,8],[59,95,77.5,6],[90,81,77.5,8],[90,59,77.5,6],[null,95,77.5,8],[90,undefined,80,6]]){
+  const p=a.value(`advice(${score},${pec})`)
+  assert.equal(p.weight,w)
+  assert.deepEqual(p.reps,[n,n,n])
+ }
+ a.run('db.sessions[0].date=recDay(Date.now()-22*24*recHour)')
+ assert.equal(a.run('advice(96,96).weight'),77.5)
+ a.run('db.sessions[0].date=recDay(Date.now()+24*recHour)')
+ assert.equal(a.run('advice(96,96).weight'),77.5)
+})
+test('2.4 • reprise immédiate, force locale insuffisante malgré la forme générale',()=>{
+ const a=boot()
+ train(a,1,0,Array(3).fill([77.5,8]));a.run('saveSession();db.recQuestions=false;startSession("mass-1")')
+ assert.ok(a.run('state.session.form.score>=82'))
+ assert.deepEqual(a.value('state.input'),{weight:77.5,reps:8})
+ assert.match(a.element('v-seance').innerHTML,/Pectoraux 70\/100/)
+ assert.equal(a.run('doneCount(state.session)'),0)
+})
+test('2.4 • ressenti facultatif, saisie personnelle, brouillon et séries validées',()=>{
+ const a=readyBench()
+ a.run('startSession("mass-1")')
+ assert.equal(a.run('state.input.weight'),80)
+ assert.equal((a.element('v-seance').innerHTML.match(/class="suggested"/g)||[]).length,2)
+ assert.doesNotMatch(a.element('v-seance').innerHTML,/Charge de départ/)
+ a.run('recAnswer("pec",2)')
+ assert.deepEqual(a.value('state.input'),{weight:77.5,reps:6})
+ a.run('recFresh()')
+ assert.equal(a.run('state.input.weight'),80)
+ a.run('formAnswer(1)')
+ assert.equal(a.run('state.input.weight'),77.5)
+ a.run('formAnswer(4);changeAmount("weight",75);changeAmount("reps",7);formAnswer(0)')
+ assert.deepEqual(a.value('state.input'),{weight:75,reps:7})
+ assert.equal(a.element('pick-weight').className,'')
+ const b=boot(null,{saved:a.dump()})
+ assert.deepEqual(b.value('state.input'),{weight:75,reps:7})
+ b.run('validateSet();formAnswer(3);switchMove(0,0)')
+ assert.equal(b.run('isSuggested("weight")'),false)
+ b.run('saveSession()')
+ assert.equal(b.stored().sessions.at(-1).entries.length,1)
+ assert.equal(b.stored().sessions.at(-1).entries[0].sets.length,1)
+ assert.equal(b.stored().sessions.at(-1).entries[0].sets[0].weight,75)
+ assert.equal(b.stored().sessions.at(-1).entries[0].auto,undefined)
+})
+test('2.4 • la modification du palier respecte le ressenti et une série ajoutée reste libre',()=>{
+ const a=readyBench()
+ a.run('startSession("mass-1");formAnswer(1);stepSheet()')
+ a.element('loadStep').value='5';a.run('saveStep()')
+ assert.equal(a.run('state.input.weight'),77.5)
+ a.run('formAnswer(4)')
+ assert.equal(a.run('state.input.weight'),82.5)
+ a.run('extraSet()')
+ assert.equal(a.run('isSuggested("weight")||isSuggested("reps")'),false)
+})
+test('2.4 • charge inconnue du second profil, cardio et séance libre',()=>{
+ const a=boot(null,{hash:'#recomposition'})
+ a.run('startSession("rc-upper")')
+ assert.equal(a.run('state.input.weight'),null)
+ assert.equal(a.run('isSuggested("weight")'),false)
+ assert.equal(a.run('isSuggested("reps")'),true)
+ a.run('switchMove(6)')
+ assert.doesNotMatch(a.element('v-seance').innerHTML,/class="suggested"|class="dailyPick"/)
+ a.run('closeSessionView();startSession(null);addExerciseToSession("Presse à cuisses")')
+ assert.doesNotMatch(a.element('v-seance').innerHTML,/class="suggested"|class="dailyPick"/)
+})
+test('2.4 • les chiffres saisis restent disponibles après un détour par une autre machine',()=>{
+ const a=readyBench()
+ a.run('startSession("mass-1");recAnswer("pec",1)')
+ assert.deepEqual(a.value('state.input'),{weight:77.5,reps:8})
+ a.run('recFresh();changeAmount("weight",75);changeAmount("reps",7);switchMove(1);switchMove(0)')
+ assert.deepEqual(a.value('state.input'),{weight:75,reps:7})
+ assert.equal(a.run('doneCount(state.session)'),0)
+ a.run('validateSet();saveSession()')
+ assert.equal(a.run('db.sessions.at(-1).entries[0].auto'),undefined)
+ assert.equal(a.run('db.sessions.at(-1).entries[0].sets[0].reps'),7)
 })

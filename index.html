@@ -372,8 +372,7 @@ details[open]>summary svg{transform:rotate(90deg)}
 @media(max-width:370px){.inside,.moveTop{padding:12px}.brand{font-size:23px}.moveTop h2{font-size:26px}.adjuster input{font-size:37px}#restStrip{gap:5px}#restStrip button{padding:7px}}
 @media(min-width:371px) and (max-width:430px){.h-date{font-size:11px}.brand{font-size:24px}}
 
-.autoTip,.keepLoad{display:flex;align-items:center;text-align:left;width:100%;border-radius:11px;background:#102e30;color:#81f5dc;padding:11px 10px;gap:7px;line-height:1.35;font-size:13px;font-weight:600;min-height:44px}
-.autoTip{margin:0 0 12px}.autoTip svg{flex:none}.autoTip b{margin-left:auto;display:flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap;color:#c3dfec}
+.keepLoad{display:flex;align-items:center;text-align:left;width:100%;border-radius:11px;background:#102e30;color:#81f5dc;padding:11px 10px;gap:7px;line-height:1.35;font-size:13px;font-weight:600;min-height:44px}
 .summaryset{border-top:1px solid var(--border);padding:13px 0}.summaryset small{display:block;color:#b8c5dd;margin-top:5px;line-height:1.55}.keepLoad{margin-top:8px}.keepLoad[aria-pressed=true]{background:#203966;color:#dbeaff}
 :root{--bg:#030914;--surface:#0b1524;--surface-2:#111f34;--border:#223854;--accent:#89baff;--blue:#1256eb;--up:#3af3c5;--faint:#a1b3cd;--r:16px;--r-sm:12px;--grid:linear-gradient(90deg,#468bff10 1px,transparent 1px),linear-gradient(#468bff10 1px,transparent 1px)}
 body{background:radial-gradient(ellipse at 70% 0,#081934,transparent 460px)}
@@ -597,7 +596,13 @@ main{padding-top:13px}.homehead,.seshead{margin-bottom:15px}.seshead .dt{margin-
 .gHealth>div{background:var(--bg)}.gHealth dt svg,.gLabel{color:var(--accent)}.gHealth>div:nth-child(even) svg{color:var(--lilac)}
 .deviceGroup section+section,.muscleTitle,.recExtra,.gWork,.duoMetrics{border-color:var(--border)}
 .seriesbar .completed,#restStrip{color:var(--up);background:var(--surface-2)}
-#restStrip button{background:var(--surface)}.adjuster input{color:var(--text)}
+#restStrip button{background:var(--surface)}.adjuster input{color:var(--text);min-width:0;flex:1}
+.adjuster input.suggested{color:var(--good);font-weight:700}
+.dailyPick{display:flex;width:100%;text-align:left;align-items:center;gap:8px;padding:9px 0 0;color:var(--text);font-size:13px;line-height:1.35}
+.dailyPick span{flex:1}.dailyPick strong{display:block;color:var(--good);font-size:17px;margin:2px 0}
+.dailyPick small,.lastSet{display:block;color:var(--muted);font-size:12px;line-height:1.5}
+.dailyPick b{display:flex;align-items:center;gap:5px;color:var(--accent);background:var(--accent-dim);border-radius:12px;padding:10px;font-size:12px}
+.control .adjuster{margin-top:11px}.control .seriesbar{margin-bottom:10px}
 .macros span:first-child i{background:var(--berry)}.macros span:nth-child(2) i{background:var(--lilac)}.macros span:last-child i{background:#c78d4d}
 .formGauge{background:conic-gradient(var(--ink) var(--fill),var(--border) 0)}.formGauge>span{background:var(--surface)}
 .formGauge strong{font-size:32px}.recLine i{background:linear-gradient(90deg,var(--ink) var(--value),var(--border) var(--value))}
@@ -2091,7 +2096,7 @@ function applyStudio(night,persist=true){
 }
 applyStudio(studioNight,false)
 function settings(){
- openSheet(`<h2>Réglages <small class="muted small">v2.3 · Studio</small></h2>
+ openSheet(`<h2>Réglages <small class="muted small">v2.4 · Studio</small></h2>
  <label class="recToggle nightToggle">Mode nuit<input type="checkbox" role="switch" ${studioNight?'checked':''} onchange="applyStudio(this.checked)"></label>
  ${profilePanel()}${cloudLink()}
  <div class="eyebrow">Connexions</div>
@@ -2247,8 +2252,8 @@ function movementIcon(name,large=false){
  if(prop==='weight'||prop==='hammer')out+=mirror(`<g transform="translate(${u} ${v}) rotate(${prop==='hammer'?90:0})">${line('M-3 0H3',2)}${line('M-3 -3V3M3 -3V3',3)}</g>`);
  return svg(out)
 }
-function exerciseRows(t){
- return stage(t).exercises.map(x=>`<div class="move">${movementIcon(x.name)}<div><b>${esc(movementTitle(x))}</b><small>${esc([proposal(x,t)?.hint??x.hint,x.rest?'Repos '+x.rest:''].filter(Boolean).join(' · '))}</small></div><strong>${x.targetSets?esc(targetLabel(x)).replace('×',' × '):'Libre'}</strong></div>`).join('')
+function exerciseRows(t,report=recRecovery(db)){
+ return stage(t).exercises.map(x=>`<div class="move">${movementIcon(x.name)}<div><b>${esc(movementTitle(x))}</b><small>${esc([proposal(x,t,report)?.hint??x.hint,x.rest?'Repos '+x.rest:''].filter(Boolean).join(' · '))}</small></div><strong>${x.targetSets?esc(targetLabel(x)).replace('×',' × '):'Libre'}</strong></div>`).join('')
 }
 function latestSessions(){return db.sessions.slice().reverse().sort((a,b)=>b.date.localeCompare(a.date))}
 function recentRows(recent){
@@ -2288,14 +2293,15 @@ function renderSeance(){
  ${recentRows(recent.slice(0,state.limit||5))||'<p class="muted small">Ta première séance enregistrée apparaîtra ici.</p>'}
  ${recent.length>(state.limit||5)?'<button class="btn ghost" onclick="state.limit=(state.limit||5)+15;renderSeance()">Voir plus</button>':''}</div></div>`
 }
-function templateCard(t){
+function templateCard(t,report){
  const id=escAttr(t.id);
  return `<details class="panel template"><summary><div><b>${esc(t.name)}</b><small>${esc(templateSummary(stage(t)))}</small></div>${icon('more')}</summary>
- ${exerciseRows(t)}<p class="help">${esc(t.notes||'')}</p><div class="row">
+ ${exerciseRows(t,report)}<p class="help">${esc(t.notes||'')}</p><div class="row">
  <button class="btn ghost" onclick="openEditTemplate('${id}')">Modifier</button>
  ${t.archived?`<button class="btn" onclick="toggleTemplateArchive('${id}')">Réactiver</button>`:`<button class="btn" onclick="startSession('${id}')">Démarrer</button>`}</div></details>`
 }
 function renderProg(){
+ const report=recRecovery(db);
  const active=db.templates.filter(t=>!t.archived), archived=db.templates.filter(t=>t.archived);
  const w=cycleWeek(),volume=active.filter(onPlan).reduce((n,t)=>n+stageCount(t),0);
  document.getElementById('v-prog').innerHTML=pageHead('Programme',esc(displayName(activeSpace))+(recomp?' · Musculation et cardio':' · Haut / bas'))+
@@ -2305,11 +2311,11 @@ function renderProg(){
  <p class="help">${w<3?'Garde 2 à 3 répétitions en réserve.': 'Garde 1 à 2 répétitions en réserve.'} Fais 2 à 4 séries de chauffe en plus avant le premier mouvement lourd.</p>
  ${recomp?'<p class="help">Alterne haut, bas et corps entier avec un jour de récupération entre les séances. Commence léger et saisis la charge réellement utilisée. Termine le haut et le corps entier par du cardio à une allure qui permet de parler. La quatrième séance est facultative.</p>':''}
  <button class="link" onclick="cycleSettings()">Régler la semaine ${icon('more',16)}</button></div>
- ${active.map(templateCard).join('')}<button class="btn ghost" onclick="openEditTemplate(null)">+ Nouvelle séance type</button></div>
- <div class="side"><div class="card"><h2>Progression automatique</h2><p class="help">Pour les exercices avec charge, vise une répétition de plus à la fois. Quand toutes les séries atteignent le haut de la plage à la même charge, l’appli ajoute un palier et repart du bas de la plage. Si le nombre de séries augmente, la charge reste stable.</p>
+ ${active.map(t=>templateCard(t,report)).join('')}<button class="btn ghost" onclick="openEditTemplate(null)">+ Nouvelle séance type</button></div>
+ <div class="side"><div class="card"><h2>Progression automatique</h2><p class="help">Les chiffres verts indiquent la charge et les répétitions conseillées pour chaque série. La progression dépend de tes résultats, de ta forme générale et de la récupération des muscles sollicités. Tu peux modifier chaque chiffre avant de valider.</p>
  <p class="help">Touche le palier pendant l’exercice pour le régler. Si tu as dû forcer ou raccourcir le mouvement, choisis « Garder la charge » au bilan.</p>
  <p class="help">Si les performances baissent sur deux séances comparables et que la fatigue persiste, divise les séries par deux pendant une semaine et garde 3 à 4 répétitions en réserve.</p></div>
- ${archived.length?`<details class="archives"><summary>Modèles archivés (${archived.length})</summary>${archived.map(templateCard).join('')}</details>`:''}
+ ${archived.length?`<details class="archives"><summary>Modèles archivés (${archived.length})</summary>${archived.map(t=>templateCard(t,report)).join('')}</details>`:''}
  <h2>Application et données</h2>${settingButtons()}</div></div>`
 }
 
@@ -2440,12 +2446,23 @@ function choose(index,slot){
   const set=e.sets[state.slot],prior=e.sets[state.slot-1];
   state.input={weight:set.weight,reps:set.reps||(set.weight===e.auto?.weight&&e.auto?.reps?.[state.slot])||prior?.reps||parseInt(e.target?.reps,10)|| (entryUnit(e)==='seconds'?30:entryUnit(e)==='minutes'?10:10)}
   if(recGrade(set.rir))state.input.rir=set.rir
+  if(!set.reps&&e.auto?.draft?.[state.slot])Object.assign(state.input,e.auto.draft[state.slot]);
  }
  remember()
 }
 function switchMove(i,j){choose(i,j);reRenderSession();window.scrollTo(0,0)}
 function changeAmount(key,value){
- state.input[key]=value===''?null:Number(value);remember()
+ state.input[key]=value===''?null:Number(value);
+ const e=state.session.entries[state.focus];
+ if(e.auto){
+  e.auto.edited=true;
+  (e.auto.draft??={})[state.slot]={weight:state.input.weight,reps:state.input.reps};
+  for(const field of ['weight','reps']){
+   const input=document.getElementById('pick-'+field);
+   if(input)input.className=isSuggested(field)?'suggested':'';
+  }
+ }
+ remember()
 }
 function bump(key,n){
  const value=Math.max(key==='weight'?0:1,Math.round(((state.input[key]||0)+n)*100)/100);
@@ -2463,6 +2480,7 @@ function validateSet(){
  if(!timed&&!isBodyweight(e)&&!(input.weight>0))return toast('Indique la charge utilisée');
  if(input.weight<0||!Number.isFinite(input.weight??0))return toast('Vérifie la charge');
  e.sets[j]={validatedAt:e.sets[j].validatedAt||Date.now(),weight:timed?null:input.weight??0,reps:input.reps};
+ if(e.auto?.draft)delete e.auto.draft[j];
  if(recGrade(input.rir))e.sets[j].rir=input.rir
  s.dirty=true;
  if(!done)e.sets.slice(j+1).forEach(v=>{if(!v.reps)v.weight=e.sets[j].weight});
@@ -2481,6 +2499,13 @@ function removeCurrent(){
  const e=state.session.entries[state.focus];
  if(e.sets.length<2)return;
  if(e.sets[state.slot].reps&&!confirm('Retirer cette série validée ?'))return;
+ if(e.auto){
+  e.auto.reps.splice(state.slot,1);
+  if(e.auto.draft){
+   const drafts=e.sets.map((_,k)=>e.auto.draft[k]);
+   drafts.splice(state.slot,1);e.auto.draft=drafts;
+  }
+ }
  e.sets.splice(state.slot,1);switchMove(state.focus)
 }
 function reviewWorkout(){
@@ -2497,10 +2522,24 @@ function setText(e,v){
  const unit=entryUnit(e);
  return unit==='reps'?`${isBodyweight(e)?v.weight?'+'+kg(v.weight):'PDC':kg(v.weight??0)} × ${v.reps}`:`${v.reps} ${unitLabel(unit)}`
 }
+function isSuggested(key){
+ const {session,focus,slot,input}=state,e=session.entries[focus],p=e.auto;
+ if(!p||e.sets[slot].reps||!p.reps[slot])return false;
+ if(key==='weight')return p.weight!=null&&input.weight===p.weight;
+ return (p.weight==null||input.weight===p.weight)&&input.reps===p.reps[slot];
+}
+function dailyPick(e,j){
+ const p=e.auto;
+ if(!p)return '';
+ const reps=p.reps[j],done=e.sets[j].reps>0;
+ const title=done?'Série validée':!reps?'Saisie libre':p.weight==null?'Répétitions conseillées aujourd’hui':'Charge et répétitions conseillées aujourd’hui';
+ const target=!done&&reps?'<strong>'+esc((p.weight==null?'':loadText(e,p.weight)+' × ')+reps+' rép.')+'</strong><small>'+esc(p.note)+'</small>':'';
+ return `<button class="dailyPick" onclick="stepSheet()"><span>${title}${target}</span><b>Palier ${icon('tune',15)}</b></button>`;
+}
 function adjuster(key,label,step){
  return `<div class="adjuster"><label for="pick-${key}">${label}</label>
  <div><button aria-label="Diminuer ${label}" onclick="bump('${key}',-${step})">−</button>
- <input id="pick-${key}" aria-label="${label}" type="number" step="any" min="0" inputmode="${key==='reps'&&label==='Répétitions'?'numeric':'decimal'}" value="${state.input[key]??''}" placeholder="—" onfocus="this.select()" oninput="changeAmount('${key}',this.value)">
+ <input id="pick-${key}" class="${isSuggested(key)?'suggested':''}" aria-label="${label}" type="number" step="any" min="0" inputmode="${key==='reps'&&label==='Répétitions'?'numeric':'decimal'}" value="${state.input[key]??''}" placeholder="—" onfocus="this.select()" oninput="changeAmount('${key}',this.value)">
  <button aria-label="Augmenter ${label}" onclick="bump('${key}',${step})">+</button></div></div>`
 }
 function guided(s){
@@ -2516,13 +2555,13 @@ function guided(s){
    <div class="row jump"><button aria-label="Précédent" ${i===0?'disabled':''} onclick="switchMove(${i-1})">${icon('back')}</button>
    <button aria-label="Suivant" ${i===s.entries.length-1?'disabled':''} onclick="switchMove(${i+1})">${icon('arrow')}</button></div></div>
    <div class="moveTitle">${movementIcon(e.name,true)}<h2>${esc(movementTitle(e))}</h2></div>
-   <div class="guide">${esc([e.target?.reps?e.target.reps+' '+unitLabel(unit):'',e.auto?.hint??e.hint,e.target?.rest?'Repos '+e.target.rest:''].filter(Boolean).join(' · '))||'Saisie libre'}</div></div>
+   <div class="guide">${esc([e.target?.reps?e.target.reps+' '+unitLabel(unit):'',e.auto?.weight!=null?(e.name==='Fentes bulgares'?'Par jambe':e.name==='Squat libre profond'?'Barre comprise':''):e.hint,e.target?.rest?'Repos '+e.target.rest:''].filter(Boolean).join(' · '))||'Saisie libre'}</div></div>
    <div class="inside">
-   ${e.auto?`<button class="autoTip" onclick="stepSheet()" aria-label="Régler la progression automatique">${icon('stats',17)}<span>${esc(e.auto.note)}</span><b>${stepFor(e.name)?'Palier '+kg(stepFor(e.name)):'Manuel'} ${icon('tune',15)}</b></button>`:''}
    <div class="seriesbar">${e.sets.map((set,k)=>`<button class="${k===j?'selected':''} ${set.reps?'completed':''}" aria-label="Série ${k+1}" onclick="switchMove(${i},${k})">${set.reps?icon('check',16):''} ${k+1}</button>`).join('')}
    <button aria-label="Ajouter une série" onclick="extraSet()">${icon('plus',17)}</button></div>
    <div class="row between"><b>Série ${j+1} sur ${e.sets.length}</b>${e.sets.length>1?'<button class="link" onclick="removeCurrent()">Retirer</button>':''}</div>
-   ${previous?`<small>Dernière fois · ${fmtShort(previous.date)} · ${setText(e,previous.sets[j]||previous.sets.at(-1))}</small>`:''}
+   ${previous?`<small class="lastSet">Dernière fois · ${fmtShort(previous.date)} · ${setText(e,previous.sets[j]||previous.sets.at(-1))}</small>`:''}
+   ${dailyPick(e,j)}
    ${unit==='reps'?adjuster('weight',byHand(e.name)?'Charge en kg par main':bw?'Lest en kg · 0 = poids du corps':'Charge en kg',step):''}
    ${adjuster('reps',unit==='reps'?'Répétitions':'Durée en '+unitLabel(unit),1)}
    ${db.recQuestions===false?'':recRir(e,j,s)}
@@ -2572,14 +2611,14 @@ function repBounds(text){
 }
 function lastWork(x){
  for(const s of latestSessions()){
-  if(!cycleIds.includes(s.templateId))continue;
+  if(!cycleIds.includes(s.templateId)||s.date>todayISO())continue;
   const e=s.entries.find(e=>e.name===x.name&&entryUnit(e)==='reps'&&isBodyweight(e)===isBodyweight(x)&&e.sets.some(v=>v.reps>0));
-  if(e)return e;
+  if(e)return {...e,date:s.date};
  }
 }
 function recommend(x,prev){
  const range=repBounds(x.targetReps),n=x.targetSets,step=stepFor(x.name);
- const base={weight:x.load??null,note:recomp&&x.load==null?'Première séance · charge à choisir':'Charge de départ',reps:[]};
+ const base={weight:x.load??null,note:x.load==null?'Choisis ta charge pour cette première série':'Repère du programme',reps:[]};
  if(!prev)return base;
  const sets=prev.sets.filter(v=>v.reps>0);
  const usable=sets.filter(v=>Number.isFinite(v.weight)&&(v.weight>0||isBodyweight(x)&&v.weight===0));
@@ -2601,16 +2640,50 @@ function recommend(x,prev){
  const i=reps.indexOf(Math.min(...reps));
  if(i<0||reps[i]>=range.high)return hold('Consolide les séries');
  reps[i]++;
- return {weight,reps,note:'+1 répétition · série '+(i+1)};
+ return {weight,reps,extra:true,note:'+1 répétition · série '+(i+1)};
 }
-function proposal(x,t){
- if(!onPlan(t)||!('load' in x)||entryUnit(x)!=='reps'||!x.targetSets||!repBounds(x.targetReps))return null;
- const prev=lastWork(x),p=recommend(x,prev);
+// Le score peut freiner la progression, jamais la déclencher à lui seul.
+// Un rapport sert à l’aperçu. En séance, les scores restent ceux du lancement.
+function dayReadiness(x,context){
+ const score=context.form?.score,answer=context.form?.answer,r=context.recovery;
+ let level=Number.isFinite(score)?recLevel(score):1;
+ let reason=score==null?'Forme non estimée':'Forme '+score+'/100';
+ if(answer===0||answer===1){level=Math.max(level,answer===0?3:2);reason='Fatigue signalée'}
+ for(const [id,share] of Object.entries(recMap(x.name)||{})){
+  const local=r?.forecast?.[id]?.[1]??context.rows?.[id]?.score;
+  const felt=r?.answers?.[id];
+  if(share>=.75&&Number.isFinite(local)&&recLevel(local)>level){
+   level=recLevel(local);reason=recNames[id]+' '+local+'/100';
+  }
+  if(felt===1&&level===0){level=1;reason=recNames[id]+' · fatigue légère'}
+  if(felt>=2&&felt>=level){level=felt;reason=recNames[id]+' · '+recLabels[felt].toLowerCase()}
+ }
+ return {level,reason};
+}
+function proposal(x,t,context=recRecovery(db)){
+ const range=repBounds(x.targetReps);
+ if(!onPlan(t)||!('load' in x)||entryUnit(x)!=='reps'||!x.targetSets||!range)return null;
+ const prev=lastWork(x),p=recommend(x,prev),{level,reason}=dayReadiness(x,context);
+ const completed=prev?.sets.filter(v=>v.reps>0)||[];
+ const low=()=>Array(x.targetSets).fill(range.low);
+ const stale=prev&&dayIndex(todayISO())-dayIndex(prev.date)>21;
+ const failed=completed.at(-1)?.rir===0;
+ if((p.raised||p.extra)&&(level>0||stale||failed)){
+  p.weight=completed[0].weight;
+  p.reps=completed.slice(0,x.targetSets).map(v=>Math.min(v.reps,range.high));
+  delete p.raised;delete p.extra;
+  p.note=stale?'Reprise · maintien':failed?'Dernière série à l’échec · maintien':reason+' · maintien';
+ }else if(p.raised||p.extra)p.note+=' · '+reason;
+ if(!p.reps.length)p.reps=low();
+ if(level>=2&&p.weight!=null){
+  p.reps=low();
+  p.note=reason+' · '+(range.low===range.high?'ajuste la charge':'bas de la plage');
+ }
  p.hint=prev?loadText(x,p.weight):x.hint;
  return p;
 }
-function plannedEntry(x,t){
- const auto=proposal(x,t);
+function plannedEntry(x,t,context){
+ const auto=proposal(x,t,context);
  const weight=auto?auto.weight:entryUnit(x)!=='reps'?null:lastWeight(x.name)??(x.bodyweight?0:null);
  return {name:x.name,label:x.label,hint:x.hint,unit:x.unit||'reps',bodyweight:!!x.bodyweight,auto,
   target:x.targetSets?{sets:x.targetSets,reps:x.targetReps,rest:x.rest,unit:x.unit||'reps'}:null,
@@ -2619,11 +2692,13 @@ function plannedEntry(x,t){
 function stepSheet(){
  const e=state.session.entries[state.focus],step=stepFor(e.name);
  openSheet(`<h2>Progression automatique</h2><p class="desc">${esc(movementTitle(e))} · ${esc(e.target.reps)} répétitions</p>
- <p class="desc">Une fois toutes les séries réussies au maximum à la même charge, la séance suivante démarre un palier plus haut. Si tu manquais de marge, choisis « Garder la charge » au bilan.</p>
+ <p class="desc">${esc(e.auto.note)}. Palier actuel · ${step?kg(step):'hausse désactivée'}.</p>
+ <p class="desc">À partir de 82/100 en forme générale et pour les principaux muscles évalués, vise une répétition de plus sur une série. Si toutes les séries ont atteint le maximum à la même charge, passe au palier suivant et repars du bas de la plage.</p>
+ <p class="desc">Entre 60 et 81, ou sans estimation générale, garde tes résultats. Sous 60 ou en cas de fatigue signalée, vise le bas de la plage. Ajuste la charge selon ton ressenti. Ces seuils sont indicatifs.</p>
  <label class="fld"><span>Palier en kg${byHand(e.name)?' par main':''} · 0 pour désactiver la hausse</span>
  <input id="loadStep" type="number" step="0.01" min="0" max="25" inputmode="decimal" value="${step}"></label>
  <div class="chips">${[0,1,1.25,2,2.5,5].map(n=>`<button class="chip" onclick="document.getElementById('loadStep').value=${n}">${n?kg(n):'Arrêt'}</button>`).join('')}</div>
- <p class="desc">${e.sets.some(v=>v.reps)?'Le nouveau palier servira à la prochaine séance.':'La suggestion sera recalculée pour cet exercice.'}</p>
+ <p class="desc">${e.sets.some(v=>v.reps)||e.auto.edited?'Le nouveau palier servira à la prochaine séance.':'La suggestion sera recalculée pour cet exercice.'}</p>
  <button class="btn" onclick="saveStep()">Appliquer</button>`);
 }
 function saveStep(){
@@ -2631,26 +2706,37 @@ function saveStep(){
  if(raw===''||!Number.isFinite(value)||value<0||value>25||Math.abs(value*100-Math.round(value*100))>1e-6)return toast('Choisis de 0 à 25 kg, avec deux décimales au maximum');
  const e=state.session.entries[state.focus];
  db.loadSteps={...db.loadSteps,[e.name]:value};save();
- if(!e.sets.some(v=>v.reps)){
-  const t=db.templates.find(t=>t.id===state.session.templateId);
-  const x=t?.exercises.find(x=>x.name===e.name);
-  const updated=x&&proposal({...x,targetSets:e.target.sets,targetReps:e.target.reps},t);
-  if(updated){
-   e.auto=updated;e.sets.forEach(v=>v.weight=updated.weight);
-   choose(state.focus,state.slot)
+ refreshAdvice(e);
+ remember();closeSheet();reRenderSession();
+}
+function refreshAdvice(only){
+ const s=state.session;
+ if(!s||s.saved)return;
+ const t=db.templates.find(t=>t.id===s.templateId);
+ if(!onPlan(t))return;
+ for(const e of s.entries){
+  if(!e.auto||(only&&only!==e)||e.auto.edited||e.sets.some(v=>v.reps))continue;
+  const x=t.exercises.find(x=>x.name===e.name);
+  const updated=x&&proposal({...x,targetSets:e.target.sets,targetReps:e.target.reps},t,s);
+  if(!updated)continue;
+  e.auto=updated;e.sets.forEach(v=>v.weight=updated.weight);
+  if(e===s.entries[state.focus]){
+   const rir=state.input?.rir;
+   choose(state.focus,state.slot);
+   if(recGrade(rir))state.input.rir=rir;
   }
  }
- remember();closeSheet();reRenderSession();
+ if(!only)reRenderSession();
 }
 function reviewNext(e,i){
  if(!e.auto)return '';
  const x={...e,targetSets:e.target.sets,targetReps:e.target.reps};
  const p=recommend(x,{...e,hold:false});
- if(!p.raised)return '';
+ if(!p.raised||e.sets.filter(v=>v.reps>0).at(-1)?.rir===0)return '';
  return `<button type="button" class="keepLoad" aria-pressed="${!!e.hold}" onclick="toggleHold(${i},this)">${holdLabel(e,p)}</button>`;
 }
 function holdLabel(e,p){
- return e.hold?'Charge maintenue · rétablir la hausse':'À volume égal · '+loadText(e,p.weight)+'  ·  Garder la charge';
+ return e.hold?'Charge maintenue · rétablir la hausse':'Prochain palier selon ta forme · '+loadText(e,p.weight)+' · Garder la charge';
 }
 function toggleHold(i,button){
  const e=state.session.entries[i];e.hold=!e.hold;remember();
@@ -2661,13 +2747,13 @@ function toggleHold(i,button){
 function startSession(templateId){
   if(state.session){go('seance');toast('Termine ou ferme la séance en cours');return;}
   const t=stage(templateId?db.templates.find(x=>x.id===templateId):null);
+  const startedAt=Date.now(),report=recRecovery(db,startedAt);
   state.tab='seance';state.pick=null;
   state.session={
-    id:uid(),date:todayISO(),startedAt:Date.now(),templateId:templateId||null,
+    id:uid(),date:todayISO(),startedAt,templateId:templateId||null,
     name:t?t.name:'Séance libre',saved:false,notes:t?.notes||'',
-    entries:(t?t.exercises:[]).map(x=>plannedEntry(x,t))
+    entries:(t?t.exercises:[]).map(x=>plannedEntry(x,t,report))
   };
-  const report=recRecovery(db,state.session.startedAt)
   const {score,base,signals}=report.form
   state.session.form={version:1,score,base,signals}
   if(t){
@@ -4349,7 +4435,7 @@ function formAnswer(i){
  if(i===null)delete s.form.answer
  else if(Number.isInteger(i)&&i>=0&&i<=4)s.form.answer=i
  else return
- if(s.saved)s.dirty=true
+ if(s.saved)s.dirty=true;else refreshAdvice()
  remember();closeSheet()
 }
 function recSurvey(all=false){
@@ -4378,14 +4464,14 @@ function recAnswer(id,i,button){
  if(button)Array.from(button.parentElement.children).forEach((el,j)=>el.setAttribute('aria-pressed',String(r.answers[id]===j)))
  const leave=document.getElementById('recLeave')
  if(leave&&!s.saved)leave.textContent=Object.keys(r.answers).length?'Continuer':'Passer'
- if(s.saved)s.dirty=true
+ if(s.saved)s.dirty=true;else refreshAdvice()
  remember()
 }
 function recFresh(){
  const s=state.session
  if(!s?.recovery||!state.recAsked)return
  for(const id of state.recAsked)if(s.recovery.groups.includes(id))s.recovery.answers[id]=0
- if(s.saved)s.dirty=true
+ if(s.saved)s.dirty=true;else refreshAdvice()
  remember();closeSheet()
 }
 function recRir(e,j,s){
@@ -4435,7 +4521,7 @@ function recOpen(){
  openSheet(`<div class="kicker">${esc(displayName(activeSpace))} · ${recPhases[learn.phase]} · ${learn.count} séance${learn.count>1?'s':''} suivie${learn.count>1?'s':''}</div>
  <h2>Forme générale</h2>
  ${formView(report.form)}
- <p class="help">${report.form.learned?'Estimation ajustée à ton historique.':'Estimation initiale. Les ajustements dépendent de tes réponses et de tes performances comparables.'} Le ressenti saisi avant une séance sert aux suivantes.</p>
+ <p class="help">${report.form.learned?'Estimation ajustée à ton historique.':'Estimation initiale. Les ajustements dépendent de tes réponses et de tes performances comparables.'} Le ressenti peut ajuster les propositions du jour et sert aussi aux séances suivantes.</p>
  <h2>Récupération musculaire</h2>
  <p class="desc">Indice expérimental sur 100. Plus il est haut, moins le modèle estime de fatigue résiduelle. Ton ressenti reste prioritaire. Touche un muscle de face ou choisis un des 12 groupes dans la liste.</p>
  ${recFigures(rows,true)}
@@ -4457,7 +4543,7 @@ function recOpen(){
  <p class="help">Pour chaque muscle, seules les séries de musculation de ce profil comptent. Les minutes de cardio contribuent à la forme générale. Une série directe vaut 10 points de fatigue avant pondération. Le calcul tient compte du travail indirect, des charges et répétitions habituelles, du RIR ou de l’effort ressenti. La fatigue décroît à partir de la fin de la séance. Sans horaire, midi sert de repère.</p>
  <p class="help">Trois comparaisons permettent de commencer à ajuster le rythme de chaque groupe. La confiance dépend du nombre de réponses et de leur accord avec les prédictions. Elle ne mesure pas une certitude médicale.</p>
  <p class="help">La forme générale tient compte de l’effort récent et de la charge habituelle. Le sommeil, les nuits courtes précédentes, la Body Battery, la VFC et la fréquence au repos complètent cette estimation sans modifier les muscles. La fréquence en séance affine le calcul si disponible. ${garmin.baseline?'Référence VFC sur '+garmin.nights+' nuits.':'VFC en attente de 21 nuits de référence.'}</p>
- <p class="help">Cet indice ne modifie ni le programme ni les charges. Il ne valide pas une reprise en cas de douleur.</p></details>`)
+ <p class="help">La forme et la récupération musculaire peuvent reporter une hausse de charge ou réduire les répétitions proposées. Tu gardes la main sur chaque série. Cet indice ne valide pas une reprise en cas de douleur.</p></details>`)
 }
 
 
