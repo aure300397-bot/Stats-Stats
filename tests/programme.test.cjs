@@ -210,7 +210,7 @@ test('ancien gainage : données intactes et affichage en secondes', () => {
   const app = boot(historical);
   assert.equal(app.value("exerciseHistory('Gainage planche')[0].unit"), 'seconds');
   app.run("state.statsEx='Gainage planche';renderStats()");
-  assert.ok(app.element('v-stats').innerHTML.includes('45 s'));
+  assert.match(app.element('v-stats').innerHTML,/Actuel[\s\S]*?>45<span[^>]*> s<\/span>/);
   assert.deepEqual(app.stored().sessions, historical.sessions);
 });
 
@@ -1064,7 +1064,7 @@ test('Réglages v18 • Garmin au premier plan sur les deux profils, avant et ap
   const a=boot(null,{saved:[['statsstats.space.v1',id]],search:'?vue=connexions&v=16',hostname:'example.test'});
   const panel=a.element('sheet');
   assert.ok(panel.classList.contains('show'));
-  assert.match(panel.innerHTML,/v2\.6 · Studio/);
+  assert.match(panel.innerHTML,/v2\.6\.1 · Studio/);
   assert.match(panel.innerHTML,/Connecter Garmin/);
   assert.match(panel.innerHTML,/Connecter Withings/);
   assert.ok(panel.innerHTML.indexOf('Connecter Garmin')<panel.innerHTML.indexOf('Modifier les prénoms'));
@@ -2114,6 +2114,24 @@ test('2.6 • bilan visible dans Stats, navigation dans la carte et aucun renvoi
   assert.match(a.element('v-stats').innerHTML,/Semaine en cours/)
  }
 });
+test('2.6.1 • Stats conserve la progression et laisse l’historique dans Séance pour les deux profils',()=>{
+ for(const slot of ['mass','recomp']){
+  const a=boot(null,{saved:[['statsstats.space.v1',slot]]});
+  const removed=/Dernières séances|recentStats|Volume total|Séries totales/;
+  a.run('go("stats")');
+  assert.doesNotMatch(a.element('v-stats').innerHTML,removed);
+  a.run('db.sessions='+JSON.stringify(historical.sessions)+';db.sessions.push({...db.sessions[0],id:"second",date:"2026-05-12"})');
+  const before=a.value('db.sessions');
+  a.run('state.statsEx="Développé couché barre";state.statsMetric="volume";renderStats()');
+  const stats=a.element('v-stats').innerHTML;
+  assert.doesNotMatch(stats,removed);
+  assert.match(stats,/Mes tendances et mon activité[\s\S]*>Exercice<[\s\S]*>Volume<[\s\S]*>480<span[^>]*> kg<\/span>[\s\S]*chart-stats/);
+  a.run('go("seance")');
+  assert.match(a.element('v-seance').innerHTML,/Historique[\s\S]*openSession\('second'\)[\s\S]*openSession\('history'\)/);
+  assert.deepEqual(a.value('db.sessions'),before);
+ }
+});
+
 test('2.6 • temps de repos réels et nouvelles séries',()=>{
  const a=boot(null,{hash:'#recomposition'})
  a.run('db.autoRest=true;startSession("rc-upper");closeSheet()')
@@ -2124,4 +2142,40 @@ test('2.6 • temps de repos réels et nouvelles séries',()=>{
  a.run('closeSessionView();startSession("rc-lower");closeSheet()')
  assert.deepEqual(a.value('state.session.entries.map(restSeconds)'),[180,150,150,90,90,90,90])
  assert.equal(a.run('restSeconds({target:{rest:"2–3 min"}})'),180)
+});
+
+test('2.6.1 • un point ouvre les cinq dernières séances du seul exercice choisi',()=>{
+ const a=boot(historical);
+ a.run(`
+   const chartButton=document.getElementById('v-stats').querySelector('.sessionChart');
+   const recentPanel=document.getElementById('exerciseRecent');
+   recentPanel.dataset={};
+   const dots=Array.from({length:7},(_,i)=>({getAttribute:()=>39+i*45.5,classList:{toggle(){}}}));
+   const svg={getBoundingClientRect:()=>({left:10,width:640}),contains:()=>true,querySelectorAll:()=>dots};
+   chartButton.querySelector=q=>q==='svg'?svg:{};
+   chartButton.setAttribute=(k,v)=>chartButton[k]=v;
+   const tap=i=>chartButton.onclick({detail:1,clientX:10+2*(39+i*45.5)});
+   go("stats");
+   state.statsEx="Gainage planche";renderStats()
+ `);
+ assert.doesNotMatch(a.element('v-stats').innerHTML,/NaN|Infinity/);
+ a.run('chartButton.onclick({detail:0})');
+ assert.match(a.element('exerciseRecent').innerHTML,/45 s/);
+ a.run(`
+   db.sessions=Array.from({length:7},(_,i)=>({...db.sessions[0],id:'s'+i,date:'2026-05-1'+i}));
+   state.statsEx="Développé couché barre";renderStats();
+   recentPanel.hidden=true;tap(4)
+ `);
+ const list=a.element('exerciseRecent');
+ assert.equal(list.hidden,false);
+ assert.equal(a.run("chartButton['aria-expanded']"),'true');
+ assert.deepEqual(list.innerHTML.match(/\d+\/05\/2026/g),[16,15,14,13,12].map(d=>d+'/05/2026'));
+ assert.match(list.innerHTML,/aria-current="true".*80 kg × 6[\s\S]*?14\/05\/2026/);
+ assert.doesNotMatch(list.innerHTML,/45 s/);
+ a.run('tap(0)');
+ assert.doesNotMatch(list.innerHTML,/aria-current|10\/05\/2026/);
+ assert.equal((list.innerHTML.match(/class="litem"/g)||[]).length,5);
+ a.run('tap(0)');
+ assert.equal(list.hidden,true);
+ assert.equal(list.innerHTML,'');
 });

@@ -660,6 +660,10 @@ nav.tabs button.on svg{color:var(--button);background:var(--blue)}
 .recFigures{background:none;gap:1%}.recFigures svg{width:49%}.recBoard{grid-template-columns:43% 1fr}
 .scanner .mesh,.sessionScan .mesh{filter:none}
 .trend .chart .line{stroke-width:2}.trend .chart .dot{stroke:none}.trend .chart .chosen{fill:white;stroke:#c65187;stroke-width:2}
+.sessionChart{display:block;width:100%;padding:0;touch-action:pan-y}
+.sessionChart:active{transform:none}
+.sessionChart .chosen{r:5px;stroke:var(--text);stroke-width:2}
+#exerciseRecent .litem[aria-current]{background:var(--surface-2);border-color:var(--berry)}
 
 /* Studio 2.1 · croquis éditorial et zones tactiles liées aux données existantes */
 .scanner{aspect-ratio:360/300}
@@ -2199,7 +2203,7 @@ function applyStudio(night,persist=true){
 }
 applyStudio(studioNight,false)
 function settings(){
- openSheet(`<h2>Réglages <small class="muted small">v2.6 · Studio</small></h2>
+ openSheet(`<h2>Réglages <small class="muted small">v2.6.1 · Studio</small></h2>
  <label class="recToggle nightToggle">Mode nuit<input type="checkbox" role="switch" ${studioNight?'checked':''} onchange="applyStudio(this.checked)"></label>
  ${profilePanel()}${cloudLink()}
  <div class="eyebrow">Connexions</div>
@@ -3352,20 +3356,13 @@ function renderStats(){
   let html=`<div class="seshead"><div><div class="ttl">Progression</div>
     <div class="dt">${esc(displayName(activeSpace))} · ${db.sessions.length} séance${db.sessions.length>1?'s':''}</div></div></div>`;
 
-  html+=profileSelector(true)+weekCard(weekStats(db))+`<div id="weeklyPanel">${weeklyPanel(state.weekOffset)}</div>`+nutritionContext()+lastSessionsCard(lastFive(db.sessions));
+  html+=profileSelector(true)+weekCard(weekStats(db))+`<div id="weeklyPanel">${weeklyPanel(state.weekOffset)}</div>`+nutritionContext();
   if(!names.length){
     html+=`<div class="card empty"><div class="big">${icon('stats',36)}</div><h3>Pas encore de données</h3>
       <p>Enregistre quelques séances et tes courbes de progression apparaîtront ici, exercice par exercice.</p></div>`;
     el.innerHTML=html;return;
   }
   if(!state.statsEx||!names.includes(state.statsEx))state.statsEx=names[0];
-
-  // résumé global
-  const totalVol=db.sessions.reduce((a,s)=>a+s.entries.reduce((b,e)=>b+exVolume(e.sets,entryUnit(e),e.name),0),0);
-  const totalSets=db.sessions.reduce((a,s)=>a+s.entries.reduce((b,e)=>b+e.sets.filter(x=>x.reps>0).length,0),0);
-  html+=`<div class="tiles" style="margin-bottom:18px">
-    <div class="tile"><div class="k">Volume total</div><div class="v">${(totalVol/1000).toFixed(1)}<span class="u"> t</span></div></div>
-    <div class="tile"><div class="k">Séries totales</div><div class="v">${totalSets}</div></div></div>`;
 
   html+=`<div class="eyebrow">Exercice</div>
     <select onchange="state.statsEx=this.value;renderStats()">
@@ -3388,7 +3385,7 @@ function renderStats(){
     else if(state.statsMetric==='assistance')v=Math.min(...h.sets.map(s=>s.weight??0));
     else if(state.statsMetric==='volume')v=exVolume(h.sets,h.unit);
     else v=h.sets.reduce((n,s)=>n+s.reps,0);
-    return {date:h.date,v};
+    return {date:h.date,v,entry:h};
   });
   const cur=series[series.length-1].v,first=series[0].v;
   const delta=cur-first,pct=first?Math.round(delta/first*100):0;
@@ -3399,16 +3396,42 @@ function renderStats(){
       <div style="text-align:right">
         <div class="muted small">Depuis le départ</div>
         <div class="num ${(state.statsMetric==='assistance'?delta<=0:delta>=0)?'up':'down'}" style="font-size:16px;font-weight:700">${delta>=0?'+':''}${human(delta)} ${unit} ${first?`(${pct>=0?'+':''}${pct}%)`:''}</div></div>
-    </div><div class="record">${icon('stats',16)} ${state.statsMetric==='assistance'?'Assistance minimale':'Record'} · ${human((state.statsMetric==='assistance'?Math.min:Math.max)(...series.map(p=>p.v)))} ${unit}</div>${chartSVG(series)}</div>`;
-  html+=`<div class="eyebrow">Dernières séances</div>`;
-  html+=hist.slice(-6).reverse().map(h=>{
-    const b=h.unit==='reps'&&!h.bodyweight&&!assisted?bestSet(h.sets):null;
-    const qty=h.sets.reduce((n,x)=>n+x.reps,0);
-    const label=h.unit!=='reps'?`${qty} ${unitLabel(h.unit)}`:b?`${b.weight} kg × ${b.reps}`:assisted?`${qty} répétitions · ${Math.min(...h.sets.map(v=>v.weight??0))} kg assistance min`:`${qty} répétitions`;
-    return `<div class="litem"><div><div class="t num">${label}</div>
-      <div class="s">${fmtDate(h.date)} · ${h.sets.length} série${h.sets.length>1?'s':''}${b?' · 1RM≈'+b.e+'kg':''}</div></div></div>`;
-  }).join('');
+    </div><div class="record">${icon('stats',16)} ${state.statsMetric==='assistance'?'Assistance minimale':'Record'} · ${human((state.statsMetric==='assistance'?Math.min:Math.max)(...series.map(p=>p.v)))} ${unit}</div>
+    <button type="button" class="sessionChart" aria-controls="exerciseRecent" aria-expanded="false" aria-label="Afficher ou masquer les cinq dernières séances de cet exercice">
+      ${chartSVG(series,true)}
+      <span class="muted small">Touchez un point pour voir les dernières séances</span>
+    </button>
+    <div id="exerciseRecent" hidden></div></div>`;
   el.innerHTML=html;
+  const button=el.querySelector('.sessionChart');
+  button.onclick=event=>toggleExerciseRecent(event,button,series,hist,assisted);
+}
+
+function toggleExerciseRecent(event,button,series,hist,assisted){
+  const panel=document.getElementById('exerciseRecent');
+  const svg=button.querySelector('svg');
+  const dots=Array.from(svg.querySelectorAll('.dot'));
+  const {left,width}=svg.getBoundingClientRect();
+  const onChart=event.detail!==0&&width&&svg.contains(event.target);
+  const x=(event.clientX-left)*320/(width||1);
+  const distance=dot=>Math.abs(Number(dot.getAttribute('cx'))-x);
+  const index=onChart?dots.reduce((best,dot,i)=>distance(dot)<distance(dots[best])?i:best,0):series.length-1;
+  const close=!panel.hidden&&(!onChart||panel.dataset.index===String(index));
+  panel.hidden=close;
+  panel.dataset.index=String(index);
+  button.setAttribute('aria-expanded',String(!close));
+  button.querySelector('span').textContent=close?'Touchez un point pour voir les dernières séances':'Masquer les dernières séances';
+  dots.forEach((dot,i)=>dot.classList.toggle('chosen',!close&&i===index));
+  if(close){panel.innerHTML='';return}
+  const selected=series[index].entry;
+  panel.innerHTML=`<div class="eyebrow">Dernières séances · ${esc(state.statsEx)}</div>`+
+    hist.slice(-5).reverse().map(h=>{
+      const b=h.unit==='reps'&&!h.bodyweight&&!assisted?bestSet(h.sets):null;
+      const qty=h.sets.reduce((n,x)=>n+x.reps,0);
+      const label=h.unit!=='reps'?`${qty} ${unitLabel(h.unit)}`:b?`${b.weight} kg × ${b.reps}`:assisted?`${qty} répétitions · ${Math.min(...h.sets.map(v=>v.weight??0))} kg assistance min`:`${qty} répétitions`;
+      return `<div class="litem"${h===selected?' aria-current="true"':''}><div><div class="t num">${esc(label)}</div>
+        <div class="s">${fmtDate(h.date)} · ${h.sets.length} série${h.sets.length>1?'s':''}${b?' · 1RM≈'+b.e+'kg':''}</div></div></div>`;
+    }).join('');
 }
 
 /* ============================================================
@@ -3727,13 +3750,13 @@ function smoothPath(points){
   return ' C'+xy(u+dx,v+dx*tangent[i-1])+' '+xy(x-dx,y-dx*tangent[i])+' '+xy(x,y)
  }).join('')
 }
-function chartSVG(series){
-  if(series.length<2)return`<p class="faint small" style="text-align:center;margin:30px 0">Au moins 2 points nécessaires pour la courbe.</p>`;
+function chartSVG(series,allowSingle=false){
+  if(series.length<2&&!(allowSingle&&series.length===1))return`<p class="faint small" style="text-align:center;margin:30px 0">Au moins 2 points nécessaires pour la courbe.</p>`;
   const gid='chart-'+state.tab;
   const W=320,H=state.tab==="corps"?117:170,padL=39,padR=8,padT=14,padB=22;
   const startDay=dayIndex(series[0].date),days=dayIndex(series.at(-1).date)-startDay;
   const byDate=state.tab==='corps'&&days>0;
-  const xs=(i)=>padL+(byDate?(dayIndex(series[i].date)-startDay)/days:i/(series.length-1))*(W-padL-padR);
+  const xs=(i)=>series.length===1?(padL+W-padR)/2:padL+(byDate?(dayIndex(series[i].date)-startDay)/days:i/(series.length-1))*(W-padL-padR);
   const vals=series.map(s=>s.v);
   let mn=Math.min(...vals),mx=Math.max(...vals);
   if(mn===mx){mn-=1;mx+=1;}const span=mx-mn;

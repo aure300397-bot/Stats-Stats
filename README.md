@@ -2,6 +2,12 @@
 
 Application mobile autonome de musculation et nutrition. [Ouvrir la version GitHub Pages](https://aure300397-bot.github.io/Stats-Stats/).
 
+## v2.6.1 · Onglet Stats allégé
+
+La liste générale « Dernières séances » et les compteurs « Volume total » et « Séries totales » disparaissent des Stats personnelles. Un appui sur un point de la courbe affiche les cinq dernières séances de l’exercice sélectionné. Un second appui sur ce point referme la liste. L’historique reste accessible dans Séance. Le bilan de la semaine, les courbes par exercice et les cinq dernières séances du profil partenaire restent disponibles.
+
+Cache hors ligne `stats-stats-v2.6.1-stats`.
+
 ## v2.6 · Forme, bilan hebdomadaire et programme de recomposition
 
 L’onglet Forme rassemble la récupération, Garmin et les scores disponibles sur sept jours. Le graphique laisse les jours sans mesure vides. Les réglages du programme sont accessibles dans Séance → Modifier. La vue du partenaire reste dans Stats.
