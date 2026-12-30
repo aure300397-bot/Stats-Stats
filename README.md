@@ -2,6 +2,14 @@
 
 Application mobile autonome de musculation et nutrition. [Ouvrir la version GitHub Pages](https://aure300397-bot.github.io/Stats-Stats/).
 
+## v2.5.1 · Quatre séances et synchronisation Garmin
+
+Les quatre modèles actifs du deuxième profil sont affichés dans le même ordre dans **Programme** et **Séance** : Haut du corps, Bas du corps, Full body / cardio, Cardio uniquement. Le modèle Full body léger est archivé lors de la migration ; séances enregistrées, exercices personnalisés, semaine et connexions sont conservés. Le compteur musculaire demeure à trois séances, le cardio est suivi séparément.
+
+La synchronisation Garmin transmet aussi la clé publique éphémère au relais, pour résister à la perte du fragment d’URL lors du passage par l’authentification. Aucun identifiant d’activité ni clé privée n’est ajouté à la requête ; un transfert interrompu revient dans Stats Stats sans désactiver la connexion. Le relais privé doit être mis à jour en parallèle.
+
+Cache hors ligne `stats-stats-v2.5.1-recomposition`.
+
 ## v2.5 · Programme de recomposition
 
 Trois séances de musculation (Bas, Haut, Full body) avec respectivement 10–15, 10–15 et 20–25 minutes de cardio adaptable ; un Full body léger facultatif et une séance Cardio seule accessible en complément ou à la place de l'option. Objectif : développer les muscles et réduire la masse grasse, sans fixer de cible de poids. Le cycle de 11 semaines conserve ses paliers de volume.

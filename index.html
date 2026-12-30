@@ -212,6 +212,7 @@ h1{font:68px/.97 Drive,sans-serif;text-transform:uppercase;transform:skew(-8deg)
 .facts span{height:11px;width:1px;margin:0 4px;background:#afc5ff77}
 .launch{background:#fafcff;color:#143ca3;display:flex;gap:10px;justify-content:center;align-items:center;font-weight:750;border-radius:13px;padding:14px 28px;box-shadow:0 6px 16px #0415522b}
 .pickers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:11px 0 0}
+.recompPickers{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pickers button{background:var(--surface);border:1px solid var(--border);padding:11px 3px;border-radius:13px;font-weight:680;overflow-wrap:anywhere;font-size:14px}
 .pickers small{margin:0 0 3px;font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:1.2px;font-weight:700}
 .pickers [aria-pressed=true]{border-color:#5b8dff;background:#17284d;color:white}
@@ -1526,7 +1527,7 @@ function wireCloud(){
 function profileSheet(){
  const p=db.profile||{};
  const field=(k,label,v,type='number')=>`<label class="fld"><span>${label}</span><input id="profile-${k}" type="${type}" ${type==='text'?'maxlength="32"':'step="any" min="0" inputmode="decimal"'} value="${esc(String(v??''))}"></label>`;
- openSheet(`<h2>Mon profil</h2><p class="desc">${esc(displayName(activeSpace))} · ${recomp?'3 séances + 1 option':'4 séances par semaine'}. ${linked()?'Ce profil est relié à ton compte.':'Ces réglages restent dans ton navigateur et dans tes sauvegardes.'}</p>
+ openSheet(`<h2>Mon profil</h2><p class="desc">${esc(displayName(activeSpace))} · ${recomp?'3 séances de musculation + cardio':'4 séances par semaine'}. ${linked()?'Ce profil est relié à ton compte.':'Ces réglages restent dans ton navigateur et dans tes sauvegardes.'}</p>
  ${photoEditor()}
  ${field('name','Prénom',names[activeSpace]||p.name,'text')}
  <div class="bodyFields">${field('age','Âge',p.age)}${field('height','Taille en cm',db.body.heightCm)}${field('weight','Poids initial en kg',p.weight)}${field('protein','Protéines en g / jour',p.protein??(recomp?100:160))}</div>
@@ -1550,7 +1551,7 @@ function saveProfile(){
 function profilePanel(){
  const p=db.profile||{};
  const name=displayName(activeSpace);
- const hint=p.aim||(recomp?'Perte de gras et gain musculaire · 3 séances + 1 en option':'4 séances par semaine');
+ const hint=p.aim||(recomp?'Perte de gras et gain musculaire · 3 séances de musculation + cardio':'4 séances par semaine');
  return `<button class="profileLine" onclick="profileSheet()">${avatar(db.photo,(names[activeSpace]||'S').slice(0,1).toUpperCase())}<span><b>${esc(name)}</b><small>${esc(hint)}</small></span>${icon('more',18)}</button>`
 }
 function recompOverview(log){
@@ -1599,7 +1600,7 @@ function recompVariantMeta(name){
  if(/assist[ée]/i.test(name))return {unit:'reps',hint:'Assistance en kg : plus le chiffre est bas, plus le mouvement est difficile.'};
  return {unit:'reps',load:null,hint:'Choisis une charge avec 2 répétitions en réserve'};
 }
-function recompProgram(){
+function recompProgramV2(){
  const work=(name,n,range,rest='90 s',hint='Choisis une charge avec 2 répétitions en réserve')=>({name,targetSets:n,targetReps:range,rest,load:null,hint});
  const time=(name,n,range,unit,hint)=>({name,targetSets:n,targetReps:range,unit,rest:unit==='seconds'?'45 s':null,hint});
  const cardio=range=>time('Marche inclinée',1,range,'minutes','Cardio au choix · allure modérée après la musculation');
@@ -1621,6 +1622,13 @@ function recompProgram(){
  {id:'rc-cardio',name:'Cardio',optional:true,focus:'Endurance · au choix',duration:'30–40 min',notes:'Choisis une activité. HIIT et Body Combat : adapte la durée au cours et à ton niveau de fatigue ; le repos est aussi une option.',exercises:[
   time('Échauffement cardio',1,'5','minutes','Très facile'),time('Endurance continue',1,'20–30','minutes','Choisis ton activité'),time('Retour au calme',1,'5','minutes','Ralentis progressivement')]}
  ]
+}
+
+// Le cardio occupe la quatrième carte, sans entrer dans la rotation musculaire.
+const RECOMP_NAMES={'rc-upper':'Haut du corps','rc-lower':'Bas du corps','rc-full':'Full body / cardio','rc-cardio':'Cardio uniquement'};
+function recompProgram(){
+ const old=recompProgramV2();
+ return Object.entries(RECOMP_NAMES).map(([id,name])=>({...old.find(t=>t.id===id),name}));
 }
 
 const todayISO=()=>{const now=new Date();return new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,10)};
@@ -2061,9 +2069,9 @@ function artwork(t){
  return `<div class="sessionScan">${studioFigure(t.id==='rc-full'||t.id==='rc-bonus'||t.id==='rc-cardio'?'all':t.id==='rc-upper'||t.id==='mass-1'||t.id==='mass-3'?'upper':'lower')}</div>`
 }
 
-const PROGRAM_VERSION=recomp?'recomp-11-v2':'masse-11-v1';
+const PROGRAM_VERSION=recomp?'recomp-11-v3':'masse-11-v1';
 const LEGACY_TEMPLATE_IDS=['tpl-ua','tpl-la','tpl-ub','tpl-lb', ...OCTOBER.map(t=>t.id)];
-const cycleIds=SEED_TEMPLATES.filter(t=>t.id!=='rc-cardio').map(t=>t.id);
+const cycleIds=SEED_TEMPLATES.map(t=>t.id);
 const onPlan=t=>cycleIds.includes(t?.id);
 const dayIndex=iso=>Date.parse(iso+'T00:00:00Z')/86400000;
 function cycleStart(today=todayISO()){
@@ -2139,7 +2147,7 @@ function applyStudio(night,persist=true){
 }
 applyStudio(studioNight,false)
 function settings(){
- openSheet(`<h2>Réglages <small class="muted small">v2.5 · Studio</small></h2>
+ openSheet(`<h2>Réglages <small class="muted small">v2.5.1 · Studio</small></h2>
  <label class="recToggle nightToggle">Mode nuit<input type="checkbox" role="switch" ${studioNight?'checked':''} onchange="applyStudio(this.checked)"></label>
  ${profilePanel()}${cloudLink()}
  <div class="eyebrow">Connexions</div>
@@ -2323,7 +2331,7 @@ function renderSeance(){
    <div class="facts">${icon('seance',17)} ${chosen.exercises.length} ${'exercices'} <span></span>${recomp?icon('clock',15)+' '+esc(chosen.duration):icon('layers',15)+' '+stageCount(chosen)+' séries'}</div>
    <button class="launch" onclick="startSession('${chosen.id}')">${icon('play',16)} Démarrer</button></div>
  </article>
- <div class="pickers">${list.map((t,i)=>`<button aria-pressed="${t===chosen}" onclick="state.pick='${t.id}';renderSeance()"><small>${t.optional?'Option':String(i+1).padStart(2,'0')} ${(t.optional?log.some(s=>s.templateId===t.id):completed.has(t.id))?'✓':''}</small>${esc(t.name)}</button>`).join('')}</div>`:'';
+ <div class="pickers${recomp?' recompPickers':''}">${list.map((t,i)=>`<button aria-pressed="${t===chosen}" onclick="state.pick='${t.id}';renderSeance()"><small>${t.optional?'Option':String(i+1).padStart(2,'0')} ${(t.optional?log.some(s=>s.templateId===t.id):completed.has(t.id))?'✓':''}</small>${esc(t.name)}</button>`).join('')}</div>`:'';
  el.innerHTML=`<div class="row between homehead"><div class="ttl">Entraînement</div>${weekBadge()}</div>
  <div class="board"><div><button id="syncWarning" class="link" onclick="cloudPanel()" ${linked()&&(cloud.error||cloud.conflict)?'':'hidden'}>${cloud.conflict?'Deux copies à vérifier · Ouvrir':'Synchro en attente · Détails'}</button>${hero}
  <div class="row between caption"><h2>Au programme</h2><button class="link" onclick="go('prog')">Modifier ${icon('more',15)}</button></div>
@@ -2352,9 +2360,9 @@ function renderProg(){
  document.getElementById('v-prog').innerHTML=pageHead('Programme',esc(displayName(activeSpace))+(recomp?' · Musculation et cardio':' · Haut / bas'))+
  `<div class="board"><div><div class="card cycle"><div class="row between"><h2>Cycle de 11 semaines</h2>${weekBadge()}</div>
  <div class="bars">${Array.from({length:11},(_,i)=>`<i class="${i<w?'hit':''}"></i>`).join('')}</div>
- <b>${recomp?'3 séances + 1 option':volume+' séries'} · ${w<3?'Mise en route':w<5?'Montée en volume':'Volume complet'}</b>
+ <b>${recomp?'3 séances de musculation + cardio':volume+' séries'} · ${w<3?'Mise en route':w<5?'Montée en volume':'Volume complet'}</b>
  <p class="help">${w<3?'Garde 2 à 3 répétitions en réserve.': 'Garde 1 à 2 répétitions en réserve.'} Fais 2 à 4 séries de chauffe en plus avant le premier mouvement lourd.</p>
- ${recomp?'<p class="help">Alterne bas, haut et corps entier avec un jour de récupération entre les séances. Commence léger et saisis la charge réellement utilisée. Termine les trois séances par du cardio au choix, selon ta récupération. La quatrième séance full body léger est facultative ; le cardio seul reste disponible.</p>':''}
+ ${recomp?'<p class="help">Alterne bas, haut et corps entier avec un jour de récupération entre les séances. Commence léger et saisis la charge réellement utilisée. Termine les trois séances par du cardio au choix, selon ta récupération. La quatrième séance est consacrée uniquement au cardio, selon ta récupération.</p>':''}
  <button class="link" onclick="cycleSettings()">Régler la semaine ${icon('more',16)}</button></div>
  ${active.map(t=>templateCard(t,report)).join('')}<button class="btn ghost" onclick="openEditTemplate(null)">+ Nouvelle séance type</button></div>
  <div class="side"><div class="card"><h2>Progression automatique</h2><p class="help">Les chiffres verts indiquent la charge et les répétitions conseillées pour chaque série. La progression dépend de tes résultats, de ta forme générale et de la récupération des muscles sollicités. Tu peux modifier chaque chiffre avant de valider.</p>
@@ -2371,7 +2379,13 @@ function seedProgram(){
     if(db.programVersions.includes(PROGRAM_VERSION))save();
   }
   if(db.programVersions.includes(PROGRAM_VERSION))return;
-  if(recomp){
+  if(recomp&&db.programVersions.includes('recomp-11-v2')){
+    // Migration ciblée : garder les exercices personnalisés, le journal et les identifiants.
+    const byId=new Map(db.templates.map(t=>[t.id,t]));
+    const planned=new Set(SEED_TEMPLATES.map(t=>t.id));
+    const remaining=db.templates.filter(t=>!planned.has(t.id)).map(t=>t.id==='rc-bonus'?{...t,archived:true}:t);
+    db.templates=[...SEED_TEMPLATES.map(t=>({...structuredClone(byId.get(t.id)||t),name:t.name,archived:false})),...remaining];
+  }else if(recomp){
     const old=recompProgramV1();
     const planned=new Set(SEED_TEMPLATES.map(t=>t.id));
     // Les identifiants des séances sont conservés. Une ancienne personnalisation
@@ -2379,7 +2393,7 @@ function seedProgram(){
     const occupied=new Set(db.templates.map(t=>t.id));
     const remaining=[];
     for(const t of db.templates){
-      if(!planned.has(t.id)){remaining.push(t);continue}
+      if(!planned.has(t.id)){remaining.push(t.id==='rc-bonus'?{...t,archived:true}:t);continue}
       const original=old.find(x=>x.id===t.id);
       if(!original||JSON.stringify(t)!==JSON.stringify(original)){
         let id=t.id+'-ancien',n=2;while(occupied.has(id))id=t.id+'-ancien-'+n++;
@@ -3911,7 +3925,7 @@ async function initScale(){
   localStorage.removeItem(key);(isG?gUpdate:scaleUpdate)({error:'profile'});
   render();return toast('Compte différent. Vérifie le profil dans Réglages.')
  }
- const callback=hash.match(/^(garmin|withings)-(off|enable|data)(-recomp)?(=.*)?$/);
+ const callback=hash.match(/^(garmin|withings)-(off|enable|data|interrupted)(-recomp)?(=.*)?$/);
  if(callback){
   if(!!callback[3]!==recomp){
    clean();return toast('Ce retour concerne un autre profil. Aucune modification.')
@@ -4059,7 +4073,9 @@ async function pullGarmin(manual=false){
   const known=(db.garmin?.activities||[]).filter(a=>a.points.length).slice(0,20).map(a=>a.id)
   localStorage.setItem(G_PENDING,JSON.stringify({key,until:Date.now()+300000,tab:state.tab}))
   gUpdate({tried:Date.now(),error:null})
-  window.location.replace(relayURL('/garmin',true)+'#pull='+[pub,...known].join(','))
+  // Le fragment peut disparaître lors du passage par l’authentification du relais.
+  // Seule la clé publique éphémère est aussi placée dans la requête ; les ID restent dans le fragment.
+  window.location.replace(relayURL('/garmin',true)+'&pub='+encodeURIComponent(pub)+'#pull='+[pub,...known].join(','))
  }catch{scaleBusy=false;startupStep('device');localStorage.removeItem(G_PENDING);toast('Synchronisation Garmin impossible')}
 }
 async function initGarmin(hash){
@@ -4067,6 +4083,14 @@ async function initGarmin(hash){
  window.history.replaceState(null,'',loc.pathname+loc.search)
  if(hash==='garmin-off'){
   localStorage.removeItem(G_PENDING);localStorage.removeItem(G_PREFS);go('stats');toast('Garmin déconnecté');return
+ }
+ if(hash==='garmin-interrupted'){
+  // Retour d'une importation interrompue : ni déconnexion, ni nouvelle activation.
+  let pending;try{pending=JSON.parse(localStorage.getItem(G_PENDING))}catch{}
+  if(!pending||!gPrefs().enabled)return;
+  localStorage.removeItem(G_PENDING);gUpdate({error:'unavailable',tried:Date.now()});
+  if(!state.session&&!hasPendingAppChanges())go(['seance','corps','stats','nutrition','prog'].includes(pending.tab)?pending.tab:'stats');
+  startupStep('device');return toast('Garmin · Synchronisation interrompue. Réessaie dans Réglages.')
  }
  if(hash==='garmin-back'){if(!state.session)go('stats');return}
  if(hash==='garmin-enable'){
