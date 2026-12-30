@@ -1634,7 +1634,7 @@ function recompProgramV3(){
  return Object.entries(RECOMP_NAMES).map(([id,name])=>({...old.find(t=>t.id===id),name}));
 }
 
-function recompProgram(){
+function recompProgramV4(){
  const models=recompProgramV3();
  const [upper,lower,full]=models;
  upper.duration=lower.duration='50–60 min';
@@ -1661,6 +1661,22 @@ function recompProgram(){
  }
  return models;
 }
+function migrateRecomp262(t){
+ if(t.archived)return t;
+ const changes={
+  'rc-lower':[['Leg curl assis',3,4],['Leg extension (quads)',2,3]],
+  'rc-full':[['Développé couché barre',3,4],['Rowing assis à la poulie',3,4]]
+ };
+ const rules=changes[t.id];
+ if(!rules)return t;
+ const original=recompProgramV4().find(x=>x.id===t.id);
+ const duration=t.duration===original.duration?(t.id==='rc-lower'?'60–70 min':'65–80 min'):t.duration;
+ return {...t,duration,exercises:t.exercises.map(e=>{
+  const change=rules.find(([name,from])=>name===e.name&&from===e.targetSets&&(!e.unit||e.unit==='reps'));
+  return change?{...e,targetSets:change[2]}:e;
+ })};
+}
+function recompProgram(){return recompProgramV4().map(migrateRecomp262)}
 function migrateRecomp26(t){
  if(!['rc-upper','rc-lower','rc-full'].includes(t.id))return t;
  const before=recompProgramV3().find(x=>x.id===t.id),after=SEED_TEMPLATES.find(x=>x.id===t.id);
@@ -1744,9 +1760,9 @@ const OCTOBER=[
 ];
 const SEED_TEMPLATES=recomp?recompProgram():[
   {"id": "mass-1", "day": "Lundi", "name": "Haut A", "focus": "Développé couché et dos", "exercises": [{"name": "Développé couché barre", "targetSets": 3, "targetReps": "6–8", "rest": "3 min", "load": 77.5, "hint": "77,5 kg"}, {"name": "Tirage horizontal serré", "targetSets": 3, "targetReps": "8–12", "rest": "2 min", "load": 50, "hint": "50 kg"}, {"name": "Tirage vertical poulie", "targetSets": 3, "targetReps": "8–12", "rest": "2 min", "load": 57, "hint": "57–59 kg"}, {"name": "Pec Fly", "targetSets": 2, "targetReps": "10–15", "rest": "90 s", "load": 72, "hint": "72–81 kg", "label": "Pec fly machine"}, {"name": "Élévations latérales", "targetSets": 3, "targetReps": "12–18", "rest": "75 s", "load": 10, "hint": "10–12 kg / main"}, {"name": "Curl haltères banc incliné", "targetSets": 2, "targetReps": "10–15", "rest": "75 s", "load": 12, "hint": "12 kg / main", "label": "Curl incliné haltères"}, {"name": "Triceps poulie haute (corde)", "targetSets": 2, "targetReps": "10–15", "rest": "75 s", "load": 50, "hint": "50 kg, même poulie", "label": "Triceps à la corde"}, {"name": "Crunch lesté machine", "targetSets": 2, "targetReps": "12–15", "rest": "60 s", "load": 90, "hint": "90 kg", "label": "Crunch à la machine"}], "notes": "Utilise la même charge sur les séries de travail. À 3 × 8 propres avec de la marge, ajoute 2,5 kg."},
-  {"id": "mass-2", "day": "Mardi", "name": "Bas A", "focus": "Squat libre et quadriceps", "exercises": [{"name": "Squat libre profond", "targetSets": 3, "targetReps": "8–10", "rest": "3 min", "load": 70, "hint": "70 kg, barre comprise"}, {"name": "Leg curl machine (ischios)", "targetSets": 3, "targetReps": "10–15", "rest": "90 s", "load": 77, "hint": "77 kg", "label": "Leg curl machine"}, {"name": "Presse à cuisses", "targetSets": 3, "targetReps": "10–15", "rest": "2–3 min", "load": null, "hint": "Selon la presse"}, {"name": "Mollets debout", "targetSets": 3, "targetReps": "12–18", "rest": "90 s", "load": 50, "hint": "50 kg"}, {"name": "Rear Delt", "targetSets": 3, "targetReps": "10–15", "rest": "75 s", "load": 45, "hint": "45 kg", "label": "Rear Delt · Oiseau machine"}, {"name": "Relevés de jambes", "targetSets": 2, "targetReps": "10–15", "rest": "60 s", "load": 0, "hint": "Poids du corps", "bodyweight": true}], "notes": "Garde une profondeur constante au squat libre. À la presse, ajuste la charge selon la machine et le réglage."},
+  {"id": "mass-2", "day": "Mardi", "name": "Bas A", "focus": "Squat libre et quadriceps", "exercises": [{"name": "Squat libre profond", "targetSets": 3, "targetReps": "8–10", "rest": "3 min", "load": 70, "hint": "70 kg, barre comprise"}, {"name": "Leg curl machine (ischios)", "targetSets": 3, "targetReps": "10–15", "rest": "90 s", "load": 77, "hint": "77 kg", "label": "Leg curl machine"}, {"name": "Presse à cuisses", "targetSets": 4, "targetReps": "10–15", "rest": "2–3 min", "load": null, "hint": "Selon la presse"}, {"name": "Mollets debout", "targetSets": 4, "targetReps": "12–18", "rest": "90 s", "load": 50, "hint": "50 kg"}, {"name": "Rear Delt", "targetSets": 3, "targetReps": "10–15", "rest": "75 s", "load": 45, "hint": "45 kg", "label": "Rear Delt · Oiseau machine"}, {"name": "Relevés de jambes", "targetSets": 3, "targetReps": "10–15", "rest": "60 s", "load": 0, "hint": "Poids du corps", "bodyweight": true}], "notes": "Garde une profondeur constante au squat libre. À la presse, ajuste la charge selon la machine et le réglage."},
   {"id": "mass-3", "day": "Jeudi", "name": "Haut B", "focus": "Tractions et développé incliné", "exercises": [{"name": "Tractions", "targetSets": 3, "targetReps": "6–10", "rest": "2–3 min", "load": 0, "hint": "Poids du corps ou +2,5 kg", "label": "Tractions strictes", "bodyweight": true}, {"name": "Développé incliné haltères", "targetSets": 3, "targetReps": "8–12", "rest": "2–3 min", "load": 28, "hint": "28–30 kg / main"}, {"name": "Rowing avec poitrine appuyée", "targetSets": 3, "targetReps": "8–12", "rest": "2 min", "load": 50, "hint": "50 kg", "label": "Rowing poitrine en appui"}, {"name": "Dips lestés", "targetSets": 2, "targetReps": "8–12", "rest": "2 min", "load": 0, "hint": "Poids du corps", "label": "Dips aux barres parallèles", "bodyweight": true}, {"name": "Élévations latérales", "targetSets": 3, "targetReps": "12–18", "rest": "75 s", "load": 10, "hint": "10–12 kg / main"}, {"name": "Curl marteau haltères", "targetSets": 2, "targetReps": "8–12", "rest": "75 s", "load": 16, "hint": "16 kg / main"}, {"name": "Triceps au-dessus de la tête", "targetSets": 2, "targetReps": "10–15", "rest": "75 s", "load": null, "hint": "Poulie, à calibrer"}, {"name": "Crunch lesté machine", "targetSets": 2, "targetReps": "12–15", "rest": "60 s", "load": 90, "hint": "90 kg", "label": "Crunch à la machine"}], "notes": "Aux tractions strictes, valide 3 × 10 avant d’ajouter 2,5 kg. Pour les dips, ajoute du lest après 2 × 12 maîtrisées."},
-  {"id": "mass-4", "day": "Samedi", "name": "Bas B", "focus": "Ischio-jambiers et travail unilatéral", "exercises": [{"name": "RDL (soulevé roumain)", "targetSets": 3, "targetReps": "8–12", "rest": "2–3 min", "load": 60, "hint": "60 kg", "label": "Soulevé de terre roumain"}, {"name": "Fentes bulgares", "targetSets": 3, "targetReps": "8–12", "rest": "2 min", "load": 0, "hint": "Par jambe, sans lest au départ", "bodyweight": true}, {"name": "Leg curl machine (ischios)", "targetSets": 3, "targetReps": "10–15", "rest": "90 s", "load": 77, "hint": "77 kg", "label": "Leg curl machine"}, {"name": "Leg extension (quads)", "targetSets": 2, "targetReps": "10–15", "rest": "90 s", "load": 81, "hint": "81–90 kg", "label": "Leg extension"}, {"name": "Mollets assis", "targetSets": 3, "targetReps": "12–18", "rest": "90 s", "load": 55, "hint": "55 kg"}, {"name": "Rear Delt", "targetSets": 2, "targetReps": "10–15", "rest": "75 s", "load": 45, "hint": "45 kg", "label": "Rear Delt · Oiseau machine"}, {"name": "Relevés de jambes", "targetSets": 2, "targetReps": "10–15", "rest": "60 s", "load": 0, "hint": "Poids du corps", "bodyweight": true}], "notes": "Commence les fentes à gauche et reproduis les répétitions à droite. Repose-toi après les deux côtés."}
+  {"id": "mass-4", "day": "Samedi", "name": "Bas B", "focus": "Ischio-jambiers et travail unilatéral", "exercises": [{"name": "RDL (soulevé roumain)", "targetSets": 3, "targetReps": "8–12", "rest": "2–3 min", "load": 60, "hint": "60 kg", "label": "Soulevé de terre roumain"}, {"name": "Fentes bulgares", "targetSets": 3, "targetReps": "8–12", "rest": "2 min", "load": 0, "hint": "Par jambe, sans lest au départ", "bodyweight": true}, {"name": "Leg curl machine (ischios)", "targetSets": 3, "targetReps": "10–15", "rest": "90 s", "load": 77, "hint": "77 kg", "label": "Leg curl machine"}, {"name": "Leg extension (quads)", "targetSets": 3, "targetReps": "10–15", "rest": "90 s", "load": 81, "hint": "81–90 kg", "label": "Leg extension"}, {"name": "Mollets assis", "targetSets": 3, "targetReps": "12–18", "rest": "90 s", "load": 55, "hint": "55 kg"}, {"name": "Rear Delt", "targetSets": 2, "targetReps": "10–15", "rest": "75 s", "load": 45, "hint": "45 kg", "label": "Rear Delt · Oiseau machine"}, {"name": "Relevés de jambes", "targetSets": 3, "targetReps": "10–15", "rest": "60 s", "load": 0, "hint": "Poids du corps", "bodyweight": true}], "notes": "Commence les fentes à gauche et reproduis les répétitions à droite. Repose-toi après les deux côtés."}
 ];
 const FOODS={"banane": ["Banane", "g", 90, 1, 20, 0.3], "compote": ["Compote sans sucres ajoutés", "g", 54, 0.2, 12, 0], "pain": ["Pain de campagne", "g", 265, 9, 52, 1.5], "confiture": ["Confiture", "g", 250, 0.3, 61, 0], "skyr": ["Skyr nature 0 %", "g", 60, 10, 4, 0.2], "chocolat noir": ["Chocolat noir", "g", 580, 8, 35, 43], "lait": ["Lait demi-écrémé", "ml", 46, 3.3, 4.8, 1.6], "avoine": ["Flocons d’avoine", "g", 372, 13, 59, 7], "miel": ["Miel", "g", 320, 0, 80, 0], "galettes de riz": ["Galettes de riz", "g", 385, 8, 81, 3], "raisins secs": ["Raisins secs", "g", 310, 3, 72, 0.5], "muesli": ["Muesli nature", "g", 365, 10, 65, 6], "amandes": ["Amandes", "g", 625, 21, 8, 54], "cooked": ["Poulet cuit", "g", 155, 29, 0, 4.3], "houmous": ["Houmous", "g", 245, 7, 14, 17], "tomates": ["Tomates cerises", "g", 20, 1, 3, 0.2], "tortilla": ["Tortillas", "g", 317, 8.5, 53, 8.1], "thon": ["Thon au naturel égoutté", "g", 115, 26, 0, 1.2], "avocat": ["Avocat", "g", 190, 2, 3, 18], "rice": ["Riz cuit", "g", 150, 3, 31, 1.5], "veggies": ["Légumes vapeur", "g", 45, 2, 6, 1], "pesto": ["Pesto", "g", 460, 5, 6, 46], "bagel": ["Bagel", "g", 265, 10, 50, 2.4], "fish": ["Sardines égouttées", "g", 200, 24, 0, 11.5], "emmental": ["Emmental", "g", 380, 28, 0, 29], "carottes râpées": ["Carottes râpées", "g", 40, 0.8, 7.6, 0.2], "pâtes": ["Pâtes sèches", "g", 355, 12.5, 72, 1.5], "saumon": ["Saumon cru", "g", 205, 20, 0, 14], "raviolis": ["Raviolis frais", "g", 260, 11, 37, 7.5], "coulis": ["Coulis de tomate", "g", 32, 1.5, 5, 0.3], "parmesan": ["Parmesan", "g", 400, 33, 0, 29], "semoule": ["Semoule sèche", "g", 355, 12, 72, 1.5], "huile": ["Huile d’olive", "g", 900, 0, 0, 100], "œuf": ["Œufs", "unité", 73, 6.3, 0.4, 5], "soupe": ["Soupe de légumes", "ml", 40, 1, 6, 1.3], "riz": ["Riz cru", "g", 355, 7.5, 79, 0.9], "cacahuète": ["Beurre de cacahuète", "g", 615, 26, 12, 50], "pomme":["Pomme","g",52,0.3,12,0.2], "fruits rouges":["Fruits rouges","g",45,1,8,0.5], "yaourt":["Yaourt nature","g",65,4,5,3], "lentilles":["Lentilles cuites","g",115,9,16,0.5], "quinoa":["Quinoa cuit","g",120,4.4,21,1.9]};
 const RECIPES=[
@@ -2122,7 +2138,7 @@ function artwork(t){
  return `<div class="sessionScan">${studioFigure(t.id==='rc-full'||t.id==='rc-bonus'||t.id==='rc-cardio'?'all':t.id==='rc-upper'||t.id==='mass-1'||t.id==='mass-3'?'upper':'lower')}</div>`
 }
 
-const PROGRAM_VERSION=recomp?'recomp-11-v4':'masse-11-v1';
+const PROGRAM_VERSION=recomp?'recomp-11-v5':'masse-11-v2';
 const LEGACY_TEMPLATE_IDS=['tpl-ua','tpl-la','tpl-ub','tpl-lb', ...OCTOBER.map(t=>t.id)];
 const cycleIds=SEED_TEMPLATES.map(t=>t.id);
 const onPlan=t=>cycleIds.includes(t?.id);
@@ -2136,9 +2152,8 @@ function cycleWeek(){
   return db.manualWeek||Math.max(1,Math.min(11,elapsed||1));
 }
 function stage(t){
-  if(recomp||!onPlan(t))return t;
-  const w=cycleWeek(),n=w<3?1:w<5?2:Infinity;
-  return {...t,exercises:t.exercises.map((x,i)=>({...x,targetSets:i<n?x.targetSets:Math.min(2,x.targetSets||1)}))};
+  // Les séries du modèle sont le volume de référence à chaque semaine.
+  return t;
 }
 function stageCount(t){return stage(t).exercises.reduce((a,x)=>a+(x.targetSets||1),0)}
 const GLYPHS={
@@ -2178,10 +2193,10 @@ function go(tab){
 function pageHead(a,b){return `<div class="seshead"><div><div class="ttl">${a}</div><div class="dt">${b}</div></div></div>`}
 function weekBadge(){return `<button class="week" onclick="cycleSettings()">Semaine ${cycleWeek()} <span>/ 11</span>${icon('more',14)}</button>`}
 function cycleSettings(){
- openSheet(`<h2>Cycle de 11 semaines</h2><p class="desc">En automatique, la semaine avance tous les 7 jours après le départ. ${recomp?'Le numéro de semaine sert de repère. Le nombre de séries reste stable.':'Tu peux aussi garder une semaine fixe si tu veux prolonger une phase.'}</p>
+ openSheet(`<h2>Cycle de 11 semaines</h2><p class="desc">En automatique, la semaine avance tous les 7 jours après le départ. Le numéro de semaine sert de repère. Le nombre de séries reste stable.</p>
  <label class="fld"><span>Départ</span><input id="start" type="date" value="${esc(db.start)}"></label>
  <label class="fld"><span>Semaine affichée</span><select id="wk"><option value="0">Automatique</option>${Array.from({length:11},(_,i)=>`<option value="${i+1}" ${db.manualWeek===i+1?'selected':''}>Semaine ${i+1}</option>`).join('')}</select></label>
- ${recomp?'':`<p class="desc">S1–2 · 3 séries au premier mouvement, 2 aux autres.<br>S3–4 · 3 séries aux deux premiers, 2 aux autres.<br>S5–11 · volume complet si tu récupères bien. Après la semaine 11, le dernier volume reste disponible.</p>`}
+ ${recomp?'':`<p class="desc">Les modèles de référence prévoient 20 séries de travail par séance, dès la première semaine. Adapte les séries réalisées à ta récupération. Après la semaine 11, le même volume reste disponible.</p>`}
  <button class="btn" onclick="applyWeek()">Enregistrer</button>`);
 }
 function applyWeek(){
@@ -2203,7 +2218,7 @@ function applyStudio(night,persist=true){
 }
 applyStudio(studioNight,false)
 function settings(){
- openSheet(`<h2>Réglages <small class="muted small">v2.6.1 · Studio</small></h2>
+ openSheet(`<h2>Réglages <small class="muted small">v2.6.2 · Studio</small></h2>
  <label class="recToggle nightToggle">Mode nuit<input type="checkbox" role="switch" ${studioNight?'checked':''} onchange="applyStudio(this.checked)"></label>
  ${profilePanel()}${cloudLink()}
  <div class="eyebrow">Connexions</div>
@@ -2415,8 +2430,8 @@ function renderProg(){
  <div class="bars">${Array.from({length:11},(_,i)=>`<i class="${i<w?'hit':''}"></i>`).join('')}</div>
  ${recomp?`<b>3 séances de musculation · 1 séance cardio facultative</b>
  <p class="help">Haut et bas du corps sans cardio. Termine le full body par 20 à 25 min de cardio. La quatrième séance est facultative. Garde environ 2 répétitions en réserve sur les séries de travail.</p>`:
- `<b>${volume} séries · ${w<3?'Mise en route':w<5?'Montée en volume':'Volume complet'}</b>
- <p class="help">${w<3?'Garde 2 à 3 répétitions en réserve.':'Garde 1 à 2 répétitions en réserve.'} Fais 2 à 4 séries de chauffe en plus avant le premier mouvement lourd.</p>`}
+ `<b>${volume} séries · Volume de référence</b>
+ <p class="help">Garde généralement 1 à 3 répétitions en réserve. Fais 2 à 4 séries de chauffe en plus avant le premier mouvement lourd.</p>`}
  <button class="link" onclick="cycleSettings()">Régler la semaine ${icon('more',16)}</button></div>
  ${active.map(t=>templateCard(t,report)).join('')}<button class="btn ghost" onclick="openEditTemplate(null)">+ Nouvelle séance type</button></div>
  <div class="side"><div class="card"><h2>Progression automatique</h2><p class="help">Les chiffres verts indiquent la charge et les répétitions conseillées pour chaque série. La progression dépend de tes résultats, de ta forme générale et de la récupération des muscles sollicités. Tu peux modifier chaque chiffre avant de valider.</p>
@@ -2426,6 +2441,17 @@ function renderProg(){
  </div></div>`
 }
 
+// Corrige seulement les volumes d’origine encore présents ; les autres personnalisations restent intactes.
+const MASS_VOLUME_262=[["mass-2","Presse à cuisses",3,4],["mass-2","Mollets debout",3,4],["mass-2","Relevés de jambes",2,3],["mass-4","Leg extension (quads)",2,3],["mass-4","Relevés de jambes",2,3]];
+function migrateMass262(t){
+  if(t.archived)return t;
+  const rules=MASS_VOLUME_262.filter(([id])=>id===t.id);
+  if(!rules.length)return t;
+  return {...t,exercises:t.exercises.map(e=>{
+    const change=rules.find(([,name,from])=>name===e.name&&from===e.targetSets&&(!e.unit||e.unit==='reps'));
+    return change?{...e,targetSets:change[3]}:e;
+  })};
+}
 function seedProgram(){
   if(!db.cycleStartV8){
     if(!recomp&&db.start==='2026-12-28'&&!db.manualWeek)db.start='2026-12-30';
@@ -2433,8 +2459,18 @@ function seedProgram(){
     if(db.programVersions.includes(PROGRAM_VERSION))save();
   }
   if(db.programVersions.includes(PROGRAM_VERSION))return;
+  if(!recomp){
+    db.templates=db.templates.map(migrateMass262);
+    if(db.programVersions.includes('masse-11-v1')){
+      db.programVersions.push(PROGRAM_VERSION);save();return;
+    }
+  }
+  if(recomp&&db.programVersions.includes('recomp-11-v4')){
+    db.templates=db.templates.map(migrateRecomp262);
+    db.programVersions.push(PROGRAM_VERSION);save();return;
+  }
   if(recomp&&db.programVersions.includes('recomp-11-v3')){
-    db.templates=db.templates.map(migrateRecomp26);
+    db.templates=db.templates.map(t=>migrateRecomp262(migrateRecomp26(t)));
     for(const t of db.templates.filter(onPlan))for(const e of t.exercises)if(!db.exerciseLib.includes(e.name))db.exerciseLib.push(e.name);
     db.programVersions.push(PROGRAM_VERSION);save();return;
   }
@@ -2443,7 +2479,7 @@ function seedProgram(){
     const byId=new Map(db.templates.map(t=>[t.id,t]));
     const planned=new Set(SEED_TEMPLATES.map(t=>t.id));
     const remaining=db.templates.filter(t=>!planned.has(t.id)).map(t=>t.id==='rc-bonus'?{...t,archived:true}:t);
-    db.templates=[...SEED_TEMPLATES.map(t=>({...structuredClone(byId.has(t.id)?migrateRecomp26(byId.get(t.id)):t),name:t.name,archived:false})),...remaining];
+    db.templates=[...SEED_TEMPLATES.map(t=>({...structuredClone(byId.has(t.id)?migrateRecomp262(migrateRecomp26(byId.get(t.id))):t),name:t.name,archived:false})),...remaining];
   }else if(recomp){
     const old=recompProgramV1();
     const planned=new Set(SEED_TEMPLATES.map(t=>t.id));
@@ -3089,7 +3125,7 @@ function renderTemplateSheet(){
   const names=allExerciseNames().filter(n=>!t.exercises.some(e=>e.name===n));
   openSheet(`
     <h2>${t.name?'Modifier la séance':'Nouvelle séance type'}</h2>
-    <p class="desc">${recomp?'Les séries indiquées sont celles proposées à chaque séance.':'Pour les modèles du cycle, règle les séries de la phase finale. Les quatre premières semaines ajustent le volume automatiquement.'}</p>
+    <p class="desc">Les séries indiquées sont celles proposées à chaque séance.</p>
     <label class="fld"><span>Nom de la séance</span>
       <input id="tplName" placeholder="ex. Push — Pec/Épaule/Triceps" value="${esc(t.name)}"
              oninput="editTpl.name=this.value"></label>

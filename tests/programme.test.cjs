@@ -58,7 +58,7 @@ const historical = {
 test('nouvelle installation : quatre séances avec les volumes convenus', () => {
   const app = boot();
   assert.deepEqual(app.value('db.templates.map(t=>t.name)'),['Haut A','Bas A','Haut B','Bas B']);
-  for(const [w,counts] of [[1,[17,13,17,15]],[2,[17,13,17,15]],[3,[18,14,18,16]],[4,[18,14,18,16]],[5,[20,17,20,18]],[11,[20,17,20,18]]]){
+  for(const [w,counts] of Array.from({length:11},(_,i)=>[i+1,[20,20,20,20]])){
     app.run('db.manualWeek='+w);
     assert.deepEqual(app.value('db.templates.map(stageCount)'),counts);
   }
@@ -406,7 +406,7 @@ test('progression : paliers individuels, réglage avant et après validation, sa
 
 test('progression : distinguer lest, poids du corps et mouvement partagé entre séances',()=>{
   for(const [id,index,count,reps,weight,nextId,nextIndex,expected] of [
-    [3,0,3,10,0,3,0,2.5],[2,5,2,15,0,4,6,0],[1,4,2,18,10,3,4,11],[2,2,2,15,108,2,2,110.5]
+    [3,0,3,10,0,3,0,2.5],[2,5,3,15,0,4,6,0],[1,4,3,18,10,3,4,11],[2,2,4,15,108,2,2,110.5]
   ]){
     const a=boot();
     a.run('db.manualWeek=1');
@@ -1064,7 +1064,7 @@ test('Réglages v18 • Garmin au premier plan sur les deux profils, avant et ap
   const a=boot(null,{saved:[['statsstats.space.v1',id]],search:'?vue=connexions&v=16',hostname:'example.test'});
   const panel=a.element('sheet');
   assert.ok(panel.classList.contains('show'));
-  assert.match(panel.innerHTML,/v2\.6\.1 · Studio/);
+  assert.match(panel.innerHTML,/v2\.6\.2 · Studio/);
   assert.match(panel.innerHTML,/Connecter Garmin/);
   assert.match(panel.innerHTML,/Connecter Withings/);
   assert.ok(panel.innerHTML.indexOf('Connecter Garmin')<panel.innerHTML.indexOf('Modifier les prénoms'));
@@ -1912,8 +1912,8 @@ test('2.5.1 • quatre cartes, trois séances musculaires et cardio seul',()=>{
  a.run('db.manualWeek=5')
  const expected=[
  ['rc-upper',[3,3,3,2,3,2,2,2]],
- ['rc-lower',[3,3,3,3,2,2,2]],
- ['rc-full',[3,3,3,3,3,1]],
+ ['rc-lower',[3,3,3,4,3,2,2]],
+ ['rc-full',[3,3,4,4,3,1]],
  ['rc-cardio',[1,1,1]]
  ]
  assert.deepEqual(a.value('db.templates.filter(onPlan).map(t=>[t.id,stage(t).exercises.map(x=>x.targetSets)])'),expected)
@@ -1940,7 +1940,7 @@ test('2.5 • migration non destructive, idempotente et propre au profil de reco
  db.body.entries=[{date:todayISO(),weight:60}];db.exerciseLib=['Mouvement personnel'];db.manualWeek=7;save()`)
  const old=a.value('db')
  const b=boot(null,{saved:a.dump()})
- assert.equal(b.run('db.programVersions.includes("recomp-11-v4")'),true)
+ assert.equal(b.run('db.programVersions.includes("recomp-11-v5")'),true)
  assert.deepEqual(b.value('db.sessions'),old.sessions)
  assert.deepEqual(b.value('db.body'),old.body)
  assert.deepEqual(b.value('db.templates.find(t=>t.id==="personnel")'),old.templates.at(-1))
@@ -1953,7 +1953,7 @@ test('2.5 • migration non destructive, idempotente et propre au profil de reco
  const c=boot(null,{saved:b.dump()})
  assert.deepEqual(c.value('db'),b.value('db'))
  const mass=boot()
- assert.equal(mass.run('db.programVersions.includes("recomp-11-v4")'),false)
+ assert.equal(mass.run('db.programVersions.includes("recomp-11-v5")'),false)
  assert.deepEqual(mass.value('db.templates.map(t=>t.id)'),['mass-1','mass-2','mass-3','mass-4'])
 })
 test('2.5 • choisir le cardio, mémoriser le vrai sport, sans créer de fausse charge',()=>{
@@ -2055,7 +2055,7 @@ test('2.6 • volume et unités dès le départ, y compris au lancement',()=>{
  const a=boot(null,{hash:'#recomposition'});
  for(const w of [1,2,3,4,5,11]){
   a.run('db.manualWeek='+w);
-  assert.deepEqual(a.value('db.templates.map(t=>stage(t).exercises.filter(e=>entryUnit(e)!=="minutes").reduce((n,e)=>n+e.targetSets,0))'),[20,18,15,0]);
+  assert.deepEqual(a.value('db.templates.map(t=>stage(t).exercises.filter(e=>entryUnit(e)!=="minutes").reduce((n,e)=>n+e.targetSets,0))'),[20,20,17,0]);
   assert.deepEqual(a.value('db.templates.map(t=>stage(t).exercises.filter(e=>entryUnit(e)==="minutes").length)'),[0,0,1,3]);
  }
  for(const id of ['rc-upper','rc-lower']){
@@ -2178,4 +2178,55 @@ test('2.6.1 • un point ouvre les cinq dernières séances du seul exercice cho
  a.run('tap(0)');
  assert.equal(list.hidden,true);
  assert.equal(list.innerHTML,'');
+});
+
+test('2.6.2 • migration du premier profil : volume stable, historique et réglages intacts',()=>{
+ const fresh=boot(),old=fresh.stored();
+ old.programVersions=['masse-11-v1'];
+ old.templates=old.templates.map(t=>({...t,exercises:t.exercises.map(e=>{
+  const change=fresh.value('MASS_VOLUME_262').find(([id,name])=>id===t.id&&name===e.name);
+  return change?{...e,targetSets:change[2]}:e;
+ })}));
+ old.sessions=historical.sessions;old.body=historical.body;old.manualWeek=2;
+ old.templates[1].exercises.find(e=>e.name==='Mollets debout').rest='120 s';
+ old.templates.push(historical.templates[1]);
+ const upgraded=boot(old),d=upgraded.stored();
+ assert.deepEqual(upgraded.value('db.templates.filter(onPlan).map(stageCount)'),[20,20,20,20]);
+ assert.deepEqual(d.sessions,old.sessions);assert.deepEqual(d.body,old.body);
+ assert.equal(d.manualWeek,2);assert.equal(d.start,old.start);
+ assert.deepEqual(d.templates.find(t=>t.id==='custom'),historical.templates[1]);
+ assert.equal(d.templates[1].exercises.find(e=>e.name==='Mollets debout').rest,'120 s');
+ assert.equal(d.programVersions.includes('masse-11-v2'),true);
+ assert.deepEqual(boot(d).stored(),d);
+ old.templates[1].exercises.find(e=>e.name==='Presse à cuisses').targetSets=5;
+ old.templates[3].archived=true;
+ const custom=boot(old).stored();
+ assert.equal(custom.templates[1].exercises.find(e=>e.name==='Presse à cuisses').targetSets,5);
+ assert.deepEqual(custom.templates[3],old.templates[3]);
+});
+test('2.6.2 • les séries affichées sont les séries proposées dans les quatre nouvelles séances',()=>{
+ const app=boot();
+ app.run('db.manualWeek=1');
+ for(const id of ['mass-1','mass-2','mass-3','mass-4']){
+  app.run('startSession('+JSON.stringify(id)+')');
+  assert.equal(app.value('state.session.entries.reduce((n,e)=>n+e.sets.length,0)'),20);
+  app.run('state.session=null;db.draft=null;save()');
+ }
+});
+
+test('2.6.2 • deuxième profil : migration ciblée sans modifier le cardio ni les historiques',()=>{
+ const a=boot(null,{hash:'#recomposition'});
+ a.run('db.templates=recompProgramV4();db.programVersions=["recomp-11-v4"];db.manualWeek=3;db.templates[1].exercises[0].rest="4 min";save()');
+ const old=a.value('db'),b=boot(null,{saved:a.dump()});
+ assert.deepEqual(b.value('db.templates.map(t=>t.exercises.filter(x=>entryUnit(x)!=="minutes").reduce((n,x)=>n+x.targetSets,0))'),[20,20,17,0]);
+ assert.deepEqual(b.value('db.templates[0]'),old.templates[0]);
+ assert.deepEqual(b.value('db.templates[3]'),old.templates[3]);
+ assert.equal(b.value('db.templates[1].exercises[0].rest'),'4 min');
+ assert.deepEqual(b.value('db.templates[2].exercises.at(-1)'),old.templates[2].exercises.at(-1));
+ assert.equal(b.run('db.manualWeek'),3);
+ assert.deepEqual(b.value('db.sessions'),old.sessions);
+ assert.deepEqual(boot(null,{saved:b.dump()}).value('db'),b.value('db'));
+ a.run('db.templates[1].exercises.find(e=>e.name==="Leg curl assis").targetSets=5;save()');
+ const custom=boot(null,{saved:a.dump()});
+ assert.equal(custom.run('db.templates[1].exercises.find(e=>e.name==="Leg curl assis").targetSets'),5);
 });

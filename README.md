@@ -2,6 +2,14 @@
 
 Application mobile autonome de musculation et nutrition. [Ouvrir la version GitHub Pages](https://aure300397-bot.github.io/Stats-Stats/).
 
+## v2.6.2 · Volume des deux profils
+
+Le cycle de 11 semaines conserve ses dates et son repère de semaine, mais ne plafonne plus le nombre de séries des premières semaines. Les quatre séances de référence proposent chacune 20 séries de travail (80 par semaine), abdominaux compris. Haut A et Haut B conservent leur volume complet ; Bas A ajoute une série à la presse à cuisses, aux mollets debout et aux relevés de jambes ; Bas B ajoute une série au leg extension et aux relevés de jambes.
+
+La migration du premier profil ajuste uniquement les séries des exercices de référence encore au nombre d’origine. Les autres réglages, modèles archivés, séances enregistrées, brouillons, charges, mesures et connexions sont conservés. Une personnalisation du volume peut donner un autre total. Le deuxième profil conserve son Haut du corps de 20 séries, passe à 20 séries au Bas du corps (leg curl et leg extension : +1 chacun) et à 17 séries au Full body (développé couché et rowing : +1 chacun), gainage compris. Les 20 à 25 min de cardio du Full body et le cardio facultatif restent inchangés. La même migration ciblée conserve les autres personnalisations et données. Le volume prévu n'est pas une obligation de terminer toutes les séries si la récupération est insuffisante.
+
+Cache hors ligne `stats-stats-v2.6.2-volume`.
+
 ## v2.6.1 · Onglet Stats allégé
 
 La liste générale « Dernières séances » et les compteurs « Volume total » et « Séries totales » disparaissent des Stats personnelles. Un appui sur un point de la courbe affiche les cinq dernières séances de l’exercice sélectionné. Un second appui sur ce point referme la liste. L’historique reste accessible dans Séance. Le bilan de la semaine, les courbes par exercice et les cinq dernières séances du profil partenaire restent disponibles.
@@ -129,12 +137,12 @@ Chaque personne utilise son propre accès au relais et son propre compte Withing
 
 Le cycle démarre par défaut le mercredi 30 décembre 2026. Touche **Semaine** pour décaler le départ ou fixer une semaine. Avant le départ, la première semaine reste disponible. Après la semaine 11, le dernier volume est conservé.
 
-| Modèle | Jour conseillé | S1–2 | S3–4 | S5–11 |
-| --- | --- | ---: | ---: | ---: |
-| Haut A | Mercredi | 17 | 18 | 20 |
-| Bas A | Jeudi | 13 | 14 | 17 |
-| Haut B | Samedi | 17 | 18 | 20 |
-| Bas B | Lundi | 15 | 16 | 18 |
+| Modèle | Jour conseillé | S1–11 |
+| --- | --- | ---: |
+| Haut A | Mercredi | 20 |
+| Bas A | Jeudi | 20 |
+| Haut B | Samedi | 20 |
+| Bas B | Lundi | 20 |
 
 Les suggestions suivent la dernière séance du cycle enregistrée. Choisis librement une autre séance. Le premier lancement utilise les charges indicatives du programme. Chaque nouvelle séance propose ensuite des charges calculées à partir des séries enregistrées. Les charges seules ne valident pas de série. Le squat libre profond possède son propre historique. La vue guidée propose une série à la fois, des boutons de réglage et un clavier en touchant la valeur. Valide les séries réalisées, puis ouvre Terminer pour enregistrer. Le repos automatique, désactivable, utilise la borne haute des intervalles. Le brouillon et le minuteur sont conservés localement en cas de fermeture. Les anciennes séances restent modifiables sous forme de tableau.
 

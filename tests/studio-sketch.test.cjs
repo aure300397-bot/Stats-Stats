@@ -37,7 +37,7 @@ for(const slot of ['mass','recomp']){
 }
 assert(fs.statSync(path.join(root,'masculine.png')).size>10000)
 assert(sw.includes("'./masculine.png'"))
-assert(sw.includes("stats-stats-v2.6.1-stats"))
+assert(sw.includes("stats-stats-v2.6.2-volume"))
 assert(source.includes('recFigures(rows,true)'))
 assert(source.includes('data-rec-detail="${id}"'))
 console.log('Version et cache hors ligne OK')
