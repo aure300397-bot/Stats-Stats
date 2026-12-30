@@ -2,6 +2,20 @@
 
 Application mobile autonome de musculation et nutrition. [Ouvrir la version GitHub Pages](https://aure300397-bot.github.io/Stats-Stats/).
 
+## v2.6 · Forme, bilan hebdomadaire et programme de recomposition
+
+L’onglet Forme rassemble la récupération, Garmin et les scores disponibles sur sept jours. Le graphique laisse les jours sans mesure vides. Les réglages du programme sont accessibles dans Séance → Modifier. La vue du partenaire reste dans Stats.
+
+Dans Stats, le bilan s’affiche directement après les moyennes sur sept jours. Les flèches permettent de parcourir les semaines du cycle. Le compteur retient chaque modèle de musculation réalisé une fois, avec le cardio indiqué séparément. Séance conserve les coches et l’historique, sans le bandeau ni le raccourci Nutrition.
+
+Le Haut du deuxième profil inclut deux séries de Pec Fly et deux séries de crunch à la machine. Le minuteur prend en charge les repos en minutes et secondes.
+
+Pour le profil de recomposition, le volume reste stable dès la première semaine. Les modèles Haut du corps (20 séries) et Bas du corps (18 séries) ne contiennent plus de cardio. La presse à fessiers reste dans le Full body (15 séries dont 3 de gainage, puis 20 à 25 minutes de cardio). Une quatrième séance de cardio de 30 à 40 minutes est facultative. Au-delà de 10 % de la charge précédente, le changement de charge doit être manuel.
+
+Les modèles personnalisés conservent leurs exercices et leurs séries, à l’exception des blocs cardio prédéfinis du Haut et du Bas. Les totaux peuvent donc différer pour ces modèles. Les séances enregistrées et les charges ne sont pas réécrites.
+
+Cache hors ligne `stats-stats-v2.6-forme`. Tests locaux avec `node --test tests/*.cjs`.
+
 ## v2.5.1 · Quatre séances et synchronisation Garmin
 
 Les quatre modèles actifs du deuxième profil sont affichés dans le même ordre dans **Programme** et **Séance** : Haut du corps, Bas du corps, Full body / cardio, Cardio uniquement. Le modèle Full body léger est archivé lors de la migration ; séances enregistrées, exercices personnalisés, semaine et connexions sont conservés. Le compteur musculaire demeure à trois séances, le cardio est suivi séparément.
