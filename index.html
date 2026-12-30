@@ -988,7 +988,7 @@ function chooseSpace(space){
     if((!names.recomp||names.recomp===n)&&confirm('Rattacher la fiche de '+n+' au deuxième profil ? Seuls le prénom, l’âge, la taille et le poids initial seront déplacés. Les objectifs seront adaptés.')){
      const {age,weight}=src.profile;
      const target={mode:'recomp',body:{heightCm:src.body?.heightCm??null,entries:[]},templates:[],sessions:[],
-      profile:{name:n,age,weight,protein:100,aim:'Progresser en force et en endurance'}};
+      profile:{name:n,age,weight,protein:100,aim:'Perte de gras et gain musculaire'}};
      // Écrire la fiche de destination avant de détacher la fiche de départ.
      localStorage.setItem(journalKey(space),JSON.stringify(target));
      const {profile,...rest}=src;
@@ -1526,11 +1526,11 @@ function wireCloud(){
 function profileSheet(){
  const p=db.profile||{};
  const field=(k,label,v,type='number')=>`<label class="fld"><span>${label}</span><input id="profile-${k}" type="${type}" ${type==='text'?'maxlength="32"':'step="any" min="0" inputmode="decimal"'} value="${esc(String(v??''))}"></label>`;
- openSheet(`<h2>Mon profil</h2><p class="desc">${esc(displayName(activeSpace))} · ${recomp?'3 séances et 1 cardio facultatif':'4 séances par semaine'}. ${linked()?'Ce profil est relié à ton compte.':'Ces réglages restent dans ton navigateur et dans tes sauvegardes.'}</p>
+ openSheet(`<h2>Mon profil</h2><p class="desc">${esc(displayName(activeSpace))} · ${recomp?'3 séances + 1 option':'4 séances par semaine'}. ${linked()?'Ce profil est relié à ton compte.':'Ces réglages restent dans ton navigateur et dans tes sauvegardes.'}</p>
  ${photoEditor()}
  ${field('name','Prénom',names[activeSpace]||p.name,'text')}
  <div class="bodyFields">${field('age','Âge',p.age)}${field('height','Taille en cm',db.body.heightCm)}${field('weight','Poids initial en kg',p.weight)}${field('protein','Protéines en g / jour',p.protein??(recomp?100:160))}</div>
- ${field('aim','Objectif personnel',p.aim??(recomp?'Progresser en force et en endurance':'84–85 kg · 15 % de graisse max.'),'text')}
+ ${field('aim','Objectif personnel',p.aim??(recomp?'Perte de gras et gain musculaire':'84–85 kg · 15 % de graisse max.'),'text')}
  <p class="desc">Le poids initial sert de repère. Seules les pesées datées alimentent les courbes.</p>
  <button class="btn" onclick="saveProfile()">Enregistrer mon profil</button>`)
 }
@@ -1550,7 +1550,7 @@ function saveProfile(){
 function profilePanel(){
  const p=db.profile||{};
  const name=displayName(activeSpace);
- const hint=p.aim||(recomp?'Force et endurance · 3 séances + 1 en option':'4 séances par semaine');
+ const hint=p.aim||(recomp?'Perte de gras et gain musculaire · 3 séances + 1 en option':'4 séances par semaine');
  return `<button class="profileLine" onclick="profileSheet()">${avatar(db.photo,(names[activeSpace]||'S').slice(0,1).toUpperCase())}<span><b>${esc(name)}</b><small>${esc(hint)}</small></span>${icon('more',18)}</button>`
 }
 function recompOverview(log){
@@ -1559,7 +1559,7 @@ function recompOverview(log){
  return `<div class="duoMetrics"><span><strong>${human(minutes)} min</strong>Cardio cette semaine</span><span><strong>${last?.weight?human(last.weight)+' kg':db.profile?.weight?human(db.profile.weight)+' kg':'—'}</strong>${last?.weight?'Dernière pesée':'Poids initial'}</span></div>
  <button class="link" onclick="go('corps')">Voir mes mesures ${icon('more',16)}</button>`
 }
-function recompProgram(){
+function recompProgramV1(){
  const work=(name,n,range,rest='90 s',hint='Choisis une charge avec 2 répétitions en réserve')=>({name,targetSets:n,targetReps:range,rest,load:null,hint});
  const time=(name,n,range,unit,hint)=>({name,targetSets:n,targetReps:range,unit,rest:unit==='seconds'?'45 s':null,hint});
  const cardio=(name,range)=>time(name,1,range,'minutes','Allure modérée · tu peux parler en phrases');
@@ -1577,6 +1577,49 @@ function recompProgram(){
   press(),chest(),row(),work('Hip thrust machine',3,'8–12','2 min'),curl(),cardio('Marche inclinée','15–20')]},
  {id:'rc-cardio',name:'Cardio',optional:true,focus:'Endurance · en option',duration:'30–40 min',notes:'Vélo, elliptique ou marche rapide. Choisis une seule activité. Si tu es fatiguée, garde cette journée pour récupérer.',exercises:[
   time('Échauffement cardio',1,'5','minutes','Très facile'),cardio('Endurance continue','20–30'),time('Retour au calme',1,'5','minutes','Ralentis progressivement')]}
+ ]
+}
+
+// Les choix utilisent des noms distincts : chaque machine conserve son propre historique.
+const RECOMP_CARDIO=['Marche inclinée','Escalier','Course sur tapis','Vélo','HIIT','Body Combat','Endurance continue'];
+const RECOMP_VARIANTS=[
+ ['Développé couché barre','Développé assis machine'],
+ ['Tirage vertical poulie','Tractions assistées'],
+ ['Extension triceps à la corde','Dips assistés'],
+ ['Soulevé roumain haltères','RDL (soulevé roumain)','Soulevé de terre classique'],
+ ['Presse à fessiers','Hip thrust machine'],
+ RECOMP_CARDIO
+];
+function recompAlternatives(name){
+ return recomp?(RECOMP_VARIANTS.find(names=>names.includes(name))||[]):[];
+}
+function isAssisted(e){return /assist[ée]/i.test(e.name)}
+function recompVariantMeta(name){
+ if(RECOMP_CARDIO.includes(name))return {unit:'minutes',hint:/HIIT|Body Combat/.test(name)?'Adapte la durée à la récupération ; évite de cumuler les efforts intenses.':'Allure modérée · tu peux parler en phrases'};
+ if(/assist[ée]/i.test(name))return {unit:'reps',hint:'Assistance en kg : plus le chiffre est bas, plus le mouvement est difficile.'};
+ return {unit:'reps',load:null,hint:'Choisis une charge avec 2 répétitions en réserve'};
+}
+function recompProgram(){
+ const work=(name,n,range,rest='90 s',hint='Choisis une charge avec 2 répétitions en réserve')=>({name,targetSets:n,targetReps:range,rest,load:null,hint});
+ const time=(name,n,range,unit,hint)=>({name,targetSets:n,targetReps:range,unit,rest:unit==='seconds'?'45 s':null,hint});
+ const cardio=range=>time('Marche inclinée',1,range,'minutes','Cardio au choix · allure modérée après la musculation');
+ const press=()=>work('Presse à cuisses',3,'10–12','2 min');
+ const chest=()=>work('Développé couché barre',3,'8–12','2 min');
+ const row=()=>work('Rowing assis à la poulie',3,'10–12','2 min');
+ const glute=()=>work('Presse à fessiers',3,'10–15');
+ const warm='5 min de mise en route et séries de chauffe avant les mouvements lourds. Garde environ 2 répétitions en réserve.';
+ const light=x=>{const {load,...e}=x;return {...e,targetSets:2,hint:'Séance légère · 3 à 4 répétitions en réserve, charge à ajuster'}};
+ return [
+ {id:'rc-lower',name:'Bas',focus:'Cuisses et fessiers',duration:'65–80 min',notes:warm+' Si le temps ou la récupération manque, réduis les dernières isolations ou le cardio.',exercises:[
+  work('Squat barre',3,'8–12','2–3 min'),press(),work('Soulevé roumain haltères',3,'8–12','2 min','Charge par main · mouvement maîtrisé'),glute(),work('Leg curl assis',3,'10–15'),work('Leg extension (quads)',2,'10–15'),work('Abducteurs machine',2,'15–20'),work('Adducteurs machine',2,'15–20'),cardio('10–15')]},
+ {id:'rc-upper',name:'Haut',focus:'Pectoraux, dos et bras',duration:'55–70 min',notes:warm+' Les tractions assistées remplacent le tirage vertical, pas le développé couché.',exercises:[
+  chest(),work('Tirage vertical poulie',3,'8–12','2 min'),row(),work('Élévations latérales',3,'12–20','75 s','Charge par main'),work('Curl haltères',2,'10–15','75 s','Charge par main'),work('Extension triceps à la corde',2,'10–15','75 s'),cardio('10–15')]},
+ {id:'rc-full',name:'Full body',focus:'Corps entier et cardio',duration:'60–75 min',notes:warm+' Termine par du cardio adapté à ta récupération.',exercises:[
+  press(),glute(),chest(),row(),time('Gainage planche',3,'30–45','seconds','Respiration régulière'),cardio('20–25')]},
+ {id:'rc-bonus',name:'Full body léger',optional:true,focus:'Rappel musculaire · en option',duration:'35–50 min',notes:'Facultatif : uniquement si tu récupères bien. Réduis la charge par rapport à la séance habituelle, garde 3 à 4 répétitions en réserve. Sinon choisis le cardio seul ou le repos.',exercises:[
+  light(press()),light(work('Soulevé roumain haltères',3,'8–12','2 min')),light(chest()),light(row()),time('Gainage planche',2,'30–45','seconds','Respiration régulière')]},
+ {id:'rc-cardio',name:'Cardio',optional:true,focus:'Endurance · au choix',duration:'30–40 min',notes:'Choisis une activité. HIIT et Body Combat : adapte la durée au cours et à ton niveau de fatigue ; le repos est aussi une option.',exercises:[
+  time('Échauffement cardio',1,'5','minutes','Très facile'),time('Endurance continue',1,'20–30','minutes','Choisis ton activité'),time('Retour au calme',1,'5','minutes','Ralentis progressivement')]}
  ]
 }
 
@@ -2015,12 +2058,12 @@ function studioSelectMuscle(id){
  if(detail){detail.open=true;detail.scrollIntoView({block:'nearest',behavior:'smooth'})}
 }
 function artwork(t){
- return `<div class="sessionScan">${studioFigure(t.id==='rc-full'||t.id==='rc-cardio'?'all':t.id==='rc-upper'||t.id==='mass-1'||t.id==='mass-3'?'upper':'lower')}</div>`
+ return `<div class="sessionScan">${studioFigure(t.id==='rc-full'||t.id==='rc-bonus'||t.id==='rc-cardio'?'all':t.id==='rc-upper'||t.id==='mass-1'||t.id==='mass-3'?'upper':'lower')}</div>`
 }
 
-const PROGRAM_VERSION=recomp?'recomp-11-v1':'masse-11-v1';
+const PROGRAM_VERSION=recomp?'recomp-11-v2':'masse-11-v1';
 const LEGACY_TEMPLATE_IDS=['tpl-ua','tpl-la','tpl-ub','tpl-lb', ...OCTOBER.map(t=>t.id)];
-const cycleIds=SEED_TEMPLATES.map(t=>t.id);
+const cycleIds=SEED_TEMPLATES.filter(t=>t.id!=='rc-cardio').map(t=>t.id);
 const onPlan=t=>cycleIds.includes(t?.id);
 const dayIndex=iso=>Date.parse(iso+'T00:00:00Z')/86400000;
 function cycleStart(today=todayISO()){
@@ -2032,7 +2075,7 @@ function cycleWeek(){
   return db.manualWeek||Math.max(1,Math.min(11,elapsed||1));
 }
 function stage(t){
-  if(!onPlan(t))return t;
+  if(!onPlan(t)||recomp&&t.optional)return t;
   const w=cycleWeek(),n=w<3?1:w<5?2:Infinity;
   return {...t,exercises:t.exercises.map((x,i)=>({...x,targetSets:i<n?x.targetSets:Math.min(2,x.targetSets||1)}))};
 }
@@ -2096,7 +2139,7 @@ function applyStudio(night,persist=true){
 }
 applyStudio(studioNight,false)
 function settings(){
- openSheet(`<h2>Réglages <small class="muted small">v2.4 · Studio</small></h2>
+ openSheet(`<h2>Réglages <small class="muted small">v2.5 · Studio</small></h2>
  <label class="recToggle nightToggle">Mode nuit<input type="checkbox" role="switch" ${studioNight?'checked':''} onchange="applyStudio(this.checked)"></label>
  ${profilePanel()}${cloudLink()}
  <div class="eyebrow">Connexions</div>
@@ -2186,6 +2229,8 @@ const movements=[
  [/leg extension/,'16 12 18 20 21 37 34 37 47 35 47 29 19 30 28 34','M10 17L15 42H32M20 42V56M10 56H34M34 41L44 39','quad','roller'],
  [/mollets assis/,'19 10 19 18 20 35 33 35 34 48 39 52 23 27 32 30','M10 40H28M18 40V56M10 56H51M37 54H48M31 31H39V12','calf','disc'],
  [/mollets à/,'9 20 14 26 24 40 33 30 42 21 48 18 16 36 26 38','M5 24L21 46H32M39 9L58 28M28 54L56 32M36 12L42 6M36 6H42V12','calf'],
+ [/presse à fessiers/,'31 11 29 19 24 35 37 38 36 51 42 51 31 29 31 39','M3 39H13M7 39V54M4 54H52','glutes'],
+ [/abducteurs|adducteurs/,'32 10 32 18 32 35 45 43 48 55 54 55 42 29 49 37','M18 37H46M32 37V57M14 57H50','glutesF'],
  [/presse à/,'10 23 15 29 26 42 29 29 41 24 45 19 16 39 26 41','M5 29L22 48H34M38 12L55 29M31 54L58 32','quads'],
  [/mollets/,'27 7 27 15 27 32 27 45 27 57 32 61 34 22 43 18','M43 8V56M22 62H48','calf'],
  [/squat/,'35 15 29 22 20 36 33 35 29 48 36 48 20 27 27 20','M11 51H51','quads','bar'],
@@ -2203,8 +2248,8 @@ const movements=[
  [/curl marteau/,'23 8 23 16 23 33 24 46 23 59 30 59 26 26 36 24','','biceps','hammer'],
  [/curl/,'32 8 32 16 32 33 36 46 38 59 43 59 46 24 52 16','','bicepsF','weight'],
  [/vélo/,'40 9 34 15 22 27 34 32 29 44 35 44 41 22 51 22','M12 29H23L29 44H48L52 22H47M10 57H56M29 44L49 27','quads','bike'],
- [/marche|escalier/,'34 9 32 17 28 34 40 39 38 52 44 51 41 22 48 15','M6 60L56 51','quads','walk','18 42 10 52 15 57'],
- [/échauffement|endurance|cardio|calme/,'','', 'pulse']
+ [/marche|escalier|course sur tapis/,'34 9 32 17 28 34 40 39 38 52 44 51 41 22 48 15','M6 60L56 51','quads','walk','18 42 10 52 15 57'],
+ [/échauffement|endurance|cardio|calme|hiit|body combat/,'','', 'pulse']
 ];
 function movementIcon(name,large=false){
  const key=String(name).toLowerCase();
@@ -2253,7 +2298,7 @@ function movementIcon(name,large=false){
  return svg(out)
 }
 function exerciseRows(t,report=recRecovery(db)){
- return stage(t).exercises.map(x=>`<div class="move">${movementIcon(x.name)}<div><b>${esc(movementTitle(x))}</b><small>${esc([proposal(x,t,report)?.hint??x.hint,x.rest?'Repos '+x.rest:''].filter(Boolean).join(' · '))}</small></div><strong>${x.targetSets?esc(targetLabel(x)).replace('×',' × '):'Libre'}</strong></div>`).join('')
+ return stage(t).exercises.map(x=>`<div class="move">${movementIcon(x.name)}<div><b>${esc(movementTitle(x))}</b><small>${esc([proposal(x,t,report)?.hint??x.hint,recompAlternatives(x.name).length?(entryUnit(x)==='minutes'?'Activité au choix':'Variante disponible'):'',x.rest?'Repos '+x.rest:''].filter(Boolean).join(' · '))}</small></div><strong>${x.targetSets?esc(targetLabel(x)).replace('×',' × '):'Libre'}</strong></div>`).join('')
 }
 function latestSessions(){return db.sessions.slice().reverse().sort((a,b)=>b.date.localeCompare(a.date))}
 function recentRows(recent){
@@ -2275,7 +2320,7 @@ function renderSeance(){
    ${artwork(chosen)}
    <div class="story"><div class="kicker"><i></i>${chosen===list[next]?(todayISO()<db.start?'Départ le '+fmtDate(db.start):'Prochaine séance'):'Séance au choix'}</div>
    <h1>${esc(chosen.name)}</h1><div class="focus">${list.map(t=>`<span${t===chosen?'':' aria-hidden="true"'}>${esc(t.focus)}</span>`).join('')}</div>
-   <div class="facts">${icon('seance',17)} ${chosen.exercises.length} ${chosen.optional?'phases':'exercices'} <span></span>${recomp?icon('clock',15)+' '+esc(chosen.duration):icon('layers',15)+' '+stageCount(chosen)+' séries'}</div>
+   <div class="facts">${icon('seance',17)} ${chosen.exercises.length} ${'exercices'} <span></span>${recomp?icon('clock',15)+' '+esc(chosen.duration):icon('layers',15)+' '+stageCount(chosen)+' séries'}</div>
    <button class="launch" onclick="startSession('${chosen.id}')">${icon('play',16)} Démarrer</button></div>
  </article>
  <div class="pickers">${list.map((t,i)=>`<button aria-pressed="${t===chosen}" onclick="state.pick='${t.id}';renderSeance()"><small>${t.optional?'Option':String(i+1).padStart(2,'0')} ${(t.optional?log.some(s=>s.templateId===t.id):completed.has(t.id))?'✓':''}</small>${esc(t.name)}</button>`).join('')}</div>`:'';
@@ -2309,7 +2354,7 @@ function renderProg(){
  <div class="bars">${Array.from({length:11},(_,i)=>`<i class="${i<w?'hit':''}"></i>`).join('')}</div>
  <b>${recomp?'3 séances + 1 option':volume+' séries'} · ${w<3?'Mise en route':w<5?'Montée en volume':'Volume complet'}</b>
  <p class="help">${w<3?'Garde 2 à 3 répétitions en réserve.': 'Garde 1 à 2 répétitions en réserve.'} Fais 2 à 4 séries de chauffe en plus avant le premier mouvement lourd.</p>
- ${recomp?'<p class="help">Alterne haut, bas et corps entier avec un jour de récupération entre les séances. Commence léger et saisis la charge réellement utilisée. Termine le haut et le corps entier par du cardio à une allure qui permet de parler. La quatrième séance est facultative.</p>':''}
+ ${recomp?'<p class="help">Alterne bas, haut et corps entier avec un jour de récupération entre les séances. Commence léger et saisis la charge réellement utilisée. Termine les trois séances par du cardio au choix, selon ta récupération. La quatrième séance full body léger est facultative ; le cardio seul reste disponible.</p>':''}
  <button class="link" onclick="cycleSettings()">Régler la semaine ${icon('more',16)}</button></div>
  ${active.map(t=>templateCard(t,report)).join('')}<button class="btn ghost" onclick="openEditTemplate(null)">+ Nouvelle séance type</button></div>
  <div class="side"><div class="card"><h2>Progression automatique</h2><p class="help">Les chiffres verts indiquent la charge et les répétitions conseillées pour chaque série. La progression dépend de tes résultats, de ta forme générale et de la récupération des muscles sollicités. Tu peux modifier chaque chiffre avant de valider.</p>
@@ -2326,6 +2371,25 @@ function seedProgram(){
     if(db.programVersions.includes(PROGRAM_VERSION))save();
   }
   if(db.programVersions.includes(PROGRAM_VERSION))return;
+  if(recomp){
+    const old=recompProgramV1();
+    const planned=new Set(SEED_TEMPLATES.map(t=>t.id));
+    // Les identifiants des séances sont conservés. Une ancienne personnalisation
+    // est gardée comme modèle archivé, sans déplacer ni modifier les séances passées.
+    const occupied=new Set(db.templates.map(t=>t.id));
+    const remaining=[];
+    for(const t of db.templates){
+      if(!planned.has(t.id)){remaining.push(t);continue}
+      const original=old.find(x=>x.id===t.id);
+      if(!original||JSON.stringify(t)!==JSON.stringify(original)){
+        let id=t.id+'-ancien',n=2;while(occupied.has(id))id=t.id+'-ancien-'+n++;
+        occupied.add(id);remaining.push({...t,id,archived:true,name:t.name+' (ancien modèle)'});
+      }
+    }
+    db.templates=[...structuredClone(SEED_TEMPLATES),...remaining];
+    if(db.profile&&(!db.profile.aim||db.profile.aim==='Progresser en force et en endurance'))db.profile.aim='Perte de gras et gain musculaire';
+    for(const group of RECOMP_VARIANTS)for(const name of group)if(!db.exerciseLib.includes(name))db.exerciseLib.push(name);
+  }
   const existing=new Set(db.templates.map(t=>t.id));
   db.templates.forEach(t=>{if(LEGACY_TEMPLATE_IDS.includes(t.id))t.archived=true;});
   db.templates=[...structuredClone(SEED_TEMPLATES).filter(t=>!existing.has(t.id)),...db.templates];
@@ -2358,7 +2422,7 @@ function epley(w,r){return r>0&&w>0?Math.round(w*(1+r/30)):0;}
 function bestSet(sets){let b=null;for(const s of sets){if(!s.weight||!s.reps)continue;
   const e=epley(s.weight,s.reps);if(!b||e>b.e)b={...s,e};}return b;}
 function exMaxWeight(sets){let m=0;for(const s of sets){if(s.weight>m&&s.reps>0)m=s.weight;}return m;}
-function exerciseMeta(name){return [...SEED_TEMPLATES,...OCTOBER].flatMap(t=>t.exercises).find(x=>x.name===name)||{};}
+function exerciseMeta(name){return [...SEED_TEMPLATES,...(recomp?recompProgramV1():[]),...OCTOBER].flatMap(t=>t.exercises).find(x=>x.name===name)||(recomp&&recompAlternatives(name).length?recompVariantMeta(name):{});}
 function entryUnit(e){return e.unit||e.target?.unit||exerciseMeta(e.name).unit||'reps';}
 function isBodyweight(e){return e.bodyweight??exerciseMeta(e.name).bodyweight??false;}
 function unitLabel(unit){return unit==='seconds'?'s':unit==='minutes'?'min':'reps';}
@@ -2368,7 +2432,7 @@ function templateSummary(t){
   const volume=t.exercises.length&&t.exercises.every(x=>x.targetSets)?`${count} séries`:`${t.exercises.length} exercices`;
   return [t.optional?'Facultatif':'',t.kind==='circuit'?`${t.rounds||3} tours + escalier / gainage`:volume,t.duration].filter(Boolean).join(' · ');
 }
-function exVolume(sets,unit='reps'){return unit==='reps'?sets.reduce((a,s)=>a+((s.weight||0)*(s.reps||0)),0):0;}
+function exVolume(sets,unit='reps',name=''){return unit==='reps'&&!isAssisted({name})?sets.reduce((a,s)=>a+((s.weight||0)*(s.reps||0)),0):0;}
 
 /* historique d'un exercice (par nom) trié par date asc */
 function exerciseHistory(name){
@@ -2394,7 +2458,7 @@ function allExerciseNames(){
 function prBefore(name,beforeISO){
   let best=0;
   for(const h of exerciseHistory(name)){
-    if(h.date>=beforeISO||h.unit!=='reps'||h.bodyweight)continue;
+    if(h.date>=beforeISO||h.unit!=='reps'||h.bodyweight||isAssisted({name}))continue;
     for(const s of h.sets)best=Math.max(best,epley(s.weight,s.reps));
   }
   return best;
@@ -2477,7 +2541,7 @@ function validateSet(){
  const {session:s,focus:i,slot:j,input}=state,e=s.entries[i],timed=entryUnit(e)!=='reps';
  const done=e.sets[j].reps>0;
  if(!Number.isFinite(input.reps)||input.reps<=0||(!timed&&!Number.isInteger(input.reps)))return toast('Vérifie les répétitions ou la durée');
- if(!timed&&!isBodyweight(e)&&!(input.weight>0))return toast('Indique la charge utilisée');
+ if(!timed&&!isBodyweight(e)&&!(isAssisted(e)?input.weight!=null&&input.weight>=0:input.weight>0))return toast('Indique la charge utilisée');
  if(input.weight<0||!Number.isFinite(input.weight??0))return toast('Vérifie la charge');
  e.sets[j]={validatedAt:e.sets[j].validatedAt||Date.now(),weight:timed?null:input.weight??0,reps:input.reps};
  if(e.auto?.draft)delete e.auto.draft[j];
@@ -2520,7 +2584,7 @@ function reviewWorkout(){
 }
 function setText(e,v){
  const unit=entryUnit(e);
- return unit==='reps'?`${isBodyweight(e)?v.weight?'+'+kg(v.weight):'PDC':kg(v.weight??0)} × ${v.reps}`:`${v.reps} ${unitLabel(unit)}`
+ return unit==='reps'?`${isAssisted(e)?kg(v.weight??0)+' assistance':isBodyweight(e)?v.weight?'+'+kg(v.weight):'PDC':kg(v.weight??0)} × ${v.reps}`:`${v.reps} ${unitLabel(unit)}`
 }
 function isSuggested(key){
  const {session,focus,slot,input}=state,e=session.entries[focus],p=e.auto;
@@ -2555,6 +2619,7 @@ function guided(s){
    <div class="row jump"><button aria-label="Précédent" ${i===0?'disabled':''} onclick="switchMove(${i-1})">${icon('back')}</button>
    <button aria-label="Suivant" ${i===s.entries.length-1?'disabled':''} onclick="switchMove(${i+1})">${icon('arrow')}</button></div></div>
    <div class="moveTitle">${movementIcon(e.name,true)}<h2>${esc(movementTitle(e))}</h2></div>
+   ${!s.saved&&recompAlternatives(e.name).length&&!e.sets.some(v=>v.reps>0)?`<button class="link" onclick="chooseRecompMove()">${unit==='minutes'?'Choisir le cardio':'Changer de variante'} ${icon('more',14)}</button>`:''}
    <div class="guide">${esc([e.target?.reps?e.target.reps+' '+unitLabel(unit):'',e.auto?.weight!=null?(e.name==='Fentes bulgares'?'Par jambe':e.name==='Squat libre profond'?'Barre comprise':''):e.hint,e.target?.rest?'Repos '+e.target.rest:''].filter(Boolean).join(' · '))||'Saisie libre'}</div></div>
    <div class="inside">
    <div class="seriesbar">${e.sets.map((set,k)=>`<button class="${k===j?'selected':''} ${set.reps?'completed':''}" aria-label="Série ${k+1}" onclick="switchMove(${i},${k})">${set.reps?icon('check',16):''} ${k+1}</button>`).join('')}
@@ -2562,7 +2627,7 @@ function guided(s){
    <div class="row between"><b>Série ${j+1} sur ${e.sets.length}</b>${e.sets.length>1?'<button class="link" onclick="removeCurrent()">Retirer</button>':''}</div>
    ${previous?`<small class="lastSet">Dernière fois · ${fmtShort(previous.date)} · ${setText(e,previous.sets[j]||previous.sets.at(-1))}</small>`:''}
    ${dailyPick(e,j)}
-   ${unit==='reps'?adjuster('weight',byHand(e.name)?'Charge en kg par main':bw?'Lest en kg · 0 = poids du corps':'Charge en kg',step):''}
+   ${unit==='reps'?adjuster('weight',isAssisted(e)?'Assistance en kg':byHand(e.name)?'Charge en kg par main':bw?'Lest en kg · 0 = poids du corps':'Charge en kg',step):''}
    ${adjuster('reps',unit==='reps'?'Répétitions':'Durée en '+unitLabel(unit),1)}
    ${db.recQuestions===false?'':recRir(e,j,s)}
    <button class="btn confirmSet" onclick="validateSet()">${icon('check',23)} ${done?'Corriger la série':'Valider la série'}</button>
@@ -2611,7 +2676,7 @@ function repBounds(text){
 }
 function lastWork(x){
  for(const s of latestSessions()){
-  if(!cycleIds.includes(s.templateId)||s.date>todayISO())continue;
+  if(!cycleIds.includes(s.templateId)||s.templateId==='rc-bonus'||s.date>todayISO())continue;
   const e=s.entries.find(e=>e.name===x.name&&entryUnit(e)==='reps'&&isBodyweight(e)===isBodyweight(x)&&e.sets.some(v=>v.reps>0));
   if(e)return {...e,date:s.date};
  }
@@ -2662,7 +2727,7 @@ function dayReadiness(x,context){
 }
 function proposal(x,t,context=recRecovery(db)){
  const range=repBounds(x.targetReps);
- if(!onPlan(t)||!('load' in x)||entryUnit(x)!=='reps'||!x.targetSets||!range)return null;
+ if(!onPlan(t)||isAssisted(x)||!('load' in x)||entryUnit(x)!=='reps'||!x.targetSets||!range)return null;
  const prev=lastWork(x),p=recommend(x,prev),{level,reason}=dayReadiness(x,context);
  const completed=prev?.sets.filter(v=>v.reps>0)||[];
  const low=()=>Array(x.targetSets).fill(range.low);
@@ -2684,7 +2749,7 @@ function proposal(x,t,context=recRecovery(db)){
 }
 function plannedEntry(x,t,context){
  const auto=proposal(x,t,context);
- const weight=auto?auto.weight:entryUnit(x)!=='reps'?null:lastWeight(x.name)??(x.bodyweight?0:null);
+ const weight=auto?auto.weight:entryUnit(x)!=='reps'||t?.id==='rc-bonus'?null:lastWeight(x.name)??(x.bodyweight?0:null);
  return {name:x.name,label:x.label,hint:x.hint,unit:x.unit||'reps',bodyweight:!!x.bodyweight,auto,
   target:x.targetSets?{sets:x.targetSets,reps:x.targetReps,rest:x.rest,unit:x.unit||'reps'}:null,
   sets:Array.from({length:x.targetSets||1},()=>({weight,reps:null}))};
@@ -2716,7 +2781,7 @@ function refreshAdvice(only){
  if(!onPlan(t))return;
  for(const e of s.entries){
   if(!e.auto||(only&&only!==e)||e.auto.edited||e.sets.some(v=>v.reps))continue;
-  const x=t.exercises.find(x=>x.name===e.name);
+  const x=t.exercises.find(x=>x.name===e.name)||(recomp&&recompAlternatives(e.name).length?{...recompVariantMeta(e.name),name:e.name}:null);
   const updated=x&&proposal({...x,targetSets:e.target.sets,targetReps:e.target.reps},t,s);
   if(!updated)continue;
   e.auto=updated;e.sets.forEach(v=>v.weight=updated.weight);
@@ -2744,6 +2809,37 @@ function toggleHold(i,button){
  button.textContent=holdLabel(e,p);button.setAttribute('aria-pressed',String(e.hold));
 }
 
+function chooseRecompMove(){
+ const e=state.session?.entries[state.focus];
+ if(!e||state.session.saved||e.sets.some(v=>v.reps>0))return;
+ const choices=recompAlternatives(e.name);
+ if(!choices.length)return;
+ openSheet(`<h2>${entryUnit(e)==='minutes'?'Choisir le cardio':'Variante du mouvement'}</h2><p class="desc">La durée ou le nombre de séries reste identique. Chaque variante conserve son propre historique.</p>
+ <div class="chips">${choices.map((name,i)=>`<button class="chip ${e.name===name?'on':''}" onclick="applyRecompMove(${i})">${esc(movementTitle({name}))}</button>`).join('')}</div>`);
+}
+function applyRecompMove(index){
+ const s=state.session,e=s?.entries[state.focus];
+ if(!e||s.saved||e.sets.some(v=>v.reps>0))return;
+ const name=recompAlternatives(e.name)[index];if(!name)return;
+ if(name===e.name){closeSheet();return}
+ const t=db.templates.find(t=>t.id===s.templateId);
+ const meta=recompVariantMeta(name),range=e.target?.reps;
+ const x={...meta,name,targetSets:e.sets.length,targetReps:range,rest:e.target?.rest};
+ if(t?.id==='rc-bonus')delete x.load;
+ const report=recRecovery(db,s.startedAt);
+ s.entries[state.focus]=plannedEntry(x,t,report);
+ // Les anciennes réponses et le pronostic initial restent utilisables.
+ if(s.recovery){
+  const next=recPlan(s,db,report);
+  if(next){
+    const old=s.recovery;
+    next.answers=Object.fromEntries(Object.entries(old.answers||{}).filter(([id])=>next.groups.includes(id)));
+    if(db.recQuestions===false){next.ask=[];next.rir=[]}
+    s.recovery=next;
+  }
+ }
+ closeSheet();choose(state.focus);refreshAdvice();remember();reRenderSession();
+}
 function startSession(templateId){
   if(state.session){go('seance');toast('Termine ou ferme la séance en cours');return;}
   const t=stage(templateId?db.templates.find(x=>x.id===templateId):null);
@@ -2767,7 +2863,7 @@ function startSession(templateId){
   if(db.recQuestions!==false)recSurvey()
 }
 function lastWeight(name){const h=exerciseHistory(name);if(!h.length)return null;
-  const last=h[h.length-1];return exMaxWeight(last.sets)||null;}
+  const last=h[h.length-1];return isAssisted({name})?last.sets.at(-1)?.weight??null:exMaxWeight(last.sets)||null;}
 
 function openSession(id){const s=db.sessions.find(x=>x.id===id);if(!s)return;
   state.session=structuredClone(s);state.session.saved=true;state.session.dirty=false;render();window.scrollTo(0,0);}
@@ -2788,14 +2884,14 @@ function seanceLogHTML(s){
       <div class="setrow">
         <div class="idx">${si+1}</div>
         ${timed?'<span class="muted" style="text-align:center">—</span>':`<input class="mini" type="number" min="0" step="any" inputmode="decimal" placeholder="${bodyweight?'0':'—'}" value="${st.weight??''}"
-               aria-label="${bodyweight?'Lest':'Poids'} en kg, série ${si+1}"
+               aria-label="${isAssisted(e)?'Assistance':bodyweight?'Lest':'Poids'} en kg, série ${si+1}"
                oninput="setField(${ei},${si},'weight',this.value)">`}
         <input class="mini" type="number" min="0" step="${timed?'any':'1'}" inputmode="${timed?'decimal':'numeric'}" placeholder="—" value="${st.reps??''}"
                aria-label="${timed?'Durée en '+unitLabel(unit):'Répétitions'}, série ${si+1}"
                oninput="setField(${ei},${si},'reps',this.value)">
         <button class="x" onclick="rmSet(${ei},${si})">×</button>
       </div>`).join('');
-    const best=timed||bodyweight?null:bestSet(e.sets.filter(x=>x.weight>0&&x.reps>0));
+    const best=timed||bodyweight||isAssisted(e)?null:bestSet(e.sets.filter(x=>x.weight>0&&x.reps>0));
     const tgt=e.target;
     const time=tgt?.rest?.match(/^(\d+)(?:–(\d+))?\s*(min|s)/);
     const seconds=time?Number(time[2]||time[1])*(time[3]==='min'?60:1):0;
@@ -2811,7 +2907,7 @@ function seanceLogHTML(s){
           ${isPR?'<span class="prflag">RECORD</span>':''}
           <button class="delx" aria-label="Retirer cet exercice" onclick="rmExercise(${ei})">⋯</button></div>
       </div>
-      <div class="setlabels"><span>Série</span><span>${timed?'':bodyweight?'Lest (kg)':'Poids (kg)'}</span><span>${timed?'Durée ('+unitLabel(unit)+')':'Reps'}</span><span></span></div>
+      <div class="setlabels"><span>Série</span><span>${timed?'':isAssisted(e)?'Assistance (kg)':bodyweight?'Lest (kg)':'Poids (kg)'}</span><span>${timed?'Durée ('+unitLabel(unit)+')':'Reps'}</span><span></span></div>
       <div class="sets">${setsHtml}
         <button class="addset" onclick="addSet(${ei})">+ Ajouter une série</button></div>
       ${seconds?`<button class="chip" onclick="startTimer(${seconds})">${icon('timer',16)} Repos · ${seconds} s</button>`:''}
@@ -2854,7 +2950,7 @@ function saveSession(){
   s.entries.forEach(e=>{if(!db.exerciseLib.includes(e.name))db.exerciseLib.push(e.name);});
   // détection PR globale pour le toast
   let prHit=false;
-  s.entries.forEach(e=>{if(entryUnit(e)!=='reps'||isBodyweight(e))return;
+  s.entries.forEach(e=>{if(entryUnit(e)!=='reps'||isBodyweight(e)||isAssisted(e))return;
     const b=bestSet(e.sets);const before=prBefore(e.name,s.date);
     if(b&&before>0&&b.e>before)prHit=true;});
   const idx=db.sessions.findIndex(x=>x.id===s.id);
@@ -3003,7 +3099,7 @@ function weekSample(start,end){
  const nights=recNights(db.garmin,db.garmin?.health).filter(n=>dayIndex(n.day)>=start&&dayIndex(n.day)<=end&&n.sleep>0)
  const sleep=nights.length?nights.reduce((n,x)=>n+x.sleep,0)/nights.length:null
  const entries=log.flatMap(s=>s.entries)
- const volume=entries.reduce((v,e)=>v+exVolume(e.sets,entryUnit(e)),0)
+ const volume=entries.reduce((v,e)=>v+exVolume(e.sets,entryUnit(e),e.name),0)
  const cardio=entries.filter(e=>entryUnit(e)==='minutes').reduce((n,e)=>n+e.sets.reduce((sum,v)=>sum+(v.reps||0),0),0)
  return {log,volume,cardio,body,sleep,nights:nights.length}
 }
@@ -3192,7 +3288,7 @@ function renderStats(){
   if(!state.statsEx||!names.includes(state.statsEx))state.statsEx=names[0];
 
   // résumé global
-  const totalVol=db.sessions.reduce((a,s)=>a+s.entries.reduce((b,e)=>b+exVolume(e.sets,entryUnit(e)),0),0);
+  const totalVol=db.sessions.reduce((a,s)=>a+s.entries.reduce((b,e)=>b+exVolume(e.sets,entryUnit(e),e.name),0),0);
   const totalSets=db.sessions.reduce((a,s)=>a+s.entries.reduce((b,e)=>b+e.sets.filter(x=>x.reps>0).length,0),0);
   html+=`<div class="tiles" style="margin-bottom:18px">
     <div class="tile"><div class="k">Volume total</div><div class="v">${(totalVol/1000).toFixed(1)}<span class="u"> t</span></div></div>
@@ -3206,7 +3302,8 @@ function renderStats(){
   const hist=exerciseHistory(state.statsEx);
   const timed=hist[hist.length-1].unit!=='reps';
   const bodyweight=hist[hist.length-1].bodyweight||hist.every(h=>h.sets.every(x=>!(x.weight>0)));
-  const metrics=timed?[['duration','Durée totale']]:bodyweight?[['reps','Répétitions'],['weight','Lest max']]:[['1rm','1RM estimé'],['weight','Charge max'],['volume','Volume'],['reps','Répétitions']];
+  const assisted=isAssisted({name:state.statsEx});
+  const metrics=timed?[['duration','Durée totale']]:assisted?[['reps','Répétitions'],['assistance','Assistance min']]:bodyweight?[['reps','Répétitions'],['weight','Lest max']]:[['1rm','1RM estimé'],['weight','Charge max'],['volume','Volume'],['reps','Répétitions']];
   if(!metrics.some(m=>m[0]===state.statsMetric))state.statsMetric=metrics[0][0];
   html+=`<div class="seg" style="margin-top:14px">${metrics.map(m=>
     `<button class="${state.statsMetric===m[0]?'on':''}" onclick="state.statsMetric='${m[0]}';renderStats()">${m[1]}</button>`).join('')}</div>`;
@@ -3215,6 +3312,7 @@ function renderStats(){
     let v;
     if(state.statsMetric==='1rm')v=Math.max(...h.sets.map(s=>epley(s.weight,s.reps)));
     else if(state.statsMetric==='weight')v=exMaxWeight(h.sets);
+    else if(state.statsMetric==='assistance')v=Math.min(...h.sets.map(s=>s.weight??0));
     else if(state.statsMetric==='volume')v=exVolume(h.sets,h.unit);
     else v=h.sets.reduce((n,s)=>n+s.reps,0);
     return {date:h.date,v};
@@ -3227,13 +3325,13 @@ function renderStats(){
         <div class="num" style="font-size:30px;font-weight:800;letter-spacing:-1px">${human(cur)}<span class="u faint" style="font-size:14px"> ${unit}</span></div></div>
       <div style="text-align:right">
         <div class="muted small">Depuis le départ</div>
-        <div class="num ${delta>=0?'up':'down'}" style="font-size:16px;font-weight:700">${delta>=0?'+':''}${human(delta)} ${unit} ${first?`(${pct>=0?'+':''}${pct}%)`:''}</div></div>
-    </div><div class="record">${icon('stats',16)} Record · ${human(Math.max(...series.map(p=>p.v)))} ${unit}</div>${chartSVG(series)}</div>`;
+        <div class="num ${(state.statsMetric==='assistance'?delta<=0:delta>=0)?'up':'down'}" style="font-size:16px;font-weight:700">${delta>=0?'+':''}${human(delta)} ${unit} ${first?`(${pct>=0?'+':''}${pct}%)`:''}</div></div>
+    </div><div class="record">${icon('stats',16)} ${state.statsMetric==='assistance'?'Assistance minimale':'Record'} · ${human((state.statsMetric==='assistance'?Math.min:Math.max)(...series.map(p=>p.v)))} ${unit}</div>${chartSVG(series)}</div>`;
   html+=`<div class="eyebrow">Dernières séances</div>`;
   html+=hist.slice(-6).reverse().map(h=>{
-    const b=h.unit==='reps'&&!h.bodyweight?bestSet(h.sets):null;
+    const b=h.unit==='reps'&&!h.bodyweight&&!assisted?bestSet(h.sets):null;
     const qty=h.sets.reduce((n,x)=>n+x.reps,0);
-    const label=h.unit!=='reps'?`${qty} ${unitLabel(h.unit)}`:b?`${b.weight} kg × ${b.reps}`:`${qty} répétitions`;
+    const label=h.unit!=='reps'?`${qty} ${unitLabel(h.unit)}`:b?`${b.weight} kg × ${b.reps}`:assisted?`${qty} répétitions · ${Math.min(...h.sets.map(v=>v.weight??0))} kg assistance min`:`${qty} répétitions`;
     return `<div class="litem"><div><div class="t num">${label}</div>
       <div class="s">${fmtDate(h.date)} · ${h.sets.length} série${h.sets.length>1?'s':''}${b?' · 1RM≈'+b.e+'kg':''}</div></div></div>`;
   }).join('');
@@ -4011,7 +4109,9 @@ const recNames={pec:'Pectoraux',back:'Dos',front:'Épaules · avant',side:'Épau
 const recRules=[
  [/leg curl|ischio curl/,{ham:1}],
  [/leg extension/,{quad:1}],
- [/hip thrust|pont fessier/,{glute:1,ham:.25}],
+ [/hip thrust|pont fessier|presse a fessiers/,{glute:1,ham:.25}],
+ [/abducteurs?/,{glute:1}],
+ [/adducteurs?/,{quad:.25,glute:.25}],
  [/rdl|roumain|romanian deadlift/,{ham:1,glute:.75}],
  [/souleve de terre|deadlift/,{glute:1,ham:.75,quad:.5,back:.25}],
  [/bulgare|fente/,{quad:1,glute:.75}],
@@ -4069,7 +4169,7 @@ function recRecovery(data,now=Date.now()){
    const effortFactor=rir==null?factor:[1.45,1.10,1,.58][rir]
    const key=JSON.stringify([s.templateId||null,recKey(e.name),unit,isBodyweight(e)])
    const prior=history.get(key)||[]
-   const weighted=unit==='reps'&&!isBodyweight(e)&&sets.every(v=>v.weight>0)
+   const weighted=unit==='reps'&&!isBodyweight(e)&&!isAssisted(e)&&sets.every(v=>v.weight>0)
    const work=recMedian(sets.map(v=>weighted?v.weight*v.reps:v.reps))
    const ratio=prior.length>=3?recBound(1+.25*(work/recMedian(prior.map(p=>p.work))-1),.9,1.1):1
    const ref=recMedian(prior.map(p=>p.max).filter(Boolean))
@@ -4230,7 +4330,7 @@ function formCardio(a,pulse,previous){
 // Une série comparable par exercice. Le dernier RIR connu ne vaut que pour la dernière série.
 function formPerformance(e,sets){
  const last=sets.at(-1)
- if(entryUnit(e)!=='reps'||isBodyweight(e)||!last?.weight||last.reps>15||last.rir===3)return null
+ if(entryUnit(e)!=='reps'||isBodyweight(e)||isAssisted(e)||!last?.weight||last.reps>15||last.rir===3)return null
  const reserve=recGrade(last.rir)?last.rir:null
  return {strength:last.weight*(1+(last.reps+(reserve??0))/30),known:reserve!=null}
 }
@@ -4338,7 +4438,7 @@ function formEstimate(data,sessions,context,now){
 const recLabels=['Frais','Fatigue légère','Courbatures','Très fatigué']
 const recPhases=['Apprentissage','Calibration','Autonomie']
 const recAnchors=recomp
- ?/^(developpe assis machine|rowing assis a la poulie|presse a cuisses|souleve roumain halteres)$/
+ ?/^(developpe assis machine|developpe couche barre|rowing assis a la poulie|presse a cuisses|squat barre|souleve roumain halteres|rdl \(souleve roumain\))$/
  :/^(developpe couche barre|developpe incline halteres|tractions|squat libre profond|rdl \(souleve roumain\))$/
 const recLevel=n=>n>=82?0:n>=60?1:n>=40?2:3
 const recGrade=n=>Number.isInteger(n)&&n>=0&&n<=3
@@ -4402,7 +4502,7 @@ function recPlan(s,data=db,report=recRecovery(data,s.startedAt)){
  }
  for(const e of strengthEntries){
   const prev=recent.filter(t=>t.templateId===s.templateId).flatMap(t=>t.entries.filter(v=>v.name===e.name&&v.sets.some(x=>x.reps>0))).slice(0,2)
-  const strength=v=>Math.max(0,...v.sets.filter(x=>x.reps>0).map(x=>(x.weight||0)*(1+x.reps/30)))
+  const strength=v=>isAssisted(v)?0:Math.max(0,...v.sets.filter(x=>x.reps>0).map(x=>(x.weight||0)*(1+x.reps/30)))
   const total=v=>v.sets.filter(x=>x.reps>0).length
   const lastWeight=prev.length?Math.max(0,...prev[0].sets.map(x=>x.weight||0)):0
   if(!prev.length||total(prev[0])<e.sets.length||(lastWeight&&e.auto?.weight>1.1*lastWeight)||prev.length>1&&

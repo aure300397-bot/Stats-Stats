@@ -573,14 +573,14 @@ test('deux téléphones : le programme complémentaire ne remplace jamais un jou
  assert.equal(b.run('localStorage.getItem("statsstats.db.v1")'),null);
  assert.equal(b.run('db.start===todayISO()'),true);
  assert.ok(b.run('validBackup(db)'));
- assert.deepEqual(b.value('db.templates.map(t=>t.name)'),['Haut','Bas','Complet','Cardio']);
+ assert.deepEqual(b.value('db.templates.map(t=>t.name)'),['Bas','Haut','Full body','Full body léger','Cardio']);
  assert.ok(!b.run('validBackup('+JSON.stringify(a.stored())+')'));
  assert.ok(!a.run('validBackup('+JSON.stringify(b.value("db"))+')'));
  assert.notEqual(a.run('draftKey'),b.run('draftKey'));
  assert.notEqual(a.run('SCALE_PREFS'),b.run('SCALE_PREFS'));
  const again=boot(null,{saved:b.dump()});
  assert.equal(again.run('recomp'),true);
- assert.equal(again.run('db.templates.length'),4);
+ assert.equal(again.run('db.templates.length'),5);
 });
 test('recomposition : charges personnelles, effort chronométré et rotation indépendante du cardio',()=>{
  const a=boot(null,{hash:'#recomposition'});
@@ -589,12 +589,12 @@ test('recomposition : charges personnelles, effort chronométré et rotation ind
  a.run('validateSet()');
  assert.equal(a.run('doneCount(state.session)'),0);
  a.run('for(let i=0;i<3;i++){changeAmount("weight",12);changeAmount("reps",12);validateSet()}saveSession()');
- assert.equal(a.run('proposal(stage(db.templates[0]).exercises[0],db.templates[0]).weight'),12);
+ assert.equal(a.run('proposal(stage(db.templates.find(t=>t.id==="rc-upper")).exercises[0],db.templates.find(t=>t.id==="rc-upper")).weight'),12);
  const rested=boot(null,{saved:a.dump(),hash:'#recomposition'});
  recover(rested);
- assert.equal(rested.run('proposal(stage(db.templates[0]).exercises[0],db.templates[0]).weight'),14.5);
+ assert.equal(rested.run('proposal(stage(db.templates.find(t=>t.id==="rc-upper")).exercises[0],db.templates.find(t=>t.id==="rc-upper")).weight'),14.5);
  a.run('startSession("rc-cardio");for(let i=0;i<3;i++)validateSet();closeSheet();saveSession()');
- assert.match(a.element('v-seance').innerHTML,/<h1>Bas<\/h1>/);
+ assert.match(a.element('v-seance').innerHTML,/<h1>Full body<\/h1>/);
  assert.match(a.element('v-seance').innerHTML,/30 min/);
  assert.match(a.element('v-seance').innerHTML,/1 \/ 3/);
  assert.equal(a.run('db.sessions[1].entries.every(e=>e.sets.every(v=>v.weight==null))'),true);
@@ -882,7 +882,7 @@ test('Récupération • phases, contrôle espacé et absence de mélange entre 
  assert.equal(a.run('recPlan(sample,{sessions:observations,garmin:{health:{day:todayISO(),score:40}}}).ask.length'),1)
  assert.equal(a.run('recLearning(observations,now+17*recHour*24).checkDue'),true)
  const b=boot(null,{hash:'#recomposition'})
- b.run('startSession(db.templates[0].id);go("stats");settings()')
+ b.run('startSession("rc-upper");go("stats");settings()')
  assert.ok(b.run('state.session.recovery.ask.includes("pec")'))
  assert.match(b.element('v-stats').innerHTML,/recCard/)
  assert.match(b.element('sheet').innerHTML,/Questions de récupération/)
@@ -918,7 +918,7 @@ test('fiche remplie dans le mauvais programme : confirmation puis réouverture d
  const icon=boot(null,{saved:app.dump()});
  assert.equal(icon.run('recomp'),true);
  assert.equal(icon.run('db.sessions.length'),0);
- assert.deepEqual(icon.value('db.templates.map(t=>t.name)'),['Haut','Bas','Complet','Cardio']);
+ assert.deepEqual(icon.value('db.templates.map(t=>t.name)'),['Bas','Haut','Full body','Full body léger','Cardio']);
  assert.ok(icon.run('db.templates.every(t=>t.exercises.every(e=>!e.load))'));
  assert.deepEqual(icon.stored(),before);
  assert.equal(icon.run('validBackup({...db,templates:[{id:"mass-1",exercises:[]}]})'),false);
@@ -933,7 +933,7 @@ test('première installation sans lien : choix avant la création du journal',()
   a.run('chooseSpace("'+space+'")');
   const icon=boot(null,{saved:a.dump()});
   assert.equal(icon.run('activeSpace'),space);
-  assert.equal(icon.run('db.templates.length'),4);
+  assert.equal(icon.run('db.templates.length'),space==='recomp'?5:4);
  }
 });
 test('réglages et retours Withings conservent les deux espaces',()=>{
@@ -976,7 +976,7 @@ test('fiche sans activité : reprise explicite sur le deuxième profil uniquemen
  assert.equal(icon.stored().body.heightCm,null);
  icon.run("go('stats')"); assert.match(icon.element('v-stats').innerHTML,/Essai<\/b>/);
  icon.run('go("prog")');
- assert.match(icon.element('v-prog').innerHTML,/Complet/);
+ assert.match(icon.element('v-prog').innerHTML,/Full body/);
  assert.doesNotMatch(icon.element('v-prog').innerHTML,/Haut A|Bas B/);
  assert.equal(boot({...historical,profile:{name:'Déjà actif'}}).run('transferable()'),false);
 });
@@ -1062,7 +1062,7 @@ test('Réglages v18 • Garmin au premier plan sur les deux profils, avant et ap
   const a=boot(null,{saved:[['statsstats.space.v1',id]],search:'?vue=connexions&v=16',hostname:'example.test'});
   const panel=a.element('sheet');
   assert.ok(panel.classList.contains('show'));
-  assert.match(panel.innerHTML,/v2\.4 · Studio/);
+  assert.match(panel.innerHTML,/v2\.5 · Studio/);
   assert.match(panel.innerHTML,/Connecter Garmin/);
   assert.match(panel.innerHTML,/Connecter Withings/);
   assert.ok(panel.innerHTML.indexOf('Connecter Garmin')<panel.innerHTML.indexOf('Modifier les prénoms'));
@@ -1095,6 +1095,7 @@ test('Recomposition • exercices reconnus, gainage, ressenti et répétitions e
  assert.equal(b.run('recRecovery(db).rows.pec.score'),89);
  b.run('startSession("rc-lower")');
  assert.match(b.element('sheet').innerHTML,/Quadriceps/);
+ b.run('closeSessionView();startSession("rc-full")');
  assert.match(b.element('sheet').innerHTML,/Abdos/);
  const c=boot(null,{hash:'#recomposition'});
  c.run('startSession("rc-cardio");for(let i=0;i<3;i++)validateSet();closeSheet();saveSession()');
@@ -1901,4 +1902,98 @@ test('2.4 • les chiffres saisis restent disponibles après un détour par une 
  a.run('validateSet();saveSession()')
  assert.equal(a.run('db.sessions.at(-1).entries[0].auto'),undefined)
  assert.equal(a.run('db.sessions.at(-1).entries[0].sets[0].reps'),7)
+})
+
+test('2.5 • programme complet du deuxième profil, trois séances obligatoires et deux options',()=>{
+ const a=boot(null,{hash:'#recomposition'})
+ a.run('db.manualWeek=5')
+ const expected=[
+ ['rc-lower',[3,3,3,3,3,2,2,2,1]],
+ ['rc-upper',[3,3,3,3,2,2,1]],
+ ['rc-full',[3,3,3,3,3,1]],
+ ['rc-bonus',[2,2,2,2,2]]
+ ]
+ assert.deepEqual(a.value('db.templates.filter(onPlan).map(t=>[t.id,stage(t).exercises.map(x=>x.targetSets)])'),expected)
+ assert.deepEqual(a.value('db.templates.filter(t=>onPlan(t)&&!t.optional).map(t=>t.id)'),['rc-lower','rc-upper','rc-full'])
+ assert.equal(a.run('db.templates.find(t=>t.id==="rc-cardio").optional'),true)
+ assert.deepEqual(a.value('db.templates.slice(0,3).map(t=>t.exercises.at(-1).targetReps)'),['10–15','10–15','20–25'])
+ assert.match(a.element('v-seance').innerHTML,/Full body léger/)
+ assert.match(a.element('v-seance').innerHTML,/Cardio/)
+ assert.equal(a.run('db.templates.find(t=>t.id==="rc-bonus").exercises.every(x=>!("load" in x))'),true)
+})
+test('2.5 • migration non destructive, idempotente et propre au profil de recomposition',()=>{
+ const a=boot(null,{hash:'#recomposition'})
+ a.run(`db.templates=recompProgramV1();db.programVersions=['recomp-11-v1'];db.templates[0].exercises[0].targetSets=5;
+ db.templates.push({id:'personnel',name:'Séance personnelle',exercises:[{name:'Curl haltères',targetSets:4}]});
+ db.profile={name:'Profil test',aim:'Progresser en force et en endurance'};
+ db.sessions=[{id:'ancien',date:todayISO(),templateId:'rc-upper',name:'Haut',entries:[{name:'Développé assis machine',sets:[{weight:25,reps:9}]}]}];
+ db.body.entries=[{date:todayISO(),weight:60}];db.exerciseLib=['Mouvement personnel'];db.manualWeek=7;save()`)
+ const old=a.value('db')
+ const b=boot(null,{saved:a.dump()})
+ assert.equal(b.run('db.programVersions.includes("recomp-11-v2")'),true)
+ assert.deepEqual(b.value('db.sessions'),old.sessions)
+ assert.deepEqual(b.value('db.body'),old.body)
+ assert.deepEqual(b.value('db.templates.find(t=>t.id==="personnel")'),old.templates.at(-1))
+ assert.equal(b.run('db.templates.find(t=>t.id==="rc-upper-ancien").exercises[0].targetSets'),5)
+ assert.equal(b.run('db.templates.find(t=>t.id==="rc-upper-ancien").archived'),true)
+ assert.equal(b.run('db.manualWeek'),7)
+ assert.equal(b.run('db.profile.aim'),'Perte de gras et gain musculaire')
+ assert.equal(b.run('db.exerciseLib.includes("Mouvement personnel")'),true)
+ assert.equal(b.run('validBackup(db)'),true)
+ const c=boot(null,{saved:b.dump()})
+ assert.deepEqual(c.value('db'),b.value('db'))
+ const mass=boot()
+ assert.equal(mass.run('db.programVersions.includes("recomp-11-v2")'),false)
+ assert.deepEqual(mass.value('db.templates.map(t=>t.id)'),['mass-1','mass-2','mass-3','mass-4'])
+})
+test('2.5 • choisir le cardio, mémoriser le vrai sport, sans créer de fausse charge',()=>{
+ const a=boot(null,{hash:'#recomposition'})
+ a.run('startSession("rc-full");closeSheet();switchMove(5);chooseRecompMove()')
+ for(const name of ['Marche inclinée','Escalier','Course sur tapis','Vélo','HIIT','Body Combat'])assert.ok(a.element('sheet').innerHTML.includes(name))
+ a.run('applyRecompMove(3)')
+ assert.equal(a.run('state.session.entries[5].name'),'Vélo')
+ assert.equal(a.run('state.input.reps'),20)
+ assert.equal(a.run('state.input.weight'),null)
+ a.run('changeAmount("reps",22);validateSet();switchMove(5);applyRecompMove(1);saveSession()')
+ assert.equal(a.run('db.sessions[0].entries[0].name'),'Vélo')
+ assert.equal(a.run('db.sessions[0].entries[0].sets[0].reps'),22)
+ assert.equal(a.run('db.sessions[0].entries[0].sets[0].weight'),null)
+ assert.equal(a.run('weekReport().done'),0)
+ assert.equal(a.run('weekReport().cur.cardio'),22)
+ assert.equal(a.run('validBackup(db)'),true)
+})
+test('2.5 • assistance : pas de hausse automatique, de tonnage ni de faux record',()=>{
+ const a=boot(null,{hash:'#recomposition'})
+ a.run('startSession("rc-upper");closeSheet();switchMove(1);chooseRecompMove();applyRecompMove(1)')
+ assert.equal(a.run('state.session.entries[1].name'),'Tractions assistées')
+ assert.equal(a.run('state.session.entries[1].auto'),null)
+ assert.match(a.element('v-seance').innerHTML,/Assistance en kg/)
+ a.run('changeAmount("weight",25);changeAmount("reps",10);validateSet();saveSession()')
+ assert.equal(a.run('weekReport().cur.volume'),0)
+ assert.equal(a.run('prBefore("Tractions assistées","2099-01-01")'),0)
+ assert.equal(a.run('formPerformance(db.sessions[0].entries[0],db.sessions[0].entries[0].sets)'),null)
+ a.run('go("stats");state.statsEx="Tractions assistées";renderStats()')
+ assert.match(a.element('v-stats').innerHTML,/Assistance min/)
+ assert.doesNotMatch(a.element('v-stats').innerHTML,/1RM estimé/)
+ assert.equal(a.run('validBackup(db)'),true)
+})
+test('2.5 • variante non assistée récupère uniquement son historique et reprend le brouillon',()=>{
+ const a=boot(null,{hash:'#recomposition'})
+ a.run('startSession("rc-upper");closeSheet();chooseRecompMove();applyRecompMove(1)')
+ assert.equal(a.run('state.session.entries[0].name'),'Développé assis machine')
+ a.run('changeAmount("weight",17);changeAmount("reps",10);validateSet()')
+ const b=boot(null,{saved:a.dump()})
+ assert.equal(b.run('state.session.entries[0].name'),'Développé assis machine')
+ assert.equal(b.run('state.session.entries[0].sets[0].weight'),17)
+ b.run('saveSession();startSession("rc-upper");closeSheet();applyRecompMove(1)')
+ assert.equal(b.run('state.input.weight'),17)
+})
+test('2.5 • rappel facultatif : charge à ajuster manuellement, sans perturber la proposition principale',()=>{
+ const a=boot(null,{hash:'#recomposition'})
+ a.run('db.manualWeek=5;startSession("rc-full");closeSheet();changeAmount("weight",40);changeAmount("reps",10);validateSet();saveSession();startSession("rc-bonus");closeSheet()')
+ assert.equal(a.run('state.input.weight'),null)
+ assert.equal(a.run('state.session.entries[0].auto'),null)
+ a.run('changeAmount("weight",25);changeAmount("reps",10);validateSet();saveSession();startSession("rc-full");closeSheet()')
+ assert.equal(a.run('state.input.weight'),40)
+ assert.equal(a.run('weekReport().done'),1)
 })

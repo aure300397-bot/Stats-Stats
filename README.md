@@ -2,6 +2,16 @@
 
 Application mobile autonome de musculation et nutrition. [Ouvrir la version GitHub Pages](https://aure300397-bot.github.io/Stats-Stats/).
 
+## v2.5 · Programme de recomposition
+
+Trois séances de musculation (Bas, Haut, Full body) avec respectivement 10–15, 10–15 et 20–25 minutes de cardio adaptable ; un Full body léger facultatif et une séance Cardio seule accessible en complément ou à la place de l'option. Objectif : développer les muscles et réduire la masse grasse, sans fixer de cible de poids. Le cycle de 11 semaines conserve ses paliers de volume.
+
+Dans Séance, touche **Choisir le cardio** ou **Changer de variante** avant de valider la première série du mouvement. Les choix sont enregistrés sous leur vrai nom, sans mélanger les historiques. Les tractions et dips assistés enregistrent l'assistance en kg ; la diminution de l'assistance peut refléter une progression. Aucune augmentation automatique ni 1RM/tonnage n'est proposé pour ces mouvements. Le rappel léger utilise des charges ajustées manuellement et ne sert pas de référence pour une hausse automatique lors du programme principal.
+
+La migration du deuxième profil conserve identifiants, séances passées, mesures, connexions, date et semaine du programme. Les modèles précédemment personnalisés sont archivés et les autres modèles personnels conservés. Le premier profil conserve son programme. Les abducteurs sont associés aux fessiers dans l'indice ; les adducteurs sont approximés comme travail indirect des quadriceps/fessiers car le modèle ne dispose pas d'une zone dédiée.
+
+Cache hors ligne `stats-stats-v2.5-recomposition`. Tests `node --test tests/*.cjs`.
+
 ## v2.4 · Charge et répétitions du jour
 
 Au lancement, les chiffres verts correspondent à la proposition de la série en cours. Les champs sont modifiables. Une valeur saisie différente retrouve la couleur du texte. Seule la validation d’une série l’ajoute au bilan. Une charge inconnue reste à saisir. Le cardio et les durées sont inchangés.
