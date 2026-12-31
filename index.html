@@ -2230,7 +2230,7 @@ function applyStudio(night,persist=true){
 }
 applyStudio(studioNight,false)
 function settings(){
- openSheet(`<h2>Réglages <small class="muted small">v2.6.3 · Studio</small></h2>
+ openSheet(`<h2>Réglages <small class="muted small">v2.6.4 · Studio</small></h2>
  <label class="recToggle nightToggle">Mode nuit<input type="checkbox" role="switch" ${studioNight?'checked':''} onchange="applyStudio(this.checked)"></label>
  ${profilePanel()}${cloudLink()}
  <div class="eyebrow">Connexions</div>
@@ -2248,7 +2248,7 @@ function deviceSettings(name){
  const garmin=name==='Garmin'
  const p=garmin?gPrefs():scalePrefs(),active=p.enabled===true
  const link=!active||['auth','profile'].includes(p.error)
- const action=link?(garmin?'manageGarmin()':'manageScale()'):`refreshDevice('${name}')`
+ const action=link?(garmin?'manageGarmin(true)':'manageScale(true)'):`refreshDevice('${name}')`
  const status=!active?(p.success?'En pause':'À connecter'):link?'À reconnecter':p.error?'À vérifier':'Auto · activé'
  const secondary=garmin?(db.garmin?.activities?.length?'<button class="link" onclick="gPairSheet()">Associer les séances</button>':''):
   '<button class="link" onclick="withingsHelp()">Importer un CSV</button>'
@@ -3985,10 +3985,11 @@ function pauseScale(){
  scaleUpdate({enabled:false,error:null});localStorage.removeItem(SCALE_PENDING);
  closeSheet();render();toast('Synchronisation suspendue')
 }
-function manageScale(){
+function manageScale(resume=false){
  if(state.session)return toast('Termine ta séance avant la connexion');
  if(navigator.onLine===false)return toast('Connexion Internet requise');
- closeSheet();window.location.assign(relayURL('/'))
+ const renew=resume&&['auth','profile'].includes(scalePrefs().error);
+ closeSheet();window.location.assign(relayURL(resume&&!renew?'/resume':'/')+(renew?'&reauth=1':''))
 }
 function scaleAllowed(p,now){
  const [day,hour]=scaleTime.format(new Date(now)).split(' ');
@@ -4002,7 +4003,7 @@ function scaleFree(){
 const scale64=data=>btoa(String.fromCharCode(...new Uint8Array(data)));
 const scaleBytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const scaleRSA={name:'RSA-OAEP',hash:'SHA-256'};
-async function pullScale(manual=false){
+async function pullScale(manual=false,retry=0){
  if(scaleBusy)return;
  const p=scalePrefs();
  if(!p.enabled||!manual&&!scaleAllowed(p,Date.now()))return;
@@ -4014,9 +4015,10 @@ async function pullScale(manual=false){
   const pub=scale64(await subtle.exportKey('spki',pair.publicKey));
   const key=scale64(await subtle.exportKey('pkcs8',pair.privateKey));
   if(!scaleFree()||!scalePrefs().enabled){scaleBusy=false;startupStep('device');return}
-  localStorage.setItem(SCALE_PENDING,JSON.stringify({key,until:Date.now()+300000,tab:state.tab}));
+  localStorage.setItem(SCALE_PENDING,JSON.stringify({key,until:Date.now()+300000,tab:state.tab,retry}));
   scaleUpdate({attempt:Date.now(),tried:Date.now(),error:null});
-  window.location.replace(relayURL('/',true)+'#pull='+pub)
+  // La clé publique éphémère seule est en secours dans la requête ; la clé privée reste locale.
+  window.location.replace(relayURL('/sync',true)+'&pub='+encodeURIComponent(pub)+'#pull='+pub)
  }catch{
   scaleBusy=false;startupStep('device');localStorage.removeItem(SCALE_PENDING);toast('Synchronisation impossible sur ce navigateur')
  }
@@ -4122,6 +4124,13 @@ async function initScale(){
   return syncDevices()
  }
  window.history.replaceState(null,'',loc.pathname+loc.search);
+ if(hash==='withings-interrupted'){
+  if(!pending||!scalePrefs().enabled)return;
+  localStorage.removeItem(SCALE_PENDING);scaleBusy=false;scaleUpdate({error:'unavailable',tried:Date.now()});
+  if(!state.session&&!hasPendingAppChanges())go(['seance','corps','stats','nutrition','prog','forme'].includes(pending.tab)?pending.tab:'corps');
+  if(pending.retry===0&&scaleFree())return pullScale(true,1)
+  startupStep('device');return toast('Withings · Synchronisation interrompue. Réessaie dans Réglages.')
+ }
  if(hash==='withings-data' || hash.startsWith('withings-data=')){
   if(!pending||!scalePrefs().enabled)return;
   localStorage.removeItem(SCALE_PENDING);
@@ -4226,10 +4235,11 @@ function applyGarmin(result){
  }catch{throw Error('storage')}
  return n
 }
-function manageGarmin(){
+function manageGarmin(resume=false){
  if(state.session)return toast('Ferme la séance avant la connexion')
  if(navigator.onLine===false)return toast('Connexion Internet requise')
- closeSheet();window.location.assign(relayURL('/garmin'))
+ const renew=resume&&['auth','profile'].includes(gPrefs().error);
+ closeSheet();window.location.assign(relayURL(resume&&!renew?'/garmin/resume':'/garmin')+(renew?'&reauth=1':''))
 }
 function gDue(p,now){
  if(!p.enabled||['auth','profile','storage'].includes(p.error))return false
@@ -4237,7 +4247,7 @@ function gDue(p,now){
  const wait=p.error==='limit'?3600000:recent?5*60000:3600000
  return !p.tried||now<p.tried||now-p.tried>=wait||(!p.error&&db.sessions.some(s=>s.endedAt>p.tried&&s.garminId===undefined))
 }
-async function pullGarmin(manual=false){
+async function pullGarmin(manual=false,retry=0){
  if(scaleBusy||!gPrefs().enabled||!manual&&!gDue(gPrefs(),Date.now()))return
  if(!scaleFree())return manual&&toast('Ferme la séance et vérifie ta connexion')
  startupStep('device','Connexion à Garmin…');scaleBusy = true
@@ -4247,11 +4257,11 @@ async function pullGarmin(manual=false){
   const pub=scale64(await c.exportKey('spki',pair.publicKey)),key=scale64(await c.exportKey('pkcs8',pair.privateKey))
   if(!scaleFree()||!gPrefs().enabled){scaleBusy=false;startupStep('device');return}
   const known=(db.garmin?.activities||[]).filter(a=>a.points.length).slice(0,20).map(a=>a.id)
-  localStorage.setItem(G_PENDING,JSON.stringify({key,until:Date.now()+300000,tab:state.tab}))
+  localStorage.setItem(G_PENDING,JSON.stringify({key,until:Date.now()+300000,tab:state.tab,retry}))
   gUpdate({tried:Date.now(),error:null})
   // Le fragment peut disparaître lors du passage par l’authentification du relais.
   // Seule la clé publique éphémère est aussi placée dans la requête ; les ID restent dans le fragment.
-  window.location.replace(relayURL('/garmin',true)+'&pub='+encodeURIComponent(pub)+'#pull='+[pub,...known].join(','))
+  window.location.replace(relayURL('/garmin/sync',true)+'&pub='+encodeURIComponent(pub)+'#pull='+[pub,...known].join(','))
  }catch{scaleBusy=false;startupStep('device');localStorage.removeItem(G_PENDING);toast('Synchronisation Garmin impossible')}
 }
 async function initGarmin(hash){
@@ -4264,8 +4274,9 @@ async function initGarmin(hash){
   // Retour d'une importation interrompue : ni déconnexion, ni nouvelle activation.
   let pending;try{pending=JSON.parse(localStorage.getItem(G_PENDING))}catch{}
   if(!pending||!gPrefs().enabled)return;
-  localStorage.removeItem(G_PENDING);gUpdate({error:'unavailable',tried:Date.now()});
+  localStorage.removeItem(G_PENDING);scaleBusy=false;gUpdate({error:'unavailable',tried:Date.now()});
   if(!state.session&&!hasPendingAppChanges())go(['seance','corps','stats','nutrition','prog','forme'].includes(pending.tab)?pending.tab:'stats');
+  if(pending.retry===0&&pending.until>Date.now()&&scaleFree())return pullGarmin(true,1)
   startupStep('device');return toast('Garmin · Synchronisation interrompue. Réessaie dans Réglages.')
  }
  if(hash==='garmin-back'){if(!state.session)go('stats');return}

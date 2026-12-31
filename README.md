@@ -2,6 +2,14 @@
 
 Application mobile autonome de musculation et nutrition. [Ouvrir la version GitHub Pages](https://aure300397-bot.github.io/Stats-Stats/).
 
+## v2.6.4 · Reconnexion sans activation intermédiaire
+
+Les boutons Connecter et Actualiser reviennent directement au journal après une autorisation existante ou nouvellement obtenue, sans repasser par « Activer dans Stats Stats ». La première activation sur l’appareil conserve sa confirmation. Un accès réellement révoqué doit toujours être renouvelé auprès du fournisseur. Le menu Gérer reste accessible pour renouveler, suspendre ou supprimer volontairement une connexion.
+
+Les routes de synchronisation sont distinctes des écrans de gestion. En cas de perte du fragment d’URL lors du passage par l’authentification du relais, Withings utilise, comme Garmin, la clé publique éphémère de secours. La clé privée et les identifiants d’activités restent hors de la requête. Si les informations de transfert sont toutes perdues, le journal retente une fois automatiquement. En cas de nouvel échec, il signale l’interruption sans désactiver la connexion. Les protections de profil et de liaison sont inchangées.
+
+Cache hors ligne `stats-stats-v2.6.4-connexions`.
+
 ## v2.6.3 · Connexions Studio et signal de repos
 
 À la fin naturelle d’un minuteur, un écran rouge « GO · Repos terminé » s'affiche pendant trois secondes, avec une double vibration si le navigateur la permet. Un toucher le ferme immédiatement. Passer, annuler ou prolonger le repos ne déclenche pas le signal. Dans le minuteur, l’activation facultative des notifications permet une notification système lorsque le navigateur continue le décompte en arrière-plan. Android peut suspendre l’application lorsqu’elle est fermée ou l'écran verrouillé : l'émission à l'heure exacte n'est pas garantie. L’échéance est revérifiée au retour.

@@ -510,7 +510,7 @@ test('Withings auto refuse un transfert invalide et ne sauvegarde aucune clé da
  const a=boot();
  a.run('window.location.replace=url=>window.hit=url;scaleUpdate({enabled:true});go("corps")');
  await a.run('pullScale(true)');
- assert.match(a.run('window.hit'),/^https:\/\/[^/]+\.chatgpt\.site\/\?profil=mass&theme=day&sync=1#pull=/);
+ assert.match(a.run('window.hit'),/^https:\/\/[^/]+\.chatgpt\.site\/sync\?profil=mass&theme=day&sync=1&pub=[^#]+#pull=/);
  assert.equal(JSON.stringify(a.stored()).includes(a.run('JSON.parse(localStorage.getItem(SCALE_PENDING)).key')),false);
  a.run('window.location.hash="#withings-data=invalid.data.packet";scaleBusy=false');
  await a.run('initScale()');
@@ -754,7 +754,7 @@ test('Réglages • les deux boutons ferment la fenêtre et lancent la bonne ré
   const action=a.element('sheet').innerHTML.match(new RegExp('onclick="([^"]+)" aria-label="Actualiser '+name+'"'))[1]
   await a.run(action)
   assert.equal(a.run('hasPendingAppChanges()'),false)
-  assert.match(a.run('window.hit'),name==='Garmin'?/\/garmin\?profil=mass&theme=day&sync=1&pub=[^#]+#pull=/:/\.site\/\?profil=mass&theme=day&sync=1#pull=/)
+  assert.match(a.run('window.hit'),name==='Garmin'?/\/garmin\/sync\?profil=mass&theme=day&sync=1&pub=[^#]+#pull=/:/\.site\/sync\?profil=mass&theme=day&sync=1&pub=[^#]+#pull=/)
   assert.equal(a.run('JSON.parse(localStorage.getItem('+(name==='Garmin'?'G_PENDING':'SCALE_PENDING')+')).tab'),'prog')
   const b=boot()
   b.run('window.location.replace=url=>window.hit=url;scaleUpdate({enabled:true});gUpdate({enabled:true});startSession("mass-1");settings()')
@@ -1064,7 +1064,7 @@ test('Réglages v18 • Garmin au premier plan sur les deux profils, avant et ap
   const a=boot(null,{saved:[['statsstats.space.v1',id]],search:'?vue=connexions&v=16',hostname:'example.test'});
   const panel=a.element('sheet');
   assert.ok(panel.classList.contains('show'));
-  assert.match(panel.innerHTML,/v2\.6\.3 · Studio/);
+  assert.match(panel.innerHTML,/v2\.6\.4 · Studio/);
   assert.match(panel.innerHTML,/Connecter Garmin/);
   assert.match(panel.innerHTML,/Connecter Withings/);
   assert.ok(panel.innerHTML.indexOf('Connecter Garmin')<panel.innerHTML.indexOf('Modifier les prénoms'));
@@ -2033,6 +2033,9 @@ test('2.5.1 • Garmin : clé publique de secours, données privées hors requê
  assert.equal(u.searchParams.get('pub'),u.hash.slice(6).split(',')[0]);
  assert.notEqual(u.searchParams.get('pub'),a.run('JSON.parse(localStorage.getItem(G_PENDING)).key'));
  const b=boot(null,{saved:a.dump()});
+ b.run('window.location.replace=u=>window.hit=u;window.location.hash="#garmin-interrupted-recomp"');await b.run('initScale()');
+ assert.equal(b.run('JSON.parse(localStorage.getItem(G_PENDING)).retry'),1);
+ assert.equal(new URL(b.run('window.hit')).pathname,'/garmin/sync');
  b.run('window.location.hash="#garmin-interrupted-recomp"');await b.run('initScale()');
  assert.equal(b.run('gPrefs().enabled'),true);assert.equal(b.run('gPrefs().binding'),'guest');
  assert.equal(b.run('gPrefs().error'),'unavailable');assert.equal(b.run('localStorage.getItem(G_PENDING)'),null);
@@ -2277,4 +2280,55 @@ test('2.6.3 · thème du relais transmis pour les deux profils et services',()=>
    }
   }
  }
+});
+
+test('2.6.4 · accès direct selon le motif, sans supprimer les réglages ni rediriger en séance',()=>{
+ for(const slot of ['mass','recomp']){
+  const a=boot(null,{saved:[['statsstats.space.v1',slot]]});
+  a.run('window.location.assign=u=>window.hit=u');
+  for(const [name,fn,path,prefs] of [['Withings','manageScale','/','scaleUpdate'],['Garmin','manageGarmin','/garmin','gUpdate']]){
+   a.run('settings()');
+   const action=a.element('sheet').innerHTML.match(new RegExp('onclick="([^"]+)" aria-label="Connecter '+name+'"'))[1];
+   assert.equal(action,fn+'(true)');
+   a.run(action);
+   assert.equal(new URL(a.run('window.hit')).pathname,path==='/'?'/resume':'/garmin/resume');
+   assert.equal(new URL(a.run('window.hit')).searchParams.get('profil'),slot);
+   a.run(fn+'()');assert.equal(new URL(a.run('window.hit')).pathname,path);
+   a.run(prefs+'({enabled:true,error:"auth"})');a.run(fn+'(true)');
+   assert.equal(new URL(a.run('window.hit')).pathname,path);
+   assert.equal(new URL(a.run('window.hit')).searchParams.get('reauth'),'1');
+   a.run(prefs+'({enabled:false,error:null})');
+  }
+  a.run('state.session={};window.hit=null;manageScale(true);manageGarmin(true)');
+  assert.equal(a.run('window.hit'),null);
+ }
+});
+test('2.6.4 · Withings : clé publique de secours, route dédiée, retour interrompu sans désactivation',async()=>{
+ for(const slot of ['mass','recomp']){
+  const a=boot(null,{saved:[['statsstats.space.v1',slot]]});
+  a.run('window.location.replace=u=>window.hit=u;scaleUpdate({enabled:true,binding:"wa"});go("prog")');
+  await a.run('pullScale(true)');
+  const u=new URL(a.run('window.hit'));assert.equal(u.pathname,'/sync');
+  assert.equal(u.searchParams.get('profil'),slot);assert.equal(u.searchParams.get('sync'),'1');
+  assert.equal(u.searchParams.get('pub'),u.hash.slice(6));assert.notEqual(u.searchParams.get('pub'),a.run('JSON.parse(localStorage.getItem(SCALE_PENDING)).key'));
+  const b=boot(null,{saved:a.dump()});
+  b.run('window.location.replace=u=>window.hit=u;window.location.hash="#withings-interrupted'+(slot==='recomp'?'-recomp':'')+'"');await b.run('initScale()');
+  assert.equal(b.run('JSON.parse(localStorage.getItem(SCALE_PENDING)).retry'),1);assert.equal(new URL(b.run('window.hit')).pathname,'/sync');
+  b.run('window.location.hash="#withings-interrupted'+(slot==='recomp'?'-recomp':'')+'"');await b.run('initScale()');
+  assert.equal(b.run('scalePrefs().enabled'),true);assert.equal(b.run('scalePrefs().binding'),'wa');
+  assert.equal(b.run('scalePrefs().error'),'unavailable');assert.equal(b.run('localStorage.getItem(SCALE_PENDING)'),null);assert.equal(b.run('state.tab'),'prog');
+  assert.equal(b.run('scaleAllowed(scalePrefs(),Date.now())'),false);
+ }
+});
+test('2.6.4 · la première activation demande toujours une confirmation, pas les suivantes',async()=>{
+ let asks=0;
+ const a=boot(null,{saved:[['statsstats.space.v1','mass']],confirm:()=>{asks++;return false}});
+ for(const kind of ['withings','garmin']){
+  a.run('window.location.hash="#'+kind+'-enable"');
+  await a.run('initScale()');
+ }
+ assert.equal(asks,2);assert.equal(a.run('scalePrefs().enabled'),undefined);assert.equal(a.run('gPrefs().enabled'),undefined);
+ a.run('scaleUpdate({enabled:true});gUpdate({enabled:true});window.location.replace=u=>window.hit=u;window.location.hash="#withings-enable";initScale()');
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(asks,2);
 });
