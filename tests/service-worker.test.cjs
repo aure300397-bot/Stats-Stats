@@ -6,10 +6,10 @@ const vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8');
 const base='https://example.test/Stats-Stats/';
 
-function boot(){
+function boot(windows=[]){
   const listeners={},stores=new Map();
   let fetcher=async()=>new Response('latest app',{status:200});
-  let skips=0,claims=0;
+  let skips=0,claims=0,opened=null;
   const requests=[];
   const canonical=value=>new URL(typeof value==='string'?value:value.url,base).href;
   const open=async name=>{
@@ -23,15 +23,15 @@ function boot(){
   };
   class WorkerRequest extends Request{constructor(url,options){super(new URL(url,base),options);}}
   const context=vm.createContext({
-    self:{location:{href:base+'sw.js',origin:new URL(base).origin},
+    self:{location:{href:base+'sw.js',origin:new URL(base).origin},registration:{scope:base},
       addEventListener:(name,callback)=>{listeners[name]=callback;},
-      skipWaiting:async()=>{skips++;},clients:{claim:async()=>{claims++;}}},
+      skipWaiting:async()=>{skips++;},clients:{claim:async()=>{claims++;},matchAll:async()=>windows,openWindow:async url=>{opened=url}}},
     caches:{open,keys:async()=>[...stores.keys()],delete:async name=>stores.delete(name)},
     fetch:(request,opts)=>fetcher(request,opts),Request:WorkerRequest,Response,URL,
   });
   vm.runInContext(source,context);
   return {
-    stores,requests,open,
+    stores,requests,open,opened:()=>opened,
     fetchWith: fn=>{fetcher=fn;},counts:()=>({skips,claims}),
     dispatch:async(name,details={})=>{
       let pending,result;
@@ -108,4 +108,13 @@ test('Android : relire le manifeste à jour et conserver une copie hors ligne',a
   assert.equal(bytes.readUInt32BE(16)+'x'+bytes.readUInt32BE(20),icon.sizes);
   assert.ok(sw.requests.some(req=>req.url===base+icon.src));
  }
+});
+
+test('2.6.3 · ouvrir le journal en cours depuis une notification de fin de repos',async()=>{
+ let focused=0,closed=0;
+ const sw=boot([{url:'https://example.test/other/',focus:()=>{throw Error('wrong app')}},{url:base+'index.html',focus:()=>{focused++}}]);
+ await sw.dispatch('notificationclick',{notification:{tag:'stats-stats-rest',close:()=>{closed++}}});
+ assert.equal(focused,1);assert.equal(closed,1);assert.equal(sw.opened(),null);
+ const other=boot();await other.dispatch('notificationclick',{notification:{tag:'stats-stats-rest',close(){}}});
+ assert.equal(other.opened(),base);
 });

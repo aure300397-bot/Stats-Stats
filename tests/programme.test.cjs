@@ -26,9 +26,9 @@ function boot(initial, options={}) {
     structuredClone, btoa, atob, TextDecoder, TextEncoder,
     localStorage: {getItem: k => storage.get(k) || null, setItem: (k, v) => storage.set(k, v), removeItem:k=>storage.delete(k)},
     document: {getElementById: element, querySelectorAll: () => [],addEventListener() {}},
-    window: {crypto:require('node:crypto').webcrypto,history:{replaceState(){}},scrollTo() {},addEventListener() {},location:{hostname:options.hostname||"",hash:options.hash||"",search:options.search||"",replace:options.replace||(()=>{}),reload:options.reload||(()=>{})}},
+    window: {Notification:options.Notification,crypto:require('node:crypto').webcrypto,history:{replaceState(){}},scrollTo() {},addEventListener() {},location:{hostname:options.hostname||"",hash:options.hash||"",search:options.search||"",replace:options.replace||(()=>{}),reload:options.reload||(()=>{})}},
     navigator: options.navigator||{},
-    setInterval: () => 1, clearInterval() {}, setTimeout: () => 1, clearTimeout() {}, requestAnimationFrame: f => f(),
+    setInterval: () => 1, clearInterval() {}, setTimeout: options.setTimeout||(()=>1), clearTimeout: options.clearTimeout||(()=>{}), requestAnimationFrame: f => f(),
     confirm: options.confirm||(() => true), console,
   });
   vm.runInContext(options.simulate?source.replace(/const cloudReady=.*/, 'const cloudReady=true'):source, context);
@@ -510,7 +510,7 @@ test('Withings auto refuse un transfert invalide et ne sauvegarde aucune clé da
  const a=boot();
  a.run('window.location.replace=url=>window.hit=url;scaleUpdate({enabled:true});go("corps")');
  await a.run('pullScale(true)');
- assert.match(a.run('window.hit'),/^https:\/\/[^/]+\.chatgpt\.site\/\?profil=mass&sync=1#pull=/);
+ assert.match(a.run('window.hit'),/^https:\/\/[^/]+\.chatgpt\.site\/\?profil=mass&theme=day&sync=1#pull=/);
  assert.equal(JSON.stringify(a.stored()).includes(a.run('JSON.parse(localStorage.getItem(SCALE_PENDING)).key')),false);
  a.run('window.location.hash="#withings-data=invalid.data.packet";scaleBusy=false');
  await a.run('initScale()');
@@ -754,7 +754,7 @@ test('Réglages • les deux boutons ferment la fenêtre et lancent la bonne ré
   const action=a.element('sheet').innerHTML.match(new RegExp('onclick="([^"]+)" aria-label="Actualiser '+name+'"'))[1]
   await a.run(action)
   assert.equal(a.run('hasPendingAppChanges()'),false)
-  assert.match(a.run('window.hit'),name==='Garmin'?/\/garmin\?profil=mass&sync=1&pub=[^#]+#pull=/:/\.site\/\?profil=mass&sync=1#pull=/)
+  assert.match(a.run('window.hit'),name==='Garmin'?/\/garmin\?profil=mass&theme=day&sync=1&pub=[^#]+#pull=/:/\.site\/\?profil=mass&theme=day&sync=1#pull=/)
   assert.equal(a.run('JSON.parse(localStorage.getItem('+(name==='Garmin'?'G_PENDING':'SCALE_PENDING')+')).tab'),'prog')
   const b=boot()
   b.run('window.location.replace=url=>window.hit=url;scaleUpdate({enabled:true});gUpdate({enabled:true});startSession("mass-1");settings()')
@@ -1025,7 +1025,7 @@ test('retours de connexion et déconnexions restent liés au profil demandé',as
   for(const kind of ['garmin','withings']){
    await a.run('window.location.hash="#'+kind+'-off'+other+'";initScale()');
    assert.equal(a.run('scalePrefs().enabled&&gPrefs().enabled'),true);
-   assert.equal(a.run('relayURL("'+(kind==='garmin'?'/garmin':'/')+'",true).endsWith("?profil='+id+'&sync=1")'),true);
+   assert.equal(a.run('relayURL("'+(kind==='garmin'?'/garmin':'/')+'",true).endsWith("?profil='+id+'&theme=day&sync=1")'),true);
   }
   a.run('localStorage.setItem(G_PENDING,"{}");window.location.hash="#garmin-profile-'+id+'"');
   await a.run('initScale()');
@@ -1064,12 +1064,12 @@ test('Réglages v18 • Garmin au premier plan sur les deux profils, avant et ap
   const a=boot(null,{saved:[['statsstats.space.v1',id]],search:'?vue=connexions&v=16',hostname:'example.test'});
   const panel=a.element('sheet');
   assert.ok(panel.classList.contains('show'));
-  assert.match(panel.innerHTML,/v2\.6\.2 · Studio/);
+  assert.match(panel.innerHTML,/v2\.6\.3 · Studio/);
   assert.match(panel.innerHTML,/Connecter Garmin/);
   assert.match(panel.innerHTML,/Connecter Withings/);
   assert.ok(panel.innerHTML.indexOf('Connecter Garmin')<panel.innerHTML.indexOf('Modifier les prénoms'));
   a.run('window.location.assign=u=>window.hit=u;manageGarmin()');
-  assert.equal(a.run('window.hit'),a.run('SCALE_ORIGIN')+'/garmin?profil='+id);
+  assert.equal(a.run('window.hit'),a.run('SCALE_ORIGIN')+'/garmin?profil='+id+'&theme=day');
   a.run('gUpdate({enabled:true});settings()');
   assert.match(panel.innerHTML,/Actualiser Garmin/);
   a.run('closeSheet();go("stats");recOpen()');
@@ -2229,4 +2229,52 @@ test('2.6.2 • deuxième profil : migration ciblée sans modifier le cardio ni 
  a.run('db.templates[1].exercises.find(e=>e.name==="Leg curl assis").targetSets=5;save()');
  const custom=boot(null,{saved:a.dump()});
  assert.equal(custom.run('db.templates[1].exercises.find(e=>e.name==="Leg curl assis").targetSets'),5);
+});
+
+test('2.6.3 · fin de repos : écran GO trois secondes, vibration unique, annulation silencieuse',()=>{
+ const pulses=[],timeouts=new Map();let seq=0;
+ const a=boot(undefined,{navigator:{vibrate:p=>pulses.push([...p])},setTimeout:(fn,ms)=>{timeouts.set(++seq,{fn,ms});return seq},clearTimeout:id=>timeouts.delete(id)});
+ const go=a.element('restGo');
+ assert.equal(go.hidden,true);
+ a.run('startTimer(60);endTime=Date.now()-1;tick();tick()');
+ assert.equal(go.hidden,false);
+ assert.equal(a.run('endTime'),0);
+ assert.deepEqual(pulses,[[190,90,190]]);
+ const autoHide=timeouts.get(a.run('restGoTimeout'));
+ assert.equal(autoHide.ms,3000);autoHide.fn();assert.equal(go.hidden,true);
+ a.run('startTimer(60);startTimer(0);tick()');
+ assert.equal(go.hidden,true);assert.equal(pulses.length,1);
+ a.run('startTimer(60);endTime=Date.now()-1;tick();hideRestGo()');
+ assert.equal(go.hidden,true);assert.equal(pulses.length,2);
+});
+test('2.6.3 · aucun signal en sautant ou prolongeant le repos, API vibration facultative',()=>{
+ const a=boot();
+ a.run('startTimer(60);extendRest()');
+ assert.ok(a.run('endTime-Date.now()>74000'));
+ a.run('startTimer(0);tick()');assert.equal(a.element('restGo').hidden,true);
+ a.run('startTimer(1);endTime=Date.now()-1;tick()');assert.equal(a.element('restGo').hidden,false);
+ a.run('startTimer(60)');assert.equal(a.element('restGo').hidden,true);
+});
+test('2.6.3 · notification système autorisée et uniquement en arrière-plan',async()=>{
+ const a=boot();
+ a.run('window.Notification={permission:"granted"};document.hidden=true;navigator.serviceWorker={ready:Promise.resolve({showNotification:(title,opts)=>{window.notice={title,opts}}})}');
+ a.run('startTimer(60);endTime=Date.now()-1;tick()');
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(a.element('restGo').hidden,true);
+ assert.equal(a.run('window.notice.title'),'GO · Repos terminé');
+ assert.deepEqual(a.value('window.notice.opts.vibrate'),[190,90,190]);
+ a.run('document.hidden=false;restOnReturn()');assert.equal(a.element('restGo').hidden,false);
+ a.run('startTimer(0);window.Notification.permission="denied";document.hidden=true;window.notice=null;startTimer(60);endTime=Date.now()-1;tick()');
+ await new Promise(resolve=>setImmediate(resolve));assert.equal(a.run('window.notice'),null);
+});
+test('2.6.3 · thème du relais transmis pour les deux profils et services',()=>{
+ for(const profile of ['mass','recomp']){
+  const a=boot(null,{saved:[['statsstats.space.v1',profile]]});
+  for(const [night,theme] of [[false,'day'],[true,'night']]){
+   a.run('applyStudio('+night+')');
+   for(const path of ['/','/garmin']){
+    assert.equal(a.run('relayURL('+JSON.stringify(path)+',true)'), 'https://stats-stats-withings.quickbull65.chatgpt.site'+path+'?profil='+profile+'&theme='+theme+'&sync=1');
+   }
+  }
+ }
 });

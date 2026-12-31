@@ -2,6 +2,14 @@
 
 Application mobile autonome de musculation et nutrition. [Ouvrir la version GitHub Pages](https://aure300397-bot.github.io/Stats-Stats/).
 
+## v2.6.3 · Connexions Studio et signal de repos
+
+À la fin naturelle d’un minuteur, un écran rouge « GO · Repos terminé » s'affiche pendant trois secondes, avec une double vibration si le navigateur la permet. Un toucher le ferme immédiatement. Passer, annuler ou prolonger le repos ne déclenche pas le signal. Dans le minuteur, l’activation facultative des notifications permet une notification système lorsque le navigateur continue le décompte en arrière-plan. Android peut suspendre l’application lorsqu’elle est fermée ou l'écran verrouillé : l'émission à l'heure exacte n'est pas garantie. L’échéance est revérifiée au retour.
+
+Les pages de gestion du relais Withings et Garmin reprennent les couleurs et le logo Studio, avec le mode jour/nuit du profil. Les autorisations, clés et transferts privés sont inchangés. Les pages officielles des fournisseurs ne sont pas modifiées.
+
+Cache hors ligne `stats-stats-v2.6.3-repos`.
+
 ## v2.6.2 · Volume des deux profils
 
 Le cycle de 11 semaines conserve ses dates et son repère de semaine, mais ne plafonne plus le nombre de séries des premières semaines. Les quatre séances de référence proposent chacune 20 séries de travail (80 par semaine), abdominaux compris. Haut A et Haut B conservent leur volume complet ; Bas A ajoute une série à la presse à cuisses, aux mollets debout et aux relevés de jambes ; Bas B ajoute une série au leg extension et aux relevés de jambes.

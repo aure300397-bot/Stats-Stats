@@ -709,6 +709,17 @@ nav.tabs button.on svg{color:var(--button);background:var(--blue)}
 @keyframes studioWait{to{transform:translateX(122%)}}
 @media(prefers-reduced-motion:reduce){.studioBoot i:after{animation:none;width:100%}}
 :root[data-studio=night] .studioBoot{background:#1b121b;color:#fff3f7}
+/* Studio 2.6.3 · Signal de reprise, visible et sans clignotement. */
+.restGo{position:fixed;inset:0;z-index:250;width:100%;height:100%;margin:0;padding:24px;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+ border:0;border-radius:0;background:#b51d3d;color:#fff9f9;text-align:center;font-family:var(--sans);
+ cursor:pointer;touch-action:manipulation;overscroll-behavior:contain}
+.restGo[hidden]{display:none}
+.restGo strong{font-size:clamp(90px,31vw,200px);font-weight:850;line-height:.95;letter-spacing:-.08em}
+.restGo span{font-size:clamp(17px,5vw,25px);font-weight:680;letter-spacing:-.025em}
+.restGo:focus-visible{outline:3px solid white;outline-offset:-10px}
+.restNotification{color:var(--muted);font-size:13px;line-height:1.45;margin:12px 0 0}
+
 
 .peerWeek .gMetrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:0}
 .peerWeek small{color:var(--muted)}
@@ -925,7 +936,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 <div class="scrim" id="scrim" onclick="closeSheet()"></div>
 <div class="sheet" id="sheet"></div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<button type="button" class="restGo" id="restGo" hidden onclick="hideRestGo()" aria-label="Repos terminé. Reprendre la prochaine série. Fermer l’alerte."><strong>GO</strong><span>Repos terminé</span></button>
 
 <script>
 const startupTasks=new Map([['boot','Ouverture du journal…']])
@@ -2218,7 +2230,7 @@ function applyStudio(night,persist=true){
 }
 applyStudio(studioNight,false)
 function settings(){
- openSheet(`<h2>Réglages <small class="muted small">v2.6.2 · Studio</small></h2>
+ openSheet(`<h2>Réglages <small class="muted small">v2.6.3 · Studio</small></h2>
  <label class="recToggle nightToggle">Mode nuit<input type="checkbox" role="switch" ${studioNight?'checked':''} onchange="applyStudio(this.checked)"></label>
  ${profilePanel()}${cloudLink()}
  <div class="eyebrow">Connexions</div>
@@ -2264,19 +2276,64 @@ function pauseGarmin(){
  gUpdate({enabled:false,error:null});localStorage.removeItem(G_PENDING)
  closeSheet();render();toast('Synchronisation Garmin suspendue')
 }
-let endTime=0,timerId=null;
+let endTime=0,timerId=null,restGoTimeout=null,restFinishedAt=0,restGoShown=false;
+const REST_SIGNAL_MS=3000;
+function hideRestGo(){
+ clearTimeout(restGoTimeout);restGoTimeout=null;
+ document.getElementById('restGo').hidden=true
+}
+function resetRestSignal(){hideRestGo();restFinishedAt=0;restGoShown=false}
+function showRestGo(){
+ if(restGoShown||document.hidden)return;
+ restGoShown=true;document.getElementById('restGo').hidden=false;
+ restGoTimeout=setTimeout(hideRestGo,REST_SIGNAL_MS);
+ toast('Repos terminé')
+}
+async function restSystemNotification(stamp){
+ if(window.Notification?.permission!=='granted'||!navigator.serviceWorker)return;
+ try{
+  const reg=await navigator.serviceWorker.ready;
+  if(restFinishedAt!==stamp||!document.hidden||Date.now()-stamp>60000)return;
+  await reg.showNotification('GO · Repos terminé',{body:'C’est le moment de reprendre ta série.',tag:'stats-stats-rest',icon:'studio-192.png',badge:'studio-192.png',vibrate:[190,90,190],renotify:true})
+ }catch{} // L'alerte visuelle reste disponible si la notification est rejetée.
+}
+function finishRest(){
+ restFinishedAt=Date.now();restGoShown=false;
+ if(document.hidden){void restSystemNotification(restFinishedAt)}
+ else{
+  showRestGo();
+  try{navigator.vibrate?.([190,90,190])}catch{}
+ }
+}
 function tick(){
  const left=Math.max(0,Math.ceil((endTime-Date.now())/1000));
  const time=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
  const strip=document.getElementById('restStrip');if(strip)strip.hidden=!left;
  for(const id of ['remaining','watch','watchInline']){const el=document.getElementById(id);if(el)el.textContent=left?time:id==='watch'?'0:00':''}
- if(!left&&endTime){clearInterval(timerId);endTime=0;toast('Repos terminé');navigator.vibrate?.(160)}
+ if(!left&&endTime){clearInterval(timerId);timerId=null;endTime=0;remember();finishRest()}
 }
-function startTimer(n){if(timerId)clearInterval(timerId);endTime=n?Date.now()+n*1000:0;tick();if(n)timerId=setInterval(tick,500);remember();closeSheet()}
+function startTimer(n){if(timerId)clearInterval(timerId);timerId=null;resetRestSignal();endTime=n?Date.now()+n*1000:0;tick();if(n)timerId=setInterval(tick,500);remember();closeSheet()}
+function restNotificationOption(){
+ if(!window.Notification||!navigator.serviceWorker)return '';
+ if(window.Notification.permission==='granted')return '<p class="restNotification">Notification de fin de repos activée si le minuteur fonctionne en arrière-plan.</p>';
+ if(window.Notification.permission==='denied')return '<p class="restNotification">Notifications bloquées par le téléphone. L’alerte GO reste disponible dans l’application.</p>';
+ return '<button class="btn ghost" onclick="enableRestNotifications()">Activer les notifications de repos</button>'
+}
+async function enableRestNotifications(){
+ try{
+  const permission=await window.Notification.requestPermission();
+  const status=document.getElementById('restNotificationOption');if(status)status.innerHTML=restNotificationOption();
+  toast(permission==='granted'?'Notifications de repos activées':'Notifications non autorisées')
+ }catch{toast('Notifications indisponibles sur ce téléphone')}
+}
 function timerSheet(){
  openSheet(`<h2>Repos</h2><div id="watch" class="watch"></div><div class="chips">${[60,75,90,120,150,180].map(n=>`<button class="chip" onclick="startTimer(${n})">${n} s</button>`).join('')}</div>
- <button class="btn ghost" onclick="startTimer(0)">Arrêter le minuteur</button>`);tick()
+ <button class="btn ghost" onclick="startTimer(0)">Arrêter le minuteur</button><div id="restNotificationOption">${restNotificationOption()}</div>`);tick()
 }
+// Les minuteries de navigateur peuvent être retardées en arrière-plan : vérifier l'échéance au retour.
+function restOnReturn(){if(document.hidden)return;tick();if(restFinishedAt&&!restGoShown&&Date.now()-restFinishedAt<15000)showRestGo()}
+document.addEventListener('visibilitychange',restOnReturn);
+window.addEventListener('pageshow',restOnReturn);
 // Studio 2.2. Repères vectoriels de mouvement, coordonnées sur une grille de 64.
 // Les noms enregistrés servent de clés de progression, seuls les libellés changent.
 function movementTitle(x){
@@ -2613,8 +2670,8 @@ function resume(){
 }
 function clearDraft(){
  if(state.session?.saved)return;
- localStorage.setItem(draftKey,'null');state.input=null;endTime=0;
- if(timerId)clearInterval(timerId)
+ localStorage.setItem(draftKey,'null');state.input=null;endTime=0;resetRestSignal();
+ if(timerId)clearInterval(timerId);timerId=null
 }
 function nextSlot(entry){const n=entry.sets.findIndex(s=>!(s.reps>0));return n<0?entry.sets.length-1:n}
 function choose(index,slot){
@@ -3896,7 +3953,7 @@ function importData(input){const f=input.files[0];if(!f)return;
 
 // Withings : configuration locale séparée de la sauvegarde et des séances.
 const SCALE_ORIGIN='https://stats-stats-withings.quickbull65.chatgpt.site';
-const relayURL=(path,sync=false)=>SCALE_ORIGIN+path+'?profil='+activeSpace+(sync?'&sync=1':'');
+const relayURL=(path,sync=false)=>SCALE_ORIGIN+path+'?profil='+activeSpace+'&theme='+(studioNight?'night':'day')+(sync?'&sync=1':'');
 const SCALE_PREFS='statsstats.withings.v1'+localScope,SCALE_PENDING=SCALE_PREFS+'.pending';
 const scaleTime=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 let scaleBusy=false;

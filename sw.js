@@ -1,5 +1,5 @@
 /* Stats Stats — cache hors ligne et mise à jour choisie par l’utilisateur. */
-const CACHE = 'stats-stats-v2.6.2-volume';
+const CACHE = 'stats-stats-v2.6.3-repos';
 const ASSETS = [
   './',
   './index.html',
@@ -82,5 +82,18 @@ self.addEventListener('fetch', e => {
     const response = await fetch(e.request);
     if (response.ok && response.type === 'basic') await cache.put(e.request, response.clone());
     return response;
+  })());
+});
+
+// Une notification de repos ouvre le journal existant sans réinitialiser une séance.
+self.addEventListener('notificationclick', e => {
+  if(e.notification.tag !== 'stats-stats-rest') return;
+  e.notification.close();
+  e.waitUntil((async () => {
+    const clients = await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    const scope = self.registration.scope;
+    const existing = clients.find(c => c.url.startsWith(scope));
+    if(existing) return existing.focus();
+    return self.clients.openWindow(scope);
   })());
 });
