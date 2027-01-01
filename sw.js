@@ -1,5 +1,5 @@
 /* Stats Stats — cache hors ligne et mise à jour choisie par l’utilisateur. */
-const CACHE = 'stats-stats-v2.6.4-connexions';
+const CACHE = 'stats-stats-v2.6.5-cloud';
 const ASSETS = [
   './',
   './index.html',
@@ -97,3 +97,4 @@ self.addEventListener('notificationclick', e => {
     return self.clients.openWindow(scope);
   })());
 });
+

@@ -1064,7 +1064,7 @@ test('Réglages v18 • Garmin au premier plan sur les deux profils, avant et ap
   const a=boot(null,{saved:[['statsstats.space.v1',id]],search:'?vue=connexions&v=16',hostname:'example.test'});
   const panel=a.element('sheet');
   assert.ok(panel.classList.contains('show'));
-  assert.match(panel.innerHTML,/v2\.6\.4 · Studio/);
+  assert.match(panel.innerHTML,/v2\.6\.5 · Studio/);
   assert.match(panel.innerHTML,/Connecter Garmin/);
   assert.match(panel.innerHTML,/Connecter Withings/);
   assert.ok(panel.innerHTML.indexOf('Connecter Garmin')<panel.innerHTML.indexOf('Modifier les prénoms'));
@@ -1311,11 +1311,100 @@ test('v18 • en cas de divergence, aucune des deux copies ne remplace l’autre
  assert.equal(a.run('JSON.parse(server.journal).manualWeek'),2)
  assert.equal(a.stored().manualWeek,3)
  a.run('cloudPanel()')
- assert.match(a.element('sheet').innerHTML,/Récupérer la copie en ligne/)
+ assert.match(a.element('sheet').innerHTML,/Privilégier les données du cloud/)
  assert.equal(a.run('cloudDecision(null,"any",2)'),'conflict')
  await a.run('server.rev++;syncCloud(true,"save")')
  assert.equal(a.run('server.rev'),3)
  assert.equal(a.run('JSON.parse(server.journal).manualWeek'),2)
+})
+test('2.6.5 • fusion des séances et pesées indépendantes, une seule révision et aucun doublon',async()=>{
+ for(const slot of ['mass','recomp']){
+  const a=connected(null,{saved:[['statsstats.space.v1',slot]]})
+  await a.run('syncCloud()')
+  await a.run(`const make=(id,date)=>({id,date,entries:[]});const distant=JSON.parse(server.journal);
+   distant.sessions.push(make('cloud','2026-12-30'));distant.body.entries.push({date:'2026-12-29',weight:72});
+   server.journal=JSON.stringify(distant);server.rev++;
+   db.sessions.push(make('phone','2026-12-31'));db.body.entries.push({date:'2026-12-31',weight:73});save();syncCloud()`)
+  assert.equal(a.run('cloud.error'),'');assert.equal(a.run('cloud.conflict'),null)
+  assert.deepEqual(a.value('db.sessions.map(s=>s.id).sort()'),['cloud','phone'])
+  assert.deepEqual(a.value('db.body.entries.map(s=>s.date).sort()'),['2026-12-29','2026-12-31'])
+  assert.equal(a.run('server.rev'),3)
+  assert.equal(a.run('cloudBase().snapshot===server.journal'),true)
+  await a.run('syncCloud();');assert.equal(a.run('server.rev'),3)
+ }
+})
+test('2.6.5 • les suppressions connues ne sont pas ressuscitées et les réglages indépendants sont conservés',async()=>{
+ const a=connected(historical)
+ await a.run('syncCloud()')
+ await a.run(`const d=JSON.parse(server.journal);d.manualWeek=3;d.body.entries.push({date:'2026-12-30',weight:70});server.journal=JSON.stringify(d);server.rev++;
+  db.sessions=[];db.body.entries=[];db.autoRest=false;save();syncCloud()`)
+ assert.equal(a.run('cloud.conflict'),null);assert.equal(a.run('cloud.error'),'')
+ assert.equal(a.run('db.sessions.length'),0);assert.equal(a.run('db.body.entries.length'),1)
+ assert.equal(a.run('db.body.entries[0].date'),'2026-12-30');assert.equal(a.run('db.manualWeek'),3);assert.equal(a.run('db.autoRest'),false)
+ await a.run('syncCloud()');assert.equal(a.run('server.rev'),3)
+})
+test('2.6.5 • première fusion sans ancêtre détaillé, différences d’ordre et révision distante sans changement',async()=>{
+ const a=connected(historical)
+ await a.run('syncCloud()')
+ await a.run(`const old=cloudBase();delete old.snapshot;localStorage.setItem(syncKey,JSON.stringify(old));
+  const d=JSON.parse(server.journal);d.body.entries.push({date:'2026-12-30',weight:73});server.journal=JSON.stringify(d);server.rev++;
+  db.sessions.push({id:'phone',date:'2026-12-31',entries:[]});save();syncCloud()`)
+ assert.equal(a.run('cloud.conflict'),null);assert.equal(a.run('cloud.error'),'')
+ assert.equal(a.run('db.sessions.length'),2);assert.equal(a.run('db.body.entries.length'),2)
+ await a.run(`db=Object.fromEntries(Object.entries(db).reverse());localStorage.setItem(DB_KEY,JSON.stringify(db));db=load();syncCloud()`)
+ assert.equal(a.run('cloud.conflict'),null);assert.equal(a.run('server.rev'),3)
+ await a.run('server.rev++;db.autoRest=false;save();syncCloud()')
+ assert.equal(a.run('cloud.conflict'),null);assert.equal(a.run('server.rev'),5);assert.equal(a.run('JSON.parse(server.journal).autoRest'),false)
+})
+test('2.6.5 • un conflit réel ne remplace que les valeurs incompatibles',async()=>{
+ const a=connected(historical)
+ await a.run('syncCloud()')
+ await a.run(`let d=JSON.parse(server.journal);d.manualWeek=2;d.body.entries.push({date:'2026-12-30',weight:70});server.journal=JSON.stringify(d);server.rev++;
+  db.manualWeek=3;db.sessions.push({id:'phone',date:'2026-12-31',entries:[]});save();syncCloud()`)
+ assert.equal(a.run('cloud.conflict.fields'),1);assert.equal(a.run('server.rev'),2);assert.equal(a.run('db.manualWeek'),3)
+ await a.run('downloadJournal=()=>{};syncCloud(true,"read")')
+ assert.equal(a.run('cloud.error'),'');assert.equal(a.run('cloud.conflict'),null)
+ assert.equal(a.run('db.manualWeek'),2);assert.equal(a.run('db.sessions.length'),2);assert.equal(a.run('db.body.entries.length'),2)
+ assert.equal(a.run('server.rev'),3)
+})
+test('2.6.5 • Withings privilégie la mesure importée la plus récente et les corrections manuelles',()=>{
+ const a=boot()
+ a.run(`const b={...db,body:{...db.body,entries:[{date:'2026-12-30',weight:70,withingsStamp:1}]}},
+  l=structuredClone(b),r=structuredClone(b);l.body.entries[0].weight=71;l.body.entries[0].withingsStamp=3;
+  r.body.entries[0].weight=72;r.body.entries[0].withingsStamp=2`)
+ assert.equal(a.run('mergeCloudJournals(b,l,r).data.body.entries[0].weight'),71)
+ a.run('delete r.body.entries[0].withingsStamp')
+ assert.equal(a.run('mergeCloudJournals(b,l,r).data.body.entries[0].weight'),72)
+ assert.equal(a.run('mergeCloudJournals(b,l,r).conflicts.length'),0)
+})
+test('2.6.5 • deux importations Garmin conservent les tracés, mesures et nuits sans conflit',()=>{
+ const a=boot()
+ a.run(`const day='2026-12-31',activity={id:'123',date:day,start:1700000000000,duration:50,elapsed:50,points:[]},
+  b={...db,garmin:{health:{day,rest:60},activities:[activity],nights:[],importedAt:1}},l=structuredClone(b),r=structuredClone(b);
+  l.garmin.health.battery=78;l.garmin.importedAt=3;l.garmin.activities[0].points=[[0,95]];
+  r.garmin.health.battery=30;r.garmin.health.sleep=25000;r.garmin.importedAt=2;r.garmin.activities[0].avg=95;
+  r.garmin.nights=[{day:'2026-12-30',rest:59}];const merged=mergeCloudJournals(b,l,r)`)
+ assert.equal(a.run('merged.conflicts.length'),0);assert.equal(a.run('validBackup(merged.data)'),true)
+ assert.equal(a.run('merged.data.garmin.health.battery'),78);assert.equal(a.run('merged.data.garmin.health.sleep'),25000)
+ assert.equal(a.run('merged.data.garmin.activities[0].points.length'),1);assert.equal(a.run('merged.data.garmin.nights.length'),1)
+})
+test('2.6.5 • concurrence serveur, reprise hors ligne et fusion après nouvel essai',async()=>{
+ const a=connected(historical)
+ await a.run('syncCloud()')
+ await a.run(`navigator.onLine=false;db.autoRest=false;save();syncCloud()`)
+ assert.equal(a.run('server.rev'),1);assert.equal(a.stored().autoRest,false)
+ await a.run(`navigator.onLine=true;const original=rpc;let raced=false;rpc=async(u,action,p)=>{
+  if(action==='save'&&!raced){raced=true;const r=JSON.parse(server.journal);r.body.entries.push({date:'2026-12-30',weight:70});server.journal=JSON.stringify(r);server.rev++}
+  return original(u,action,p)
+ };syncCloud()`)
+ assert.equal(a.run('cloud.error'),'');assert.equal(a.run('cloud.conflict'),null);assert.equal(a.run('server.rev'),3)
+ assert.equal(a.run('db.autoRest'),false);assert.equal(a.run('db.body.entries.length'),2)
+})
+test('2.6.5 • si le quota est insuffisant, conserver les métadonnées et le journal',async()=>{
+ const a=connected(historical)
+ await a.run(`const original=localStorage.setItem;localStorage.setItem=(key,value)=>{if(key===syncKey&&JSON.parse(value).snapshot)throw Error('quota');original(key,value)};syncCloud()`)
+ assert.equal(a.run('cloud.error'),'');assert.equal(a.run('cloudBase().rev'),1);assert.equal(a.run('cloudBase().snapshot'),undefined)
+ assert.equal(a.stored().sessions.length,1)
 })
 test('v18 • consultation séparée, rendu échappé et aucun secret dans le résumé',async()=>{
  const a=connected(historical)
@@ -2332,3 +2421,4 @@ test('2.6.4 · la première activation demande toujours une confirmation, pas le
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(asks,2);
 });
+

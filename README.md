@@ -2,6 +2,14 @@
 
 Application mobile autonome de musculation et nutrition. [Ouvrir la version GitHub Pages](https://aure300397-bot.github.io/Stats-Stats/).
 
+## v2.6.5 · Fusion automatique du journal privé
+
+La synchronisation conserve une base commune locale liée au compte et fusionne les modifications indépendantes : séances par identifiant, modèles par identifiant, pesées par date, préférences par champ et activités Garmin par identifiant. Les suppressions sur une copie sont respectées si la donnée n'a pas été modifiée de l'autre côté. Les modifications incompatibles de la même donnée restent à arbitrer ; le choix ne remplace plus un journal entier, sauf anomalie de révision ou sauvegarde distante disparue. Les deux copies restent intactes pendant l'arbitrage. Les sauvegardes peuvent être exportées dans les réglages, puis réimportées manuellement.
+
+La première fusion d'une ancienne version sans base commune détaillée conserve les éléments présents dans chaque copie, sans prétendre reconnaître les anciennes suppressions. Les réimportations Withings privilégient les dates de mesure et les corrections manuelles ; Garmin conserve les données disponibles, les nuits récentes et les tracés déjà importés. La préférence de partage ne s'étend pas en cas de consentement ambigu. Les identifiants de connexion restent hors du journal. Les conflits de révision serveur sont retentés automatiquement, sans contourner le contrôle d'accès, et les fusions entrantes attendent la fin d'une saisie. Si le quota local est atteint, la base légère reste utilisable ; aucune migration Supabase n'est requise.
+
+Cache hors ligne `stats-stats-v2.6.5-cloud`.
+
 ## v2.6.4 · Reconnexion sans activation intermédiaire
 
 Les boutons Connecter et Actualiser reviennent directement au journal après une autorisation existante ou nouvellement obtenue, sans repasser par « Activer dans Stats Stats ». La première activation sur l’appareil conserve sa confirmation. Un accès réellement révoqué doit toujours être renouvelé auprès du fournisseur. Le menu Gérer reste accessible pour renouveler, suspendre ou supprimer volontairement une connexion.
@@ -135,7 +143,7 @@ La première connexion associe le prénom enregistré en privé à ton journal. 
 
 Une fois connecté, la seconde carte donne accès à la consultation en ligne du partenaire. Chacun active ou retire le partage de son côté. Avec Studio, le partenaire consulte en lecture seule les cinq séances les plus récentes, leurs exercices et charges ainsi que les moyennes sur sept jours du poids, de l’IMC, du muscle et de la masse grasse. Les trois évolutions et le nombre d’activités importées figurent aussi dans le résumé. Si la dernière synchronisation date d’un autre jour, la date du bilan apparaît. La consultation n’utilise jamais les connexions de l’autre compte. La photo et les données de santé ne sont pas publiques. Le propriétaire de la base dispose d’un accès administrateur.
 
-Les modifications sont sauvegardées localement puis synchronisées après enregistrement, à la réouverture et au retour du réseau. Si les deux copies ont changé, l’application suspend la synchronisation et propose de choisir. Une sauvegarde JSON peut être exportée avant ce choix. Le journal local reste accessible sur cet appareil après déconnexion.
+Les modifications sont sauvegardées localement puis synchronisées après enregistrement, à la réouverture et au retour du réseau. Depuis la 2.6.5, les modifications indépendantes sont fusionnées automatiquement ; seules les modifications incompatibles demandent un arbitrage. Une sauvegarde JSON locale ou en ligne peut être exportée. Le journal local reste accessible sur cet appareil après déconnexion.
 
 ## Deux profils sur le même téléphone en mode local
 
@@ -262,3 +270,4 @@ Le CSS, le JavaScript et la police Barlow Condensed (SIL OFL, licence intégrée
 ```sh
 node --test tests/*.cjs
 ```
+

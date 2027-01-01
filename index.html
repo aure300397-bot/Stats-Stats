@@ -1124,7 +1124,7 @@ const CLOUD={ref:'ouhmdxwyxjvegrqcbszn',key:'sb_publishable_9SY-nRQHVOC0a-j-IjJi
 const cloudReady=/^[a-z0-9]{20}$/.test(CLOUD.ref)&&/^sb_publishable_[\w-]+$/.test(CLOUD.key)
 const authKey='statsstats.cloud.auth.'+CLOUD.ref
 const syncKey='statsstats.cloud.base.'+CLOUD.ref+localScope
-const cloud={busy:false,again:false,peer:null,error:'',conflict:null,sharing:null,timer:0}
+const cloud={busy:false,again:false,deferred:false,peer:null,error:'',conflict:null,sharing:null,timer:0}
 const cloudAuth=()=>cloudReady?readLocal(authKey):null
 const linked=()=>cloudAuth()?.slot===activeSpace
 const cloudTime=t=>t?new Date(t).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):'jamais'
@@ -1221,10 +1221,14 @@ async function fingerprint(raw){
  const bytes=await window.crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))
  return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')
 }
-function markCloud(user,rev,hash,studioTrendDay=null){
+function markCloud(user,rev,hash,studioTrendDay=null,raw=null){
  checkAccount(user)
- localStorage.setItem(syncKey,JSON.stringify({id:user.id,rev,hash,at:Date.now(),studioTrendDay,studioVersion:21}))
- cloud.conflict=null
+ const meta={id:user.id,rev,hash,at:Date.now(),studioTrendDay,studioVersion:21}
+ // Garder l’ancêtre commun sur cet appareil, sans modifier le format du journal cloud.
+ // Si le quota local est atteint, la synchronisation reste possible avec la base légère.
+ try{localStorage.setItem(syncKey,JSON.stringify({...meta,...(raw?{snapshot:raw}:{})}))}
+ catch{localStorage.setItem(syncKey,JSON.stringify(meta))}
+ cloud.conflict=null;cloud.deferred=false
 }
 function journalRaw(){
  const raw=localStorage.getItem(DB_KEY)
@@ -1241,6 +1245,104 @@ function checkedJournal(raw){
  const d=JSON.parse(raw)
  if(!validBackup(d)||['__proto__','constructor','prototype'].some(k=>Object.hasOwn(d,k)))throw Error('invalid')
  return d
+}
+// Comparaison structurelle : l’ordre des propriétés JSON n’est pas une modification.
+function cloudEqual(a,b){
+ if(a===b)return true
+ if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false
+ const keys=Object.keys(a)
+ return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&cloudEqual(a[k],b[k]))
+}
+function cloudAncestor(base){
+ if(typeof base?.snapshot!=='string')return null
+ try{return checkedJournal(base.snapshot)}catch{return null}
+}
+function cloudConflictSections(paths){
+ return [...new Set(paths.map(p=>p.startsWith('sessions')?'Séances':p.startsWith('templates')||p==='exerciseLib'?'Programme':p.startsWith('body')?'Mesures corporelles':p.startsWith('garmin')?'Garmin':p.startsWith('profile')||p==='photo'?'Profil':p.startsWith('nutrition')||p.startsWith('journal')?'Nutrition':'Réglages'))]
+}
+// Fusion à trois voies. Les absences depuis une base connue sont des suppressions,
+// pas des ajouts à restaurer. Pour les anciennes sauvegardes sans ancêtre, on conserve
+// les éléments présents de part et d’autre et on ne devine pas les modifications concurrentes.
+function mergeCloudJournals(base,local,remote,choice=null){
+ const known=base!==null,conflicts=[]
+ const preferRemote=choice==='read'
+ const isObject=v=>!!v&&typeof v==='object'&&!Array.isArray(v)
+ const own=(v,k)=>v&&Object.hasOwn(v,k)?v[k]:undefined
+ const conflict=(path,l,r)=>{conflicts.push(path);return preferRemote?r:l}
+ const importLocal=(local.garmin?.importedAt||0)>(remote.garmin?.importedAt||0)
+ const imported=(l,r)=>importLocal?l:r
+ const mergeImported=(l,r)=>{
+  const first=imported(l,r),other=first===l?r:l
+  return Object.fromEntries([...new Set([...Object.keys(first),...Object.keys(other)])].map(k=>[k,first[k]??other[k]]).filter(([,v])=>v!==undefined))
+ }
+ function rowKey(path){
+  return ({sessions:'id',templates:'id','body.entries':'date','garmin.activities':'id','garmin.nights':'day'})[path]
+ }
+ function mergeList(b,l,r,path,key){
+  const map=rows=>new Map((rows||[]).map(row=>[row[key],row]))
+  const bm=map(b),lm=map(l),rm=map(r)
+  if(lm.size!==l.length||rm.size!==r.length||(b&&bm.size!==b.length))return conflict(path,l,r)
+  const ids=[...new Set([...lm.keys(),...rm.keys(),...bm.keys()])]
+  let rows=ids.map(id=>merge(bm.get(id),lm.get(id),rm.get(id),path+'[]')).filter(v=>v!==undefined)
+  if(path==='garmin.nights')rows=rows.sort((a,b)=>a.day.localeCompare(b.day)).slice(-43)
+  if(path==='garmin.activities')rows.sort((a,b)=>b.start-a.start)
+  return rows
+ }
+ function merge(b,l,r,path){
+  if(cloudEqual(l,r))return l
+  if(known&&cloudEqual(b,l))return r
+  if(known&&cloudEqual(b,r))return l
+  // En l’absence de preuve d’un consentement récent, ne jamais étendre le partage.
+  if(path==='shareVitals21')return false
+  if(['seeded','cycleStartV8'].includes(path))return l===true||r===true
+  if(l===undefined||r===undefined){
+   if(!known||b===undefined)return l===undefined?r:l
+   return conflict(path,l,r)
+  }
+  if(path==='body.entries[]'&&l.withingsStamp&&r.withingsStamp){
+   if(l.withingsStamp!==r.withingsStamp)return l.withingsStamp>r.withingsStamp?l:r
+   return {...l,...r,...(l.regions||r.regions?{regions:{...l.regions,...r.regions}}:{}),...(l.fatRegions||r.fatRegions?{fatRegions:{...l.fatRegions,...r.fatRegions}}:{})}
+  }
+  // Une correction manuelle d’une pesée prime sur une réimportation automatique.
+  if(path==='body.entries[]'&&!!l.withingsStamp!==!!r.withingsStamp)return l.withingsStamp?r:l
+  if(path==='garmin.health'||path==='garmin.heartRateMax'){
+   if(l.day!==r.day)return l.day>r.day?l:r
+   return mergeImported(l,r)
+  }
+  if(path==='garmin.nights[]')return mergeImported(l,r)
+  if(path==='garmin.activities[]'){
+   const next=mergeImported(l,r)
+   if(l.start===r.start&&l.elapsed===r.elapsed){
+    const richer=l.points.length>r.points.length?l:r
+    if(richer.points.length>next.points.length)next.points=richer.points
+   }
+   return next
+  }
+  if(path==='garmin.importedAt')return Math.max(l,r)
+  if(Array.isArray(l)&&Array.isArray(r)){
+   const key=rowKey(path)
+   if(key&&(!b||Array.isArray(b)))return mergeList(b,l,r,path,key)
+   if(['exerciseLib','programVersions'].includes(path)&&(!b||Array.isArray(b)))
+    return [...new Set([...l,...r])].filter(v=>!known||!b?.includes(v)||l.includes(v)&&r.includes(v))
+  }
+  if(isObject(l)&&isObject(r)&&(b===undefined||isObject(b))&&['','body','profile','loadSteps','journal','sessions[]','garmin'].includes(path)){
+   return Object.fromEntries([...new Set([...Object.keys(l),...Object.keys(r),...Object.keys(b||{})])].map(k=>[k,merge(own(b,k),own(l,k),own(r,k),path?path+'.'+k:k)]).filter(([,v])=>v!==undefined))
+  }
+  return conflict(path,l,r)
+ }
+ let data=merge(base??undefined,local,remote,'')
+ // Un import Garmin peut avoir purgé une ancienne activité qu’une autre copie vient
+ // d’associer à une séance. Conserver cette activité au lieu de casser le lien.
+ if(data.garmin){
+  const activities=new Map(data.garmin.activities.map(a=>[a.id,a]))
+  for(const s of data.sessions){
+   if(!s.garminId||activities.has(s.garminId))continue
+   const activity=[remote,local,base].flatMap(d=>d?.garmin?.activities||[]).find(a=>a.id===s.garminId)
+   if(activity)activities.set(activity.id,activity)
+  }
+  data={...data,garmin:{...data.garmin,activities:[...activities.values()].sort((a,b)=>b.start-a.start)}}
+ }
+ return {data,conflicts}
 }
 function restoreCloud(raw){
  const next=checkedJournal(raw)
@@ -1265,19 +1367,40 @@ async function cloudExchange(user,manual,resolve){
  const base=cloudBase()
  if(base&&base.id!==user.id)throw Error('account')
  const raw=journalRaw(),hash=await fingerprint(raw)
+ let remote=null,remoteHash=null,candidate=raw
  let action=cloudDecision(base,hash,status.rev)
+ if(action==='save'&&base&&status.rev===base.rev&&cloudEqual(cloudAncestor(base),checkedJournal(raw)))action='ok'
  if(action==='conflict'){
   const previous=cloud.conflict
-  const remote=(await rpc(user,'read'))
+  remote=await rpc(user,'read')
   checkAccount(user)
   if(remote.rev!==status.rev)throw Error('conflict')
-  if(remote.journal===raw)action='ok'
-  else{
-   const d=remote.journal?checkedJournal(remote.journal):null
-   cloud.conflict={rev:status.rev,hash,count:d?.sessions.length,measures:d?.body.entries.length,at:remote.changed}
-   if(!resolve||previous?.rev!==status.rev||previous.hash!==hash)return
-   if(!['save','read'].includes(resolve)||!d&&resolve==='read')throw Error('invalid')
-   if(!confirm(resolve==='save'?'Remplacer la copie en ligne par ce journal local ? Une sauvegarde de la copie en ligne sera téléchargée.':'Remplacer le journal local par la copie en ligne ? Une sauvegarde locale sera téléchargée.'))return
+  const d=remote.journal?checkedJournal(remote.journal):null,local=checkedJournal(raw)
+  remoteHash=d?await fingerprint(remote.journal):null
+  if(d&&cloudEqual(d,local))action='ok'
+  else if(d&&base?.hash===remoteHash&&status.rev>=base.rev)action='save'
+  else if(d&&(!base||status.rev>=base.rev)){
+   const ancestor=cloudAncestor(base)
+   let merged=mergeCloudJournals(ancestor,local,d)
+   if(merged.conflicts.length){
+    cloud.conflict={rev:status.rev,hash,count:d.sessions.length,measures:d.body.entries.length,at:remote.changed,fields:merged.conflicts.length,sections:cloudConflictSections(merged.conflicts)}
+    if(!['save','read'].includes(resolve)||previous?.rev!==status.rev||previous.hash!==hash)return
+    if(!confirm('Appliquer cette préférence uniquement aux données en conflit ? Les autres modifications seront fusionnées. Une copie de secours sera téléchargée.'))return
+    merged=mergeCloudJournals(ancestor,local,d,resolve)
+    if(!validBackup(merged.data))throw Error('invalid')
+    if(resolve==='read')exportData()
+    else downloadJournal(remote.journal,'avant-fusion-cloud')
+   }
+   if(!validBackup(merged.data))throw Error('invalid')
+   if(cloudEqual(merged.data,d))action='read'
+   else if(cloudEqual(merged.data,local))action='save'
+   else{candidate=JSON.stringify(merged.data);action='merge'}
+  }else{
+   // Révision revenue en arrière ou sauvegarde disparue : ne pas inventer d’ancêtre.
+   cloud.conflict={rev:status.rev,hash,count:d?.sessions.length,measures:d?.body.entries.length,at:remote.changed,whole:true}
+   if(!['save','read'].includes(resolve)||previous?.rev!==status.rev||previous.hash!==hash)return
+   if(!d&&resolve==='read')throw Error('invalid')
+   if(!confirm('Le journal en ligne a été réinitialisé. Remplacer la copie choisie ? Une sauvegarde sera téléchargée.'))return
    if(resolve==='read')exportData()
    else if(d)downloadJournal(remote.journal,'avant-remplacement-cloud')
    action=resolve
@@ -1286,33 +1409,47 @@ async function cloudExchange(user,manual,resolve){
  checkAccount(user)
  if(raw!==journalRaw())throw Error('changed')
  if(action==='ok'&&(base?.studioTrendDay!==todayISO()||base?.studioVersion!==21)&&status.sharing===true)action='save'
- if(action==='read'){
-  const remote=await rpc(user,'read')
-  const digest=await fingerprint(remote.journal)
+ if(action==='read'||action==='merge'){
+  remote=remote||await rpc(user,'read')
+  if(!remote.journal||remote.rev!==status.rev)throw Error('conflict')
+  const digest=remoteHash||await fingerprint(remote.journal)
   checkAccount(user)
-  if(remote.rev!==status.rev||!remote.journal)throw Error('conflict')
   if(state.session||scaleBusy||hasPendingAppChanges()&&!(manual&&cloudVisible())||raw!==journalRaw()){
    cloud.error='Copie en ligne disponible. Termine ta saisie puis synchronise.'
+   cloud.deferred=true
    return
   }
-  restoreCloud(remote.journal)
-  markCloud(user,remote.rev,digest)
- }else if(action==='save'){
-  const d=checkedJournal(raw)
+  restoreCloud(action==='read'?remote.journal:candidate)
+  // Le serveur reste la base connue même si l’envoi de la fusion échoue ensuite.
+  markCloud(user,remote.rev,digest,null,remote.journal)
+  if(action==='read')return
+ }
+ if(action==='save'||action==='merge'){
+  const outgoing=journalRaw(),digest=outgoing===raw?hash:await fingerprint(outgoing)
+  checkAccount(user)
+  if(outgoing!==journalRaw())throw Error('changed')
+  const d=checkedJournal(outgoing)
   const summary=partnerSummary(d)
-  const res=await rpc(user,'save',{expected:status.rev,payload:raw,summary})
-  markCloud(user,res.rev,hash,summary.week.asOf)
-  if(raw!==localStorage.getItem(DB_KEY))cloud.again=true
- }else markCloud(user,status.rev,hash,base?.studioTrendDay)
+  const res=await rpc(user,'save',{expected:status.rev,payload:outgoing,summary})
+  markCloud(user,res.rev,digest,summary.week.asOf,outgoing)
+  if(outgoing!==localStorage.getItem(DB_KEY))cloud.again=true
+ }else markCloud(user,status.rev,hash,base?.studioTrendDay,raw)
 }
 async function syncCloud(manual=false,resolve=null){
  if(!linked())return
  if(cloud.busy){cloud.again=true;return}
+ // Les relais Garmin/Withings peuvent provoquer une navigation complète. Ne pas
+ // lancer une transaction cloud pendant cette redirection ou son import retour.
+ if(scaleBusy){queueCloud(1500);if(manual)toast('Synchronisation Garmin ou Withings en cours. Réessaie ensuite.');return}
  cloud.busy=true;cloud.error=''
  startupStep('cloud','Synchronisation du journal…')
  try{
   if(navigator.onLine===false)throw Error('network')
-  const run=async()=>cloudExchange(await currentSession(),manual,resolve)
+  const run=async()=>{
+   const user=await currentSession()
+   for(let i=0;;i++)try{await cloudExchange(user,manual,resolve);break}
+   catch(e){if(e.message!=='conflict'||resolve||i>=2)throw e}
+  }
   if(navigator.locks)await navigator.locks.request(authKey,run)
   else await run()
  }catch(e){resetPeer();cloud.error=cloudFailure(e)}
@@ -1321,7 +1458,7 @@ async function syncCloud(manual=false,resolve=null){
   cloud.busy=false
   if(cloudVisible()&&!document.querySelector?.('#cloudPass:focus,#cloudEmail:focus'))cloudPanel()
   refreshCards()
-  if(manual)toast(cloud.error||(cloud.conflict?'Deux copies à vérifier':'Synchronisation terminée'))
+   if(manual)toast(cloud.error||(cloud.conflict?'Modifications incompatibles à vérifier':'Synchronisation terminée'))
   if(cloud.again){cloud.again=false;queueCloud()}
  }
 }
@@ -1338,7 +1475,7 @@ async function shareCloud(enable){
    if(!base||base.id!==u.id||await fingerprint(raw)!==base.hash||raw!==journalRaw())throw Error('changed')
    const summary=partnerSummary(checkedJournal(raw))
    const saved=await rpc(u,'save',{expected:base.rev,payload:raw,summary})
-   markCloud(u,saved.rev,base.hash,summary.week.asOf)
+   markCloud(u,saved.rev,base.hash,summary.week.asOf,raw)
   }
   const result=await rpc(u,'share',{consent:enable})
   checkAccount(u);cloud.sharing=result.sharing;cloud.error=''
@@ -1354,7 +1491,7 @@ function cloudStatus(){
  if(!cloudReady)return 'Journal local · cloud à configurer'
  if(!linked())return 'Connecter mon compte'
  if(cloud.error)return cloud.error
- if(cloud.conflict)return 'Deux copies à vérifier'
+ if(cloud.conflict)return 'Modifications incompatibles à vérifier'
  if(navigator.onLine===false)return 'Hors ligne · journal local'
  return cloud.busy?'Synchronisation…':(cloudBase()?.at?'Dernière synchro · '+cloudTime(cloudBase().at):'Première synchronisation en attente')
 }
@@ -1367,14 +1504,17 @@ function cloudPanel(){
  let view=`<p class="desc">La base privée doit encore être configurée. Les photos et les journaux restent sur cet appareil.</p>`
  if(cloudReady&&!auth)view=`<a class="btn ghost" style="text-decoration:none" href="${SCALE_ORIGIN}/cloud?profil=${activeSpace}">Première connexion · Créer mon mot de passe</a><p class="desc">Seuls les deux comptes privés peuvent se connecter. À la première utilisation, choisis ton mot de passe sur le relais privé de Stats Stats.</p>`
  if(auth)view=`<div class="actions">
- ${diff?`<section class="card"><h2>Choisir la copie à garder</h2>
+ ${diff?`<section class="card"><h2>${diff.whole?'Choisir la copie à garder':'Résoudre les modifications incompatibles'}</h2>
  <p class="help">Téléphone · ${db.sessions.length} séances, ${db.body.entries.length} mesures<br>
  Cloud · ${diff.count??0} séances, ${diff.measures??0} mesures · ${cloudTime(diff.at)}</p>
- <p class="help">Vérifie les deux historiques. Les copies ne sont pas fusionnées. Exporte ta sauvegarde avant de choisir.</p>
+ <p class="help">${diff.whole?'Le cloud a changé de version de manière inattendue. Vérifie les deux historiques avant de choisir.':`${diff.fields} modification(s) incompatible(s). Ton historique et les modifications indépendantes seront fusionnés ; ce choix ne concerne que les données en conflit.`}</p>
+ ${diff.sections?.length?`<p class="help">À vérifier : ${esc(diff.sections.join(' · '))}</p>`:''}
  <button class="link" onclick="exportData()">Exporter ce téléphone</button>
- ${diff.count!=null?'<button class="btn" onclick="syncCloud(true,\'read\')">Récupérer la copie en ligne</button>':''}
- <button class="btn ghost" onclick="syncCloud(true,\'save\')">Garder ce téléphone</button></section>`:''}
+ ${diff.count!=null?`<button class="btn" onclick="syncCloud(true,'read')">${diff.whole?'Récupérer la copie en ligne':'Privilégier les données du cloud'}</button>`:''}
+ <button class="btn ghost" onclick="syncCloud(true,'save')">${diff.whole?'Garder ce téléphone':'Privilégier les données du téléphone'}</button></section>`:''}
  <button class="btn" onclick="syncCloud(true)">Synchroniser maintenant</button>
+ <p class="help">Les modifications indépendantes sont fusionnées automatiquement, y compris au retour en ligne.</p>
+ <button class="link" onclick="exportCloudCopy()">Exporter la sauvegarde cloud</button>
  <div class="eyebrow">Partage du profil</div>
  ${cloud.sharing===true?`<button class="btn ghost" onclick="toggleVitals()">${db.shareVitals21===true?'Ne plus partager':'Partager'} ma forme et mes indicateurs Garmin</button><small>La modification prend effet après synchronisation. Les tracés et les activités détaillées restent privés.</small>`:''}
  <p class="desc">L’autre compte peut consulter le prénom, la photo, les cinq dernières séances avec leurs charges, les moyennes du poids, de l’IMC, du muscle et de la masse grasse sur sept jours, les tendances corporelles et le nombre d’activités importées sur sept jours si tu autorises le partage. Tu peux retirer cet accès à tout moment. Une copie déjà consultée peut avoir été conservée.</p>
@@ -1543,6 +1683,19 @@ function wireCloud(){
  window.addEventListener('storage',e=>{if(e.key===authKey){resetPeer();if(cloudVisible())cloudPanel()}})
  document.addEventListener('visibilitychange',()=>document.hidden?resetPeer():queueCloud(0))
  queueCloud(0)
+}
+
+async function exportCloudCopy(){
+ if(!linked()||cloud.busy)return toast('Attends la fin de la synchronisation.')
+ cloud.busy=true
+ try{
+  const user=await currentSession(),remote=await rpc(user,'read')
+  checkAccount(user)
+  if(remote.slot!==activeSpace||!remote.journal)throw Error('invalid')
+  checkedJournal(remote.journal)
+  downloadJournal(remote.journal,'cloud-'+activeSpace)
+ }catch(e){toast(cloudFailure(e))}
+ finally{cloud.busy=false;if(cloud.again){cloud.again=false;queueCloud()}}
 }
 
 function profileSheet(){
@@ -2230,7 +2383,7 @@ function applyStudio(night,persist=true){
 }
 applyStudio(studioNight,false)
 function settings(){
- openSheet(`<h2>Réglages <small class="muted small">v2.6.4 · Studio</small></h2>
+ openSheet(`<h2>Réglages <small class="muted small">v2.6.5 · Studio</small></h2>
  <label class="recToggle nightToggle">Mode nuit<input type="checkbox" role="switch" ${studioNight?'checked':''} onchange="applyStudio(this.checked)"></label>
  ${profilePanel()}${cloudLink()}
  <div class="eyebrow">Connexions</div>
@@ -3887,7 +4040,7 @@ function closeSheet(){
  if(document.querySelector?.('#peerView'))document.getElementById('sheet').innerHTML=''
  portrait=null
  state.weighIns=null;document.getElementById('sheet').classList.remove('show');
-  document.getElementById('scrim').classList.remove('show');}
+  document.getElementById('scrim').classList.remove('show');if(cloud.deferred)queueCloud();}
 let toastT;
 function toast(msg,isPR){const t=document.getElementById('toast');t.textContent=msg;
   t.className='toast show'+(isPR?' pr':'');clearTimeout(toastT);
@@ -3987,6 +4140,7 @@ function pauseScale(){
 }
 function manageScale(resume=false){
  if(state.session)return toast('Termine ta séance avant la connexion');
+ if(cloud.busy)return toast('Attends la fin de la synchronisation cloud');
  if(navigator.onLine===false)return toast('Connexion Internet requise');
  const renew=resume&&['auth','profile'].includes(scalePrefs().error);
  closeSheet();window.location.assign(relayURL(resume&&!renew?'/resume':'/')+(renew?'&reauth=1':''))
@@ -3997,7 +4151,7 @@ function scaleAllowed(p,now){
   (!p.tried||now-p.tried>=15*60*1000||now<p.tried)
 }
 function scaleFree(){
- return localStorage.getItem(spaceKey)===activeSpace&&!state.session&&!hasPendingAppChanges()&&!document.hidden&&navigator.onLine!==false
+ return localStorage.getItem(spaceKey)===activeSpace&&!state.session&&!hasPendingAppChanges()&&!cloud.busy&&!document.hidden&&navigator.onLine!==false
   &&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)
 }
 const scale64=data=>btoa(String.fromCharCode(...new Uint8Array(data)));
@@ -4229,6 +4383,8 @@ function applyGarmin(result){
  if(prev?.health.day===health.day)for(const k of ['sleep','hrv','score','battery','rest'])health[k]??=prev.health[k]??null
  const heartRateMax=result.heartRateMax&&(!prev?.heartRateMax||result.heartRateMax.day>=prev.heartRateMax.day)?result.heartRateMax:prev?.heartRateMax
  next.garmin={health,nights:recNights(prev,health,result.nights),...(heartRateMax?{heartRateMax}:{}),activities:activities.filter((a,i)=>i<20||next.sessions.some(s=>s.garminId===a.id))}
+ if(prev){const {importedAt,...last}=prev;next.garmin.importedAt=cloudEqual(last,next.garmin)?importedAt||Date.now():Date.now()}
+ else next.garmin.importedAt=Date.now()
  try{
   localStorage.setItem(DB_KEY,JSON.stringify(next));db=next;queueCloud()
   gUpdate({enabled:true,binding:result.binding,success:Date.now(),error:null})
@@ -4237,6 +4393,7 @@ function applyGarmin(result){
 }
 function manageGarmin(resume=false){
  if(state.session)return toast('Ferme la séance avant la connexion')
+ if(cloud.busy)return toast('Attends la fin de la synchronisation cloud')
  if(navigator.onLine===false)return toast('Connexion Internet requise')
  const renew=resume&&['auth','profile'].includes(gPrefs().error);
  closeSheet();window.location.assign(relayURL(resume&&!renew?'/garmin/resume':'/garmin')+(renew?'&reauth=1':''))
@@ -5077,3 +5234,4 @@ if('serviceWorker' in navigator){
 </script>
 </body>
 </html>
+
